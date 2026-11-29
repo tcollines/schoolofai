@@ -22,8 +22,17 @@ const InstallRequiredPrompt: React.FC<{ uid?: string; email?: string }> = ({ uid
         let cancelled = false;
         (async () => {
             if (isStandalone()) {
-                try { localStorage.setItem(INSTALLED_KEY(uid), '1'); } catch { /* ignore */ }
-                trackInstall('app_installed', uid);
+                // Log "installed" once per person on this device. It used to log on every app open (142 times for one person).
+                let already = false;
+                try { already = localStorage.getItem(INSTALLED_KEY(uid)) === '1'; localStorage.setItem(INSTALLED_KEY(uid), '1'); } catch { /* ignore */ }
+                if (!already) {
+                    let recorded = false;
+                    try {
+                        const { data } = await supabaseClient.from('learn_events').select('id').eq('user_id', uid).eq('event_type', 'app_installed').limit(1);
+                        recorded = !!(data && data.length);
+                    } catch { /* if the lookup fails, record it once */ }
+                    if (!recorded) trackInstall('app_installed', uid);
+                }
                 if (!cancelled) setDone(true);
                 return;
             }
