@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Award, Loader2, Lock } from 'lucide-react';
-import { COURSE } from '../../src/content/aiFundamentals';
+import { COURSE, REQUIRED_ITEM_IDS, findItem } from '../../src/content/aiFundamentals';
 import { ExamStart, completionState, startFinalExam, submitFinalExam } from '../../src/lib/learnApi';
 import { useLearn } from './learnContext';
 import QuizView, { GradeResult } from './QuizView';
@@ -43,6 +43,27 @@ const FinalExam: React.FC = () => {
                 <Lock className="mx-auto text-stone-400" size={40} />
                 <h1 className="text-2xl font-extrabold tracking-[-0.02em] mt-4">The final assessment is locked</h1>
                 <p className={`mt-2 ${MUTED}`}>Complete every lesson and pass each module quiz first. You have finished {state.done} of {state.total} items.</p>
+                {(() => {
+                    // Say exactly what is left, so nobody has to guess which lessons did not count
+                    const left = REQUIRED_ITEM_IDS.filter(id => id !== 'final' && progress[id]?.status !== 'completed').map(id => findItem(id)).filter(Boolean) as { id: string; title: string; kind: string }[];
+                    if (!left.length) return null;
+                    return (
+                        <div className="mt-5 text-left">
+                            <p className="m-0 mb-2 text-sm font-bold">Still to finish ({left.length}):</p>
+                            <ul className="m-0 p-0 list-none max-h-[320px] overflow-y-auto space-y-1.5">
+                                {left.map(it => (
+                                    <li key={it.id}>
+                                        <Link to={`${base}/item/${it.id}`} className="no-underline flex items-center justify-between gap-3 rounded-[12px] bg-stone-50 dark:bg-night px-3 min-h-[44px] text-sm font-semibold">
+                                            <span className="truncate">{it.title}</span>
+                                            <span className={`shrink-0 text-xs ${MUTED}`}>{it.kind === 'video' ? 'Watch to the end' : it.kind === 'reading' ? 'Mark as complete' : 'Quiz'}</span>
+                                        </Link>
+                                    </li>
+                                ))}
+                            </ul>
+                            <p className={`mt-3 mb-0 text-xs ${MUTED}`}>A video counts when you play it on its own lesson page until at least 90% is watched. Keep the screen on, and avoid Data saver or Audio only for that lesson.</p>
+                        </div>
+                    );
+                })()}
                 <Link to={base} className={`${BTN_PRIMARY} mt-6`}>Back to the course</Link>
             </div>
         );
