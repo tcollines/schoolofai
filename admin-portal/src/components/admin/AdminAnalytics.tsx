@@ -104,6 +104,14 @@ const fmtTime = (iso: string) =>
 
 const AdminAnalytics: React.FC = () => {
     const [days, setDays] = useState<number | null>(null); // Default to All Time for full pitch numbers
+    // Custom range: Kampala calendar days, both ends included. While it is set it replaces the 24h / 7 / 30 / all-time choice.
+    const todayEat = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Kampala' });
+    const [range, setRange] = useState<{ from: string; to: string } | null>(null);
+    const [pickerOpen, setPickerOpen] = useState(false);
+    const [draftFrom, setDraftFrom] = useState('');
+    const [draftTo, setDraftTo] = useState('');
+    const draftOk = !!draftFrom && !!draftTo && draftFrom <= draftTo && draftTo <= todayEat;
+    const hourly = range ? range.from === range.to : days === 1;
     const [data, setData] = useState<SiteAnalytics | null>(null);
     const [loading, setLoading] = useState(true);
     const [needsAuth, setNeedsAuth] = useState(false);
@@ -113,7 +121,7 @@ const AdminAnalytics: React.FC = () => {
 
     const load = useCallback(async () => {
         setLoading(true);
-        const { data: res, error: err } = await supabaseClient.rpc('admin_site_analytics', { p_days: days });
+        const { data: res, error: err } = await supabaseClient.rpc('admin_site_analytics', range ? { p_days: null, p_from: range.from, p_to: range.to } : { p_days: days });
         if (err) {
             if (isMissingFn(err.message)) setMissingDb(true);
             else {
@@ -125,7 +133,7 @@ const AdminAnalytics: React.FC = () => {
             setData(res as SiteAnalytics);
         }
         setLoading(false);
-    }, [days]);
+    }, [days, range]);
 
     useEffect(() => {
         void load();
@@ -133,7 +141,10 @@ const AdminAnalytics: React.FC = () => {
         return () => window.clearInterval(t);
     }, [load]);
 
-    const periodLabel = days === 1 ? 'Last 24 Hours' : days === 7 ? 'Last 7 Days' : days === 30 ? 'Last 30 Days' : 'All Time';
+    const niceDay = (iso: string) => new Date(iso + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    const periodLabel = range
+        ? (range.from === range.to ? niceDay(range.from) : `${niceDay(range.from)} – ${niceDay(range.to)}`)
+        : days === 1 ? 'Last 24 Hours' : days === 7 ? 'Last 7 Days' : days === 30 ? 'Last 30 Days' : 'All Time';
 
     const buildPitchSummary = (): string => {
         if (!data) return '';
@@ -153,7 +164,7 @@ const AdminAnalytics: React.FC = () => {
             ``,
             `LEARNING & DISTRIBUTION TRACTION`,
             `• People Registered: ${p?.registered_people ?? '–'} · Student Accounts: ${p?.total_accounts ?? 0} · Agent Registrations: ${p?.agent_registrations ?? 0}`,
-            `• Course Enrollments: ${p?.enrolled_learners ?? 0} · Active (${days === 1 ? 'last 24h' : '7d / 30d'}): ${days === 1 ? (p?.active_7d ?? 0) : `${p?.active_7d ?? 0} / ${p?.active_30d ?? 0}`}`,
+            `• Course Enrollments: ${p?.enrolled_learners ?? 0} · Active (${range ? 'in range' : days === 1 ? 'last 24h' : '7d / 30d'}): ${range || days === 1 ? (p?.active_7d ?? 0) : `${p?.active_7d ?? 0} / ${p?.active_30d ?? 0}`}`,
             `• Lessons Completed: ${p?.lessons_completed ?? 0} · Quiz Attempts: ${p?.quiz_attempts ?? 0} · Certificates Issued: ${p?.certificates_issued ?? 0}`,
             `• Geographic Reach: ${p?.locations_count ?? 0} towns/districts${topLocs ? ` (${topLocs})` : ''}`,
             ``,
@@ -216,14 +227,54 @@ const AdminAnalytics: React.FC = () => {
                         {([[1, '24h'], [7, '7 days'], [30, '30 days'], [null, 'All time']] as [number | null, string][]).map(([d, label]) => (
                             <button
                                 key={label}
-                                onClick={() => setDays(d)}
-                                aria-pressed={days === d}
-                                className={`px-3 py-2 ${days === d ? 'bg-brand text-white' : 'bg-white dark:bg-night-2 hover:bg-stone-50 dark:hover:bg-slate-800'}`}
+                                onClick={() => { setRange(null); setPickerOpen(false); setDays(d); }}
+                                aria-pressed={!range && days === d}
+                                className={`px-3 py-2 ${!range && days === d ? 'bg-brand text-white' : 'bg-white dark:bg-night-2 hover:bg-stone-50 dark:hover:bg-slate-800'}`}
                             >
                                 {label}
                             </button>
                         ))}
+                        <button
+                            onClick={() => { setDraftFrom(range?.from || todayEat); setDraftTo(range?.to || todayEat); setPickerOpen(o => !o); }}
+                            aria-pressed={!!range}
+                            aria-expanded={pickerOpen}
+                            className={`px-3 py-2 ${range ? 'bg-brand text-white' : 'bg-white dark:bg-night-2 hover:bg-stone-50 dark:hover:bg-slate-800'}`}
+                        >
+                            {range ? periodLabel : 'Custom'}
+                        </button>
                     </div>
+                    {pickerOpen && (
+                        <div className="w-full flex flex-wrap items-end gap-2 rounded-[14px] border border-stone-300 dark:border-slate-700 bg-white dark:bg-night-2 p-3">
+                            <label className="flex flex-col text-[11px] font-bold uppercase tracking-wide text-stone-500 dark:text-slate-400">
+                                From
+                                <input type="date" value={draftFrom} max={todayEat} onChange={e => setDraftFrom(e.target.value)} className="mt-1 h-11 rounded-[10px] border border-stone-300 dark:border-slate-600 bg-white dark:bg-night px-3 text-[16px] font-semibold text-ink dark:text-white normal-case" />
+                            </label>
+                            <label className="flex flex-col text-[11px] font-bold uppercase tracking-wide text-stone-500 dark:text-slate-400">
+                                To
+                                <input type="date" value={draftTo} min={draftFrom || undefined} max={todayEat} onChange={e => setDraftTo(e.target.value)} className="mt-1 h-11 rounded-[10px] border border-stone-300 dark:border-slate-600 bg-white dark:bg-night px-3 text-[16px] font-semibold text-ink dark:text-white normal-case" />
+                            </label>
+                            <button
+                                disabled={!draftOk}
+                                onClick={() => { setRange({ from: draftFrom, to: draftTo }); setPickerOpen(false); }}
+                                className="h-11 px-4 rounded-[10px] bg-brand text-white text-sm font-bold disabled:opacity-50"
+                            >
+                                Apply
+                            </button>
+                            <button
+                                onClick={() => { const y = new Date(Date.now() - 86400000).toLocaleDateString('en-CA', { timeZone: 'Africa/Kampala' }); setRange({ from: y, to: y }); setPickerOpen(false); }}
+                                className="h-11 px-3 rounded-[10px] border border-stone-300 dark:border-slate-600 text-sm font-semibold"
+                            >
+                                Yesterday
+                            </button>
+                            <button
+                                onClick={() => { setRange({ from: todayEat, to: todayEat }); setPickerOpen(false); }}
+                                className="h-11 px-3 rounded-[10px] border border-stone-300 dark:border-slate-600 text-sm font-semibold"
+                            >
+                                Today
+                            </button>
+                            {!draftOk && draftFrom && draftTo && <p className="m-0 w-full text-xs text-red-600">Pick an end date that is not before the start date and not in the future.</p>}
+                        </div>
+                    )}
                     <button
                         onClick={copyPitchSummary}
                         disabled={!data}
@@ -382,11 +433,11 @@ const AdminAnalytics: React.FC = () => {
                                 <div>
                                     <h2 className="m-0 text-[16px] font-extrabold flex items-center gap-2">
                                         <TrendingUp size={17} className="text-violet-600" />
-                                        {days === 1 ? 'Hourly' : 'Daily'} Total Visits, Page Views &amp; Unique Visitors
+                                        {hourly ? 'Hourly' : 'Daily'} Total Visits, Page Views &amp; Unique Visitors
                                     </h2>
                                     <p className="text-xs text-stone-500 dark:text-slate-400">
-                                        {days === 1
-                                            ? 'The last 24 hours, hour by hour (EAT): repeat visits alongside unique visitors across the website & installed app.'
+                                        {hourly
+                                            ? (range ? 'The chosen day, hour by hour (EAT): repeat visits alongside unique visitors across the website & installed app.' : 'The last 24 hours, hour by hour (EAT): repeat visits alongside unique visitors across the website & installed app.')
                                             : 'Shows repeat visit volume alongside unique daily visitors across website & installed app (EAT).'}
                                     </p>
                                 </div>
@@ -505,7 +556,7 @@ const AdminAnalytics: React.FC = () => {
                                         { label: 'Student Accounts', value: pitch.total_accounts },
                                         { label: 'Agent Registrations', value: pitch.agent_registrations },
                                         { label: 'Enrolled Learners', value: pitch.enrolled_learners },
-                                        { label: days === 1 ? 'Active (last 24h)' : 'Active (7d / 30d)', value: days === 1 ? `${pitch.active_7d}` : `${pitch.active_7d} / ${pitch.active_30d}` },
+                                        { label: range ? 'Active (in range)' : days === 1 ? 'Active (last 24h)' : 'Active (7d / 30d)', value: range || days === 1 ? `${pitch.active_7d}` : `${pitch.active_7d} / ${pitch.active_30d}` },
                                         { label: 'Lessons Completed', value: pitch.lessons_completed },
                                         { label: 'Quiz Attempts', value: pitch.quiz_attempts },
                                         { label: 'App Installs (PWA)', value: pitch.total_app_installs },
