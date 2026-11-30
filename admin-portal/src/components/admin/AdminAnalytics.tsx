@@ -43,6 +43,7 @@ interface SiteAnalytics {
     pitch?: {
         total_accounts: number;
         agent_registrations: number;
+        registered_people?: number;
         outreach_invites: number;
         enrolled_learners: number;
         active_7d: number;
@@ -151,8 +152,8 @@ const AdminAnalytics: React.FC = () => {
             `• Mobile-First Reach: ${p?.mobile_share_pct ?? 0}% Mobile`,
             ``,
             `LEARNING & DISTRIBUTION TRACTION`,
-            `• Student Accounts: ${p?.total_accounts ?? 0} · Agent Registrations: ${p?.agent_registrations ?? 0}`,
-            `• Course Enrollments: ${p?.enrolled_learners ?? 0} · Active (7d / 30d): ${p?.active_7d ?? 0} / ${p?.active_30d ?? 0}`,
+            `• People Registered: ${p?.registered_people ?? '–'} · Student Accounts: ${p?.total_accounts ?? 0} · Agent Registrations: ${p?.agent_registrations ?? 0}`,
+            `• Course Enrollments: ${p?.enrolled_learners ?? 0} · Active (${days === 1 ? 'last 24h' : '7d / 30d'}): ${days === 1 ? (p?.active_7d ?? 0) : `${p?.active_7d ?? 0} / ${p?.active_30d ?? 0}`}`,
             `• Lessons Completed: ${p?.lessons_completed ?? 0} · Quiz Attempts: ${p?.quiz_attempts ?? 0} · Certificates Issued: ${p?.certificates_issued ?? 0}`,
             `• Geographic Reach: ${p?.locations_count ?? 0} towns/districts${topLocs ? ` (${topLocs})` : ''}`,
             ``,
@@ -303,8 +304,8 @@ const AdminAnalytics: React.FC = () => {
                                     <p className="text-[11px] text-violet-100 mt-0.5">towns &amp; districts</p>
                                 </div>
                                 <div className="rounded-[14px] bg-white/10 backdrop-blur p-3">
-                                    <p className="text-[11px] uppercase tracking-wide text-violet-200 font-semibold">Learners</p>
-                                    <p className="text-2xl font-extrabold mt-1">{pitch.total_accounts + pitch.agent_registrations}</p>
+                                    <p className="text-[11px] uppercase tracking-wide text-violet-200 font-semibold">People registered</p>
+                                    <p className="text-2xl font-extrabold mt-1">{pitch.registered_people ?? (pitch.total_accounts + pitch.agent_registrations)}</p>
                                     <p className="text-[11px] text-violet-100 mt-0.5">{pitch.enrolled_learners} enrolled · {pitch.certificates_issued} cert</p>
                                 </div>
                             </div>
@@ -381,10 +382,12 @@ const AdminAnalytics: React.FC = () => {
                                 <div>
                                     <h2 className="m-0 text-[16px] font-extrabold flex items-center gap-2">
                                         <TrendingUp size={17} className="text-violet-600" />
-                                        Daily Total Visits, Page Views &amp; Unique Visitors
+                                        {days === 1 ? 'Hourly' : 'Daily'} Total Visits, Page Views &amp; Unique Visitors
                                     </h2>
                                     <p className="text-xs text-stone-500 dark:text-slate-400">
-                                        Shows repeat visit volume alongside unique daily visitors across website &amp; installed app (EAT).
+                                        {days === 1
+                                            ? 'The last 24 hours, hour by hour (EAT): repeat visits alongside unique visitors across the website & installed app.'
+                                            : 'Shows repeat visit volume alongside unique daily visitors across website & installed app (EAT).'}
                                     </p>
                                 </div>
                             </div>
@@ -498,10 +501,11 @@ const AdminAnalytics: React.FC = () => {
                                 </p>
                                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-4">
                                     {[
+                                        { label: 'People Registered (first time)', value: pitch.registered_people ?? '–' },
                                         { label: 'Student Accounts', value: pitch.total_accounts },
                                         { label: 'Agent Registrations', value: pitch.agent_registrations },
                                         { label: 'Enrolled Learners', value: pitch.enrolled_learners },
-                                        { label: 'Active (7d / 30d)', value: `${pitch.active_7d} / ${pitch.active_30d}` },
+                                        { label: days === 1 ? 'Active (last 24h)' : 'Active (7d / 30d)', value: days === 1 ? `${pitch.active_7d}` : `${pitch.active_7d} / ${pitch.active_30d}` },
                                         { label: 'Lessons Completed', value: pitch.lessons_completed },
                                         { label: 'Quiz Attempts', value: pitch.quiz_attempts },
                                         { label: 'App Installs (PWA)', value: pitch.total_app_installs },
