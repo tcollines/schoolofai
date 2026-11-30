@@ -24,7 +24,7 @@ const today = () => kampalaDay(Date.now());
 
 /** The call list: people who need a call first, then everyone else to follow up. Log each call in two taps. */
 const FrontDeskCalls: React.FC<{ data: FrontDeskData }> = ({ data }) => {
-    const { rows, marks, calls, setCalls, loading } = data;
+    const { rows, marks, calls, setCalls, loading, callLast } = data;
     // The dashboard's one-tap "Log call" arrives here with ?open=<person key>, so the log panel is already open for that person
     const [sp] = useSearchParams();
     const [filter, setFilter] = useState<Filter>(sp.get('open') ? 'all' : 'never');
@@ -71,14 +71,16 @@ const FrontDeskCalls: React.FC<{ data: FrontDeskData }> = ({ data }) => {
                 }
                 return true;
             });
-        // Needs a call first, then others; inside each: never called first, then the oldest call
+        // Needs a call first, then others; inside each: never called first, then the oldest call. Hinted people go last of all.
         return list.sort((a, b) => {
+            const al = callLast.has(a.p.key), bl = callLast.has(b.p.key);
+            if (al !== bl) return al ? 1 : -1;
             if (a.needsCall !== b.needsCall) return a.needsCall ? -1 : 1;
             if (!!a.last !== !!b.last) return a.last ? 1 : -1;
             if (a.last && b.last) return a.last.called_at < b.last.called_at ? -1 : 1;
             return 0;
         });
-    }, [rows, filter, q, callIndex, lessonsFor]);
+    }, [rows, filter, q, callIndex, lessonsFor, callLast]);
 
     const counts = useMemo(() => {
         const t = today();

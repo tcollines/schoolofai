@@ -3,7 +3,7 @@
 // so the Front desk numbers always equal the admin numbers.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { FREE_COURSE_TITLE, PeopleMetrics, PersonRow, computePeopleMetrics, invalidatePeople, isOnline, kampalaDay, loadPeople } from '../../lib/peopleMetrics';
-import { Enquiry, HqCourse, HqEnrolment, SheetRow, fetchAllSheets, fetchEnquiries, fetchHqCourses, fetchHqEnrolments, marksFor, readiness, enrolmentRef } from '../../lib/hqApi';
+import { Enquiry, HqCourse, HqEnrolment, SheetRow, fetchAllSheets, fetchCallOrderHints, fetchEnquiries, fetchHqCourses, fetchHqEnrolments, marksFor, readiness, enrolmentRef } from '../../lib/hqApi';
 import { PhysicalRow, fetchPhysicalAttendance, indexPhysical } from '../../lib/physicalAttendance';
 import { CallIndex, CallRow, fetchCallLog, indexCalls } from '../../lib/callLog';
 import { channelOf } from './peopleChannels';
@@ -28,6 +28,8 @@ export interface FrontDeskData {
     setMarks: React.Dispatch<React.SetStateAction<PhysicalRow[]>>;
     calls: CallRow[];
     setCalls: React.Dispatch<React.SetStateAction<CallRow[]>>;
+    /** People listed after everyone else on the call list (sort order only). */
+    callLast: Set<string>;
     loading: boolean;
     /** A plain-words message when something could not be loaded. */
     notice: string | null;
@@ -45,6 +47,7 @@ export function useFrontDeskData(): FrontDeskData {
     const [hqNotice, setHqNotice] = useState<string | null>(null);
     const [marks, setMarks] = useState<PhysicalRow[]>([]);
     const [calls, setCalls] = useState<CallRow[]>([]);
+    const [callLast, setCallLast] = useState<Set<string>>(new Set());
     const [loading, setLoading] = useState(true);
     const [notice, setNotice] = useState<string | null>(null);
 
@@ -64,7 +67,7 @@ export function useFrontDeskData(): FrontDeskData {
         setLoading(true);
         // A fresh copy of the people list, so a registration, a mark or a call made a moment ago is included
         invalidatePeople();
-        const [people, hq, log] = await Promise.all([loadPeople(), fetchPhysicalAttendance(), fetchCallLog(), reloadHq()]);
+        const [people, hq, log, hints] = await Promise.all([loadPeople(), fetchPhysicalAttendance(), fetchCallLog(), fetchCallOrderHints(), reloadHq()]);
         if (people.error) setNotice(`Could not load people: ${people.error}`);
         else {
             setAllRows(people.rows);
@@ -73,11 +76,12 @@ export function useFrontDeskData(): FrontDeskData {
         }
         setMarks(hq.rows);
         setCalls(log.rows);
+        setCallLast(hints);
         setLoading(false);
     }, []);
     useEffect(() => { void reload(); }, [reload]);
 
-    return { rows, allRows, courses, enrolments, setEnrolments, sheet, setSheet, enquiries, setEnquiries, reloadHq, marks, setMarks, calls, setCalls, loading, notice: notice || hqNotice, reload };
+    return { rows, allRows, courses, enrolments, setEnrolments, sheet, setSheet, enquiries, setEnquiries, reloadHq, marks, setMarks, calls, setCalls, callLast, loading, notice: notice || hqNotice, reload };
 }
 
 export interface DeskStats {
@@ -123,7 +127,11 @@ export function useDeskStats(data: FrontDeskData): DeskStats {
         walkIns.forEach(p => { if (new Date(p.registered_at).getTime() >= weekCutoff) week.add(p.key); });
         const preview = data.rows
             .filter(p => !isOnline(p) && p.followup !== 'not_interested' && !callIndex.last({ key: p.key, email: p.email, phone: p.phone }))
-            .sort((a, b) => (a.registered_at < b.registered_at ? -1 : 1))
+            .sort((a, b) => {
+                const al = data.callLast.has(a.key), bl = data.callLast.has(b.key);
+                if (al !== bl) return al ? 1 : -1;
+                return a.registered_at < b.registered_at ? -1 : 1;
+            })
             .slice(0, 5);
         const followUpsDue = data.enquiries
             .filter(q => !!q.follow_up_on && (q.follow_up_on as string) <= today && (q.outcome === 'thinking' || q.outcome === 'follow_up'))
@@ -143,5 +151,5 @@ export function useDeskStats(data: FrontDeskData): DeskStats {
             convertedThisWeek: week.size,
             needsCallPreview: preview,
         };
-    }, [data.rows, data.calls, data.marks, data.enquiries, data.enrolments, data.courses, data.sheet, metrics, callIndex, lessonsFor]);
+    }, [data.rows, data.calls, data.marks, data.enquiries, data.enrolments, data.courses, data.sheet, data.callLast, metrics, callIndex, lessonsFor]);
 }

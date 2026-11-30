@@ -98,6 +98,12 @@ export const fetchEnquiries = async (limit = 500): Promise<Res<Enquiry[]>> => {
     return r.ok ? { ...r, data: ((r.data || []) as Enquiry[]) } : r;
 };
 
+/** Sort-order hints for the call list: people whose key is here are listed after everyone else. Never throws; empty on any problem. */
+export const fetchCallOrderHints = async (): Promise<Set<string>> => {
+    const r = await call<{ person_key: string }[]>('admin_call_order_hints', {});
+    return new Set(r.ok ? ((r.data || []) as { person_key: string }[]).map(x => x.person_key) : []);
+};
+
 // ---------- Writes ----------
 
 export const saveHqCourse = (c: { slug: string; title: string; lessons: number; has_exam: boolean; fee: number; active: boolean }) =>
