@@ -52,7 +52,7 @@ export function mainSiteUrl(path: string): string {
 }
 
 /** The dashboards this person holds, in a fixed friendly order. Empty when signed out. */
-export function dashboardsFor(roles: PortalRoles | null | undefined): DashboardOption[] {
+function allDashboardsFor(roles: PortalRoles | null | undefined): DashboardOption[] {
     if (!roles || roles.authenticated === false) return [];
     const out: DashboardOption[] = [];
     if (roles.is_student) out.push({ id: 'student', label: 'Student', hint: 'Your courses, live classes and certificates', href: mainSiteUrl('/dashboard'), external: true });
@@ -70,6 +70,22 @@ export function dashboardsFor(roles: PortalRoles | null | undefined): DashboardO
     if (roles.is_instructor) out.push({ id: 'instructor', label: 'Instructor', hint: 'Set up courses, cohorts, exams and events', href: '/instructor/courses', external: false });
     if (roles.is_corporate) out.push({ id: 'corporate', label: 'Corporate', hint: 'Team seats, progress and billing', href: mainSiteUrl('/corporate'), external: true });
     return out;
+}
+
+/**
+ * Staff desks decide which dashboards are OFFERED in the switcher and on the chooser (their access rights are unchanged):
+ * COO sees everything; the CEO sees Student, Admin and the CEO desk; Marketing sees Supervision, the Marketing desk and Student;
+ * Finance sees Student, the Front desk and the Finance desk. Everyone else is unchanged.
+ */
+const DESK_OFFERS: Record<string, string[]> = {
+    ceo: ['student', 'admin', 'workspace'],
+    marketing: ['student', 'supervision', 'workspace'],
+    finance: ['student', 'frontdesk', 'workspace'],
+};
+export function dashboardsFor(roles: PortalRoles | null | undefined): DashboardOption[] {
+    const all = allDashboardsFor(roles);
+    const ws = roles?.workspace_role ? DESK_OFFERS[roles.workspace_role] : undefined;
+    return ws ? all.filter(d => ws.includes(d.id)) : all;
 }
 
 /** Which dashboard a path inside the admin app belongs to (paths are relative to the admin base). */
