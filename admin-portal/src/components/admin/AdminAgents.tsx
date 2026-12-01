@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pagination, usePaged } from './Pagination';
-import { DetailGrid, RecordRow } from './Compact';
+import { Collapsible, DetailGrid, RecordRow } from './Compact';
 import { Link } from 'react-router-dom';
 import {
     Activity, Award, BookOpen, CalendarDays, Check, ChevronDown, ChevronUp, Clock, Copy,
@@ -472,12 +472,12 @@ const AdminAgents: React.FC = () => {
     return (
         <div className="space-y-6">
             {/* Page Header */}
-            <section className="relative overflow-hidden rounded-[26px] bg-brand text-white p-6 sm:p-7 flex flex-wrap items-center justify-between gap-5">
+            <section className="relative overflow-hidden rounded-[26px] bg-brand text-white p-4 sm:p-7 flex flex-wrap items-center justify-between gap-5">
                 <span aria-hidden="true" className="absolute -right-16 -top-24 w-[300px] h-[300px] rounded-full bg-brand-mid" />
                 <div className="relative max-w-[620px]">
                     <p className="m-0 text-[12px] font-bold tracking-[0.12em] uppercase text-[#D9CCFF] flex items-center gap-2"><Activity size={14} />Agent monitoring</p>
                     <h1 className="mt-2 mb-0 text-[26px] sm:text-[30px] font-extrabold tracking-[-0.02em] leading-tight">How every agent is doing</h1>
-                    <p className="mt-1.5 mb-0 text-[14px] text-[#E4DAFF]">Live summary of every agent&apos;s registrations, account conversions, course progress, and full student roster.</p>
+                    <p className="hidden sm:block mt-1.5 mb-0 text-[14px] text-[#E4DAFF]">Live summary of every agent&apos;s registrations, account conversions, course progress, and full student roster.</p>
                 </div>
                 <div className="relative flex flex-wrap items-center gap-2">
                     <Link to="/staff" className="h-11 inline-flex items-center gap-2 px-4 rounded-[12px] text-[13px] font-bold bg-brand-mid text-white hover:bg-brand-light no-underline">
@@ -504,7 +504,7 @@ const AdminAgents: React.FC = () => {
                     { label: 'Accounts opened', value: totals.accounts, sub: `${overallConversion}% converted · ${totals.waiting} waiting to sign up`, icon: UserCheck, tone: 'bg-mint-soft text-mint', box: `${card}` },
                     { label: 'Studying & certified', value: totals.recorded, sub: `${totals.live} joined live · ${totals.completed} completed`, icon: GraduationCap, tone: 'bg-white/70 text-night', box: 'bg-lime-200 text-night rounded-[22px]' },
                 ].map(k => (
-                    <div key={k.label} className={`${k.box} p-5`}>
+                    <div key={k.label} className={`${k.box} p-4 sm:p-5`}>
                         <div className="flex items-center justify-between">
                             <span className={`text-[12px] font-bold ${k.box.includes('lime') ? 'text-lime-900' : 'text-stone-500 dark:text-slate-400'}`}>{k.label}</span>
                             <span className={`w-9 h-9 rounded-[11px] flex items-center justify-center ${k.tone}`}><k.icon size={17} /></span>
@@ -516,6 +516,7 @@ const AdminAgents: React.FC = () => {
             </div>
 
             {/* Registration Summary Table (Date × Field Officer Daily Breakdown) */}
+            <Collapsible title="Daily registrations" summary={`${summaryTotals.total.toLocaleString()} people across ${filteredRegSummary.length} entries, by date and agent`}>
             <div className={`${card} overflow-hidden`}>
                 <div className="px-5 py-4 border-b border-gray-100 dark:border-slate-800 flex flex-wrap items-start justify-between gap-3">
                     <div>
@@ -699,6 +700,7 @@ const AdminAgents: React.FC = () => {
                     </select>
                 </div>
             </div>
+            </Collapsible>
 
             {/* Agents Summary Table */}
             <div className={`${card} overflow-hidden`}>
