@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { BarChart3, Send, Users } from 'lucide-react';
+import { BarChart3, CalendarDays, Send, Users } from 'lucide-react';
 import { kampalaDay } from '../../../lib/peopleMetrics';
 import { CHANNELS, channelOf } from '../peopleChannels';
 import { Collapsible } from '../Compact';
@@ -43,6 +43,7 @@ const MarketingHome: React.FC<HomeProps> = ({ go }) => {
     return (
         <div>
             <div className="flex flex-col gap-3">
+                <BigLink title="Daily report" sub="Who each agent registered today, with call and message" icon={<CalendarDays size={30} />} onClick={() => go('/workspace?tab=reports&rp=day')} />
                 <BigLink title="Agents" sub="See, add and follow up your agents" icon={<Users size={30} />} onClick={() => go('/workspace?tab=agents')} />
                 <BigLink title="My requests" sub="Ask for money, see where it stands" icon={<Send size={30} />} onClick={() => go('/workspace?tab=requests&rtab=mine')} />
                 <BigLink title="Analytics" sub="Visits and sign-ups over time" icon={<BarChart3 size={30} />} onClick={() => go('/analytics')} />

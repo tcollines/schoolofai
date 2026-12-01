@@ -199,3 +199,70 @@ export function agentState(a: Agent): 'active' | 'quiet' | 'off' {
 export function timeLabel(iso: string): string {
     return new Date(iso).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Africa/Kampala' });
 }
+
+// ---- Reports (daily, weekly Monday to Sunday, monthly) -------------------------------------------------------------
+/** One agent on one day, as the database counts it (days are Kampala days). */
+export interface DaySummary {
+    reg_date: string;           // YYYY-MM-DD
+    staff_id: string;
+    field_officer: string;
+    total_registered: number;
+    field_registered: number;   // registered by the agent in the agent portal
+    link_signups: number;       // signed up themselves through the agent's link
+    accounts_opened: number;
+    waiting_signup: number;
+}
+/** One person an agent brought in. */
+export interface AgentPerson {
+    name: string; email: string | null; phone: string | null; location: string | null; joined: string;
+    course: string; source: 'Registered by agent' | 'Joined via link'; stage: string;
+}
+
+const SUMMARY_KEY = 'welile_mkt_summary_v1';
+const readCache = <T,>(key: string): T | null => {
+    try {
+        const raw = sessionStorage.getItem(key);
+        if (!raw) return null;
+        const b = JSON.parse(raw) as { at: number; v: T };
+        return Date.now() - b.at < TTL_MS ? b.v : null;
+    } catch { return null; }
+};
+const writeCache = (key: string, v: unknown) => { try { sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), v })); } catch { /* ignore */ } };
+
+/** Day-by-day totals for every agent from `sinceDay` (YYYY-MM-DD, Kampala) to now. Cached for 90 seconds. */
+export async function loadDaySummary(sinceDay: string, force = false): Promise<Result<DaySummary[]>> {
+    const key = `${SUMMARY_KEY}:${sinceDay}`;
+    const hit = !force ? readCache<DaySummary[]>(key) : null;
+    if (hit) return { ok: true, data: hit };
+    try {
+        const { data, error } = await supabaseClient.rpc('admin_agent_registration_summary', { p_since: `${sinceDay}T00:00:00+03:00` });
+        if (error) return { ok: false, error: error.message };
+        const rows = (data || []) as DaySummary[];
+        writeCache(key, rows);
+        return { ok: true, data: rows };
+    } catch (e) { return { ok: false, error: msg(e) }; }
+}
+
+/** The people one agent brought in from `sinceDay` on, each marked "Registered by agent" or "Joined via link". */
+export async function loadAgentPeople(staffId: string, sinceDay: string, force = false): Promise<Result<AgentPerson[]>> {
+    const key = `${SUMMARY_KEY}:p:${staffId}:${sinceDay}`;
+    const hit = !force ? readCache<AgentPerson[]>(key) : null;
+    if (hit) return { ok: true, data: hit };
+    try {
+        const { data, error } = await supabaseClient.rpc('admin_agent_clients', { p_staff: staffId, p_since: `${sinceDay}T00:00:00+03:00` });
+        if (error) return { ok: false, error: error.message };
+        const rows = (data || []) as AgentPerson[];
+        writeCache(key, rows);
+        return { ok: true, data: rows };
+    } catch (e) { return { ok: false, error: msg(e) }; }
+}
+
+// Kampala calendar days as YYYY-MM-DD strings (no daylight saving, always +3 hours)
+export const kampalaDay = (d: Date | string): string => new Date(new Date(d).getTime() + 3 * 3600 * 1000).toISOString().slice(0, 10);
+export const todayDay = (): string => kampalaDay(new Date());
+export const addDay = (day: string, n: number): string => new Date(new Date(`${day}T12:00:00Z`).getTime() + n * 86400000).toISOString().slice(0, 10);
+/** Monday of the week a day falls in (weeks run Monday to Sunday). */
+export const weekStart = (day: string): string => addDay(day, -((new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7));
+export const monthStart = (day: string): string => `${day.slice(0, 7)}-01`;
+export const monthEnd = (day: string): string => { const d = new Date(`${day.slice(0, 7)}-01T12:00:00Z`); d.setUTCMonth(d.getUTCMonth() + 1); d.setUTCDate(0); return d.toISOString().slice(0, 10); };
+export const addMonth = (day: string, n: number): string => { const d = new Date(`${day.slice(0, 7)}-01T12:00:00Z`); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 10); };
