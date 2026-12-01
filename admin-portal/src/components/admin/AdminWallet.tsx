@@ -2,12 +2,13 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { 
     Wallet, BookOpen, Layers, Users, ArrowUpRight, ArrowDownLeft, 
     Search, Filter, Download, Plus, RefreshCw, CheckCircle2, 
-    Clock, AlertTriangle, ChevronLeft, ChevronRight, Building, 
+    Clock, AlertTriangle, Building, 
     Smartphone, CreditCard, Landmark, Sparkles, X, Eye, FileText
 } from 'lucide-react';
 import { formatRawAmount, formatAmount } from '../../lib/currency';
 import { supabaseClient } from '../../lib/supabaseClient';
 import { useAdmin } from '../../hooks/useAdmin';
+import { Pagination, usePaged } from './Pagination';
 
 interface Transaction {
     uuid: string;
@@ -69,8 +70,6 @@ export const AdminWallet: React.FC = () => {
     const [activeTab, setActiveTab] = useState<'all' | 'courses' | 'packages' | 'payouts'>('all');
     const [searchQuery, setSearchQuery] = useState('');
     const [packageFilter, setPackageFilter] = useState<'all' | 'pro' | 'premium' | 'corporate'>('all');
-    const [currentPage, setCurrentPage] = useState(1);
-    const [itemsPerPage, setItemsPerPage] = useState(10);
     const [selectedTx, setSelectedTx] = useState<Transaction | null>(null);
 
     // Record / Restore Payment Modal States
@@ -333,18 +332,8 @@ export const AdminWallet: React.FC = () => {
         });
     }, [transactions, activeTab, packageFilter, searchQuery]);
 
-    // Pagination calculations
-    const totalPages = Math.max(1, Math.ceil(filteredTransactions.length / itemsPerPage));
-    const paginatedTransactions = useMemo(() => {
-        const start = (currentPage - 1) * itemsPerPage;
-        return filteredTransactions.slice(start, start + itemsPerPage);
-    }, [filteredTransactions, currentPage, itemsPerPage]);
-
-    const handlePageChange = (page: number) => {
-        if (page >= 1 && page <= totalPages) {
-            setCurrentPage(page);
-        }
-    };
+    // Pagination (10 a page, switch to 15): shared bar; the CSV export below still uses every filtered payment
+    const paged = usePaged(filteredTransactions, { resetKey: `${activeTab}|${packageFilter}|${searchQuery}` });
 
     // CSV Export
     const handleExportCSV = () => {
@@ -500,7 +489,7 @@ export const AdminWallet: React.FC = () => {
                 {/* Tabs */}
                 <div className="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0">
                     <button
-                        onClick={() => { setActiveTab('all'); setCurrentPage(1); }}
+                        onClick={() => { setActiveTab('all') }}
                         className={`px-4 py-2 rounded-[14px] text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                             activeTab === 'all'
                                 ? 'bg-brand text-white'
@@ -511,7 +500,7 @@ export const AdminWallet: React.FC = () => {
                     </button>
 
                     <button
-                        onClick={() => { setActiveTab('courses'); setCurrentPage(1); }}
+                        onClick={() => { setActiveTab('courses') }}
                         className={`px-4 py-2 rounded-[14px] text-xs font-bold transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
                             activeTab === 'courses'
                                 ? 'bg-brand text-white'
@@ -523,7 +512,7 @@ export const AdminWallet: React.FC = () => {
                     </button>
 
                     <button
-                        onClick={() => { setActiveTab('packages'); setCurrentPage(1); }}
+                        onClick={() => { setActiveTab('packages') }}
                         className={`px-4 py-2 rounded-[14px] text-xs font-bold transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
                             activeTab === 'packages'
                                 ? 'bg-brand text-white'
@@ -535,7 +524,7 @@ export const AdminWallet: React.FC = () => {
                     </button>
 
                     <button
-                        onClick={() => { setActiveTab('payouts'); setCurrentPage(1); }}
+                        onClick={() => { setActiveTab('payouts') }}
                         className={`px-4 py-2 rounded-[14px] text-xs font-bold transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
                             activeTab === 'payouts'
                                 ? 'bg-brand text-white'
@@ -553,7 +542,7 @@ export const AdminWallet: React.FC = () => {
                         {(['all', 'pro', 'premium', 'corporate'] as const).map(p => (
                             <button
                                 key={p}
-                                onClick={() => { setPackageFilter(p); setCurrentPage(1); }}
+                                onClick={() => { setPackageFilter(p) }}
                                 className={`px-2.5 py-1 text-[11px] font-bold rounded-[12px] uppercase tracking-wide cursor-pointer transition-all ${
                                     packageFilter === p
                                         ? 'bg-white dark:bg-night-2 text-violet-600 dark:text-violet-400'
@@ -573,7 +562,7 @@ export const AdminWallet: React.FC = () => {
                         <input
                             type="text"
                             value={searchQuery}
-                            onChange={e => { setSearchQuery(e.target.value); setCurrentPage(1); }}
+                            onChange={e => { setSearchQuery(e.target.value) }}
                             placeholder="Search payments..."
                             className="w-full pl-9 pr-3 py-2 bg-stone-50 dark:bg-slate-800 text-stone-800 dark:text-slate-200 rounded-[14px] text-xs border border-stone-200 dark:border-slate-700 focus:outline-hidden focus:border-brand"
                         />
@@ -596,7 +585,7 @@ export const AdminWallet: React.FC = () => {
 
             {/* PAYMENTS TABLE WITH PAGINATION */}
             <div className="bg-white dark:bg-night-2 rounded-[22px] overflow-hidden">
-                <div className="overflow-x-auto">
+                <div ref={paged.topRef} className="overflow-x-auto">
                     <table className="w-full text-left border-collapse">
                         <thead>
                             <tr className="border-b border-stone-150 dark:border-slate-800 bg-stone-50/60 dark:bg-slate-800/40 text-[11px] font-bold text-stone-500 dark:text-slate-400 uppercase tracking-wider">
@@ -621,7 +610,7 @@ export const AdminWallet: React.FC = () => {
                                         </div>
                                     </td>
                                 </tr>
-                            ) : paginatedTransactions.length === 0 ? (
+                            ) : paged.rows.length === 0 ? (
                                 <tr>
                                     <td colSpan={8} className="py-16 text-center text-stone-400 dark:text-slate-500">
                                         <div className="flex flex-col items-center justify-center max-w-sm mx-auto">
@@ -636,7 +625,7 @@ export const AdminWallet: React.FC = () => {
                                     </td>
                                 </tr>
                             ) : (
-                                paginatedTransactions.map(t => {
+                                paged.rows.map(t => {
                                     const isWithdrawal = t.type === 'withdrawal' || t.type === 'debit';
                                     const isCourse = (t.paymentType === 'course' || t.plan === 'course') && !isWithdrawal;
                                     const planKey = (t.plan || '').toLowerCase();
@@ -829,73 +818,9 @@ export const AdminWallet: React.FC = () => {
                 </div>
 
                 {/* PAGINATION FOOTER */}
-                <div className="p-4 border-t border-stone-150 dark:border-slate-800 bg-stone-50/50 dark:bg-night-2/50 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
-                    <div className="text-stone-500 dark:text-slate-400 font-medium">
-                        Showing{' '}
-                        <span className="font-bold text-stone-900 dark:text-white">
-                            {filteredTransactions.length === 0 ? 0 : (currentPage - 1) * itemsPerPage + 1}
-                        </span>{' '}
-                        to{' '}
-                        <span className="font-bold text-stone-900 dark:text-white">
-                            {Math.min(currentPage * itemsPerPage, filteredTransactions.length)}
-                        </span>{' '}
-                        of{' '}
-                        <span className="font-bold text-stone-900 dark:text-white">
-                            {filteredTransactions.length}
-                        </span>{' '}
-                        payment records
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                        {/* Rows per page selector */}
-                        <div className="flex items-center gap-1.5 mr-2">
-                            <span className="text-stone-400 text-[11px]">Rows:</span>
-                            <select
-                                value={itemsPerPage}
-                                onChange={e => { setItemsPerPage(Number(e.target.value)); setCurrentPage(1); }}
-                                className="bg-white dark:bg-slate-800 text-stone-700 dark:text-slate-300 rounded-[12px] px-2 py-1 text-xs focus:outline-hidden"
-                            >
-                                <option value={10}>10</option>
-                                <option value={20}>20</option>
-                                <option value={50}>50</option>
-                            </select>
-                        </div>
-
-                        {/* Prev Button */}
-                        <button
-                            onClick={() => handlePageChange(currentPage - 1)}
-                            disabled={currentPage === 1}
-                            className="p-1.5 rounded-[12px] bg-white dark:bg-slate-800 text-stone-600 dark:text-slate-300 hover:bg-stone-100 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                        >
-                            <ChevronLeft size={16} />
-                        </button>
-
-                        {/* Page Numbers */}
-                        <div className="flex items-center gap-1">
-                            {Array.from({ length: totalPages }, (_, i) => i + 1).map(p => (
-                                <button
-                                    key={p}
-                                    onClick={() => handlePageChange(p)}
-                                    className={`w-7 h-7 rounded-[12px] text-xs font-bold transition-all cursor-pointer ${
-                                        currentPage === p
-                                            ? 'bg-brand text-white'
-                                            : 'bg-white dark:bg-slate-800 border border-stone-200 dark:border-slate-700 text-stone-600 dark:text-slate-300 hover:bg-stone-100 dark:hover:bg-slate-700'
-                                    }`}
-                                >
-                                    {p}
-                                </button>
-                            ))}
-                        </div>
-
-                        {/* Next Button */}
-                        <button
-                            onClick={() => handlePageChange(currentPage + 1)}
-                            disabled={currentPage === totalPages}
-                            className="p-1.5 rounded-[12px] bg-white dark:bg-slate-800 text-stone-600 dark:text-slate-300 hover:bg-stone-100 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                        >
-                            <ChevronRight size={16} />
-                        </button>
-                    </div>
+                <div className="p-4 border-t border-stone-150 dark:border-slate-800 bg-stone-50/50 dark:bg-night-2/50">
+                    <p className="m-0 text-center text-xs text-stone-500 dark:text-slate-400 font-medium">{filteredTransactions.length} payment records</p>
+                    <Pagination paged={paged} className="mt-2" />
                 </div>
             </div>
 

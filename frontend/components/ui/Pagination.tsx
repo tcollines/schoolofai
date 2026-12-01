@@ -91,4 +91,20 @@ export const Pagination: React.FC<{ paged: Paged<unknown>; className?: string }>
     );
 };
 
+/**
+ * A paged list in one tag, for places where hooks cannot be added in place (lists inside conditional screens):
+ *   <PagedList items={rows} className="flex flex-col gap-3">{row => <Card key={row.id} ... />}</PagedList>
+ */
+export function PagedList<T>({ items, children, resetKey, className }: {
+    items: T[]; children: (row: T) => React.ReactNode; resetKey?: unknown; className?: string;
+}) {
+    const paged = usePaged(items, { resetKey });
+    return (
+        <div ref={paged.topRef} className={className}>
+            {paged.rows.map(children)}
+            <Pagination paged={paged} className="col-span-full" />
+        </div>
+    );
+}
+
 export default Pagination;

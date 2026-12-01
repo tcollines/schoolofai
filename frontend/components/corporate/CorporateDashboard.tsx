@@ -27,6 +27,7 @@ import {
 import { CorporateBrandingModal } from './CorporateBrandingModal';
 import { InviteMembersModal } from './InviteMembersModal';
 import { formatAmount } from '../../src/lib/currency';
+import { Pagination, usePaged } from '../ui/Pagination';
 
 interface CorporateDashboardProps {
     user?: any;
@@ -176,6 +177,7 @@ export const CorporateDashboard: React.FC<CorporateDashboardProps> = ({ user }) 
 
         return matchesFilter && matchesSearch;
     });
+    const seatsPaged = usePaged(filteredSeats);
 
     const totalSeats = organization?.totalSeats || 0;
     const activeSeats = organization?.activeSeats || 0;
@@ -477,7 +479,7 @@ export const CorporateDashboard: React.FC<CorporateDashboardProps> = ({ user }) 
                 </div>
 
                 {/* Table */}
-                <div className="overflow-x-auto">
+                <div ref={seatsPaged.topRef} className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
                         <thead className="bg-stone-50/80 dark:bg-slate-800/60 border-b border-stone-200 dark:border-slate-800 text-stone-500 dark:text-slate-400 uppercase tracking-wider font-bold">
                             <tr>
@@ -507,7 +509,7 @@ export const CorporateDashboard: React.FC<CorporateDashboardProps> = ({ user }) 
                                     </td>
                                 </tr>
                             ) : (
-                                filteredSeats.map((seat) => {
+                                seatsPaged.rows.map((seat) => {
                                     const isActive = seat.status === 'active';
                                     const coursesList = seat.enrolledCourses || [];
 
@@ -651,6 +653,7 @@ export const CorporateDashboard: React.FC<CorporateDashboardProps> = ({ user }) 
                         </tbody>
                     </table>
                 </div>
+                <div className="px-6 pb-4"><Pagination paged={seatsPaged} /></div>
             </div>
 
             {/* Modals */}

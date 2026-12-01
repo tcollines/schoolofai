@@ -102,7 +102,7 @@ export function PagedList<T>({ items, children, resetKey, className }: {
     return (
         <div ref={paged.topRef} className={className}>
             {paged.rows.map(children)}
-            <Pagination paged={paged} />
+            <Pagination paged={paged} className="col-span-full" />
         </div>
     );
 }

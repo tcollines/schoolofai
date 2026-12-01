@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ClipboardList, CheckCircle, Clock, Check, Play, BookOpen, ChevronDown, ChevronUp, Send, FileText, CheckCircle2, PlayCircle, Volume2, Download, ExternalLink, Loader2, AlertTriangle } from 'lucide-react';
 import { Course, CourseStatus } from '../types';
+import { PagedList } from './ui/Pagination';
 
 interface StudentAssignmentsProps {
     courses: Course[];
@@ -341,8 +342,8 @@ export const StudentAssignments: React.FC<StudentAssignmentsProps> = ({ courses,
                     <p className="text-xs text-stone-400 mt-1">There are no assignments matching your current filter.</p>
                 </div>
             ) : (
-                <div className="space-y-4">
-                    {filteredAssignments.map((asg) => {
+                <PagedList items={filteredAssignments} className="space-y-4">
+                    {(asg) => {
                         const status = getStatus(asg);
                         const isCompleted = status === 'Completed';
                         const isExpanded = expandedAssignmentId === asg.id;
@@ -631,8 +632,8 @@ export const StudentAssignments: React.FC<StudentAssignmentsProps> = ({ courses,
                                 </div>
                             </div>
                         );
-                    })}
-                </div>
+                    }}
+                </PagedList>
             )}
         </div>
     );

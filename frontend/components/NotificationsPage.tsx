@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bell, CheckSquare, Trash2, CheckCircle2, FileText, Camera, Shield, ArrowLeft, ChevronDown, ChevronUp, ExternalLink } from 'lucide-react';
 import { useTranslation } from './translations';
+import { PagedList } from './ui/Pagination';
 
 export interface NotificationItem {
     id: string;
@@ -221,8 +222,8 @@ const NotificationsPage: React.FC = () => {
                     <p className="text-xs text-stone-500 dark:text-slate-500">You are all caught up for now!</p>
                 </div>
             ) : (
-                <div className="space-y-4">
-                    {filteredNotifications.map((item) => {
+                <PagedList items={filteredNotifications} className="space-y-4">
+                    {(item) => {
                         const isExpanded = expandedNotificationId === item.id;
                         const action = getActionLink(item.type);
                         
@@ -319,8 +320,8 @@ const NotificationsPage: React.FC = () => {
                                 )}
                             </div>
                         );
-                    })}
-                </div>
+                    }}
+                </PagedList>
             )}
         </div>
     );

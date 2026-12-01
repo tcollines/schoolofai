@@ -11,6 +11,7 @@ import RatingModal from './RatingModal';
 import { Star } from 'lucide-react';
 import { supabaseClient } from '../src/lib/supabaseClient';
 import { useTranslation } from './translations';
+import { PagedList } from './ui/Pagination';
 
 interface MyCoursesProps {
     courses: Course[];
@@ -875,7 +876,7 @@ const MyCourses: React.FC<MyCoursesProps> = ({ courses }) => {
                         {getReviews(selectedCourse.id).length === 0 ? (
                             <p className="text-sm text-stone-600 text-center py-6">No reviews posted yet. Be the first to share your experience!</p>
                         ) : (
-                            getReviews(selectedCourse.id).map((r: any) => (
+                            <PagedList items={getReviews(selectedCourse.id)} className="space-y-6">{(r: any) => (
                                 <div key={r.id} className="flex gap-4 p-4 rounded-[22px] bg-stone-50 dark:bg-slate-800/40 border border-stone-100 dark:border-slate-800/60">
                                     <div className="w-10 h-10 rounded-full overflow-hidden shrink-0 border border-stone-100 dark:border-slate-800">
                                         <img 
@@ -905,7 +906,7 @@ const MyCourses: React.FC<MyCoursesProps> = ({ courses }) => {
                                         <p className="text-xs text-stone-600 dark:text-slate-300 leading-relaxed mt-1">{r.comment}</p>
                                     </div>
                                 </div>
-                            ))
+                            )}</PagedList>
                         )}
                     </div>
                 </div>

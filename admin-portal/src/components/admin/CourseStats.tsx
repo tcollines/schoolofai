@@ -8,6 +8,7 @@ import { LESSONS, PhysicalRow, buildPersonLookup, fetchPhysicalAttendance, index
 import { CallRow, fetchCallLog, indexCalls } from '../../lib/callLog';
 import { Enquiry, HqCourse, HqEnrolment, SheetRow, enrolmentRef, fetchAllSheets, fetchEnquiries, fetchHqCourses, fetchHqEnrolments } from '../../lib/hqApi';
 import CourseHqStats from './CourseHqStats';
+import { Pagination, usePaged } from './Pagination';
 import { channelOf } from './peopleChannels';
 
 const card = 'bg-white dark:bg-night-2 rounded-[22px]';
@@ -65,6 +66,24 @@ const Section: React.FC<{ title: string; help?: string; children: React.ReactNod
 );
 
 /** Stats for one course. Fundamentals of AI also shows how many people learned online, at HQ (the 3 physical lessons), or both. */
+/** Calls per caller, 10 a page. */
+const CallerTable: React.FC<{ rows: { name: string; calls: number; reached: number; converted: number }[] }> = ({ rows }) => {
+    const paged = usePaged(rows);
+    return (
+        <div ref={paged.topRef} className="mt-4">
+            <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                    <thead><tr className="text-left text-[11px] uppercase tracking-wide text-stone-500 dark:text-slate-400"><th className="py-2 pr-3">Caller</th><th className="py-2 pr-3 text-right">Calls</th><th className="py-2 pr-3 text-right">Reached</th><th className="py-2 text-right">Now converted</th></tr></thead>
+                    <tbody>{paged.rows.map(c => (
+                        <tr key={c.name} className="border-t border-stone-100 dark:border-slate-800"><td className="py-2.5 pr-3 font-semibold">{c.name}</td><td className="py-2.5 pr-3 text-right">{c.calls}</td><td className="py-2.5 pr-3 text-right">{c.reached}</td><td className="py-2.5 text-right">{c.converted}</td></tr>
+                    ))}</tbody>
+                </table>
+            </div>
+            <Pagination paged={paged} />
+        </div>
+    );
+};
+
 const CourseStats: React.FC = () => {
     const [rows, setRows] = useState<PersonRow[] | null>(null);
     const [physical, setPhysical] = useState<ReturnType<typeof indexPhysical> | null>(null);
@@ -319,14 +338,7 @@ const CourseStats: React.FC = () => {
                             <Stat label="Converted from calls" value={m.convertedFromCalls} tone="text-emerald-700 dark:text-emerald-400" hint="Were called and now are converted, have an account, or came to HQ." />
                         </div>
                         {m.perCaller.length > 0 ? (
-                            <div className="mt-4 overflow-x-auto">
-                                <table className="w-full text-sm">
-                                    <thead><tr className="text-left text-[11px] uppercase tracking-wide text-stone-500 dark:text-slate-400"><th className="py-2 pr-3">Caller</th><th className="py-2 pr-3 text-right">Calls</th><th className="py-2 pr-3 text-right">Reached</th><th className="py-2 text-right">Now converted</th></tr></thead>
-                                    <tbody>{m.perCaller.map(c => (
-                                        <tr key={c.name} className="border-t border-stone-100 dark:border-slate-800"><td className="py-2.5 pr-3 font-semibold">{c.name}</td><td className="py-2.5 pr-3 text-right">{c.calls}</td><td className="py-2.5 pr-3 text-right">{c.reached}</td><td className="py-2.5 text-right">{c.converted}</td></tr>
-                                    ))}</tbody>
-                                </table>
-                            </div>
+                            <CallerTable rows={m.perCaller} />
                         ) : <p className="m-0 mt-4 text-sm text-stone-500 dark:text-slate-400">No calls logged yet. Use the Calls tab on the Front desk.</p>}
                     </Section>
 

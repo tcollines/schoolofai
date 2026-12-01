@@ -5,6 +5,7 @@ import { Course, CourseStatus, UserRole } from '../types';
 import { useTranslation } from './translations';
 import { formatAmount, getCurrencyPreference, CurrencyType } from '../src/lib/currency';
 import FreeCourseCard from './learn/FreeCourseCard';
+import { PagedList } from './ui/Pagination';
 
 interface DiscoverCoursesProps {
     courses: Course[];
@@ -112,8 +113,8 @@ const DiscoverCourses: React.FC<DiscoverCoursesProps> = ({ courses, onEnroll, is
                     <p className="text-[#6B6680] dark:text-slate-400 text-[14px] mt-1 mb-0">Try another word or category.</p>
                 </div>
             ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-                    {filteredCourses.map((course) => {
+                <PagedList items={filteredCourses} className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+                    {(course) => {
                         const isPremiumLocked = course.accessTier === 'PAID' && userRole !== UserRole.PRO && userRole !== UserRole.PREMIUM && userRole !== UserRole.SPONSORED && userRole !== UserRole.ADMIN;
                         const enrolledHere = course.status !== CourseStatus.NOT_STARTED;
                         const open = () => {
@@ -194,8 +195,8 @@ const DiscoverCourses: React.FC<DiscoverCoursesProps> = ({ courses, onEnroll, is
                                 </div>
                             </article>
                         );
-                    })}
-                </div>
+                    }}
+                </PagedList>
             )}
         </div>
     );

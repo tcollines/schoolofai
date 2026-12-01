@@ -7,6 +7,7 @@ import { COURSE } from '../../src/content/aiFundamentals';
 import { lectureForSession, moduleLabel, recordAttendance } from '../../src/lib/liveClass';
 import { trackedLiveJoinUrl } from '../../src/lib/analytics';
 import { BTN_PRIMARY, BTN_SECONDARY, CARD, MUTED, formatEAT, formatLocal } from './learnUi';
+import { PagedList } from '../ui/Pagination';
 
 const icsDate = (iso: string) => new Date(iso).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 
@@ -265,12 +266,12 @@ const LivePanel: React.FC = () => {
                             <p className="font-semibold">Live classes run every Wednesday and Friday at 2:00 pm</p>
                             <p className={`mt-1 text-sm ${MUTED}`}>East Africa Time. The next sessions will appear here with a join button that opens 10 minutes before the start.</p>
                         </div>
-                        : <div className="mt-3 space-y-4">{upcoming.map(s => <div key={s.id}><SessionBadges id={s.id} tt={tt} /><ul className="m-0 p-0 list-none"><SessionCard s={s} now={now} /></ul></div>)}</div>}
+                        : <PagedList items={upcoming} className="mt-3 space-y-4">{s => <div key={s.id}><SessionBadges id={s.id} tt={tt} /><ul className="m-0 p-0 list-none"><SessionCard s={s} now={now} /></ul></div>}</PagedList>}
 
                     {past.length > 0 && (
                         <>
                             <h2 className="mt-8 mb-0 text-[18px] font-extrabold">Past sessions and replays</h2>
-                            <ul className="mt-3 p-0 list-none space-y-3">{past.map(s => <SessionCard key={s.id} s={s} now={now} />)}</ul>
+                            <PagedList items={past} className="mt-3 space-y-3">{s => <ul key={s.id} className="m-0 p-0 list-none"><SessionCard s={s} now={now} /></ul>}</PagedList>
                         </>
                     )}
                 </>

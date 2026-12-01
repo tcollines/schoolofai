@@ -8,7 +8,7 @@ import { saveBlob, textToPdfBlob } from '../../lib/pdfDownload';
 import { Area, AreaChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { supabaseClient } from '../../lib/supabaseClient';
 import AdminAuthPrompt, { MissingDbNotice } from './AdminAuthPrompt';
-import Pagination, { usePaged } from './Pagination';
+import Pagination, { PagedList, usePaged } from './Pagination';
 
 interface SiteAnalytics {
     tracking_since?: string;
@@ -545,8 +545,8 @@ const AdminAnalytics: React.FC = () => {
                                 {(data.top_locations || []).length === 0 ? (
                                     <p className="mt-4 text-sm text-stone-500">No location records yet.</p>
                                 ) : (
-                                    <div className="mt-3 space-y-2">
-                                        {(data.top_locations || []).map(l => {
+                                    <PagedList items={data.top_locations || []} className="mt-3 space-y-2">
+                                        {l => {
                                             const maxL = Math.max(1, ...(data.top_locations || []).map(x => x.people));
                                             return (
                                                 <div key={l.location} className="flex items-center gap-3 text-xs">
@@ -557,8 +557,8 @@ const AdminAnalytics: React.FC = () => {
                                                     <span className="w-8 text-right font-bold">{l.people}</span>
                                                 </div>
                                             );
-                                        })}
-                                    </div>
+                                        }}
+                                    </PagedList>
                                 )}
                             </div>
 
@@ -641,8 +641,10 @@ const AdminAnalytics: React.FC = () => {
                             {data.top_pages.length === 0 ? (
                                 <p className="mt-4 text-sm text-stone-500">No page views recorded in this period yet.</p>
                             ) : (
-                                <div className="overflow-x-auto mt-3">
-                                    <table className="w-full text-sm">
+                                <PagedTable
+                                    rows={data.top_pages}
+                                    tableClassName="w-full text-sm"
+                                    head={(
                                         <thead>
                                             <tr className="text-left text-xs uppercase text-stone-500 border-b border-stone-100 dark:border-slate-800">
                                                 <th className="py-2">Page</th>
@@ -651,20 +653,18 @@ const AdminAnalytics: React.FC = () => {
                                                 <th className="py-2 text-right">Avg / Person</th>
                                             </tr>
                                         </thead>
-                                        <tbody className="divide-y divide-stone-100 dark:divide-slate-800">
-                                            {data.top_pages.map(p => (
-                                                <tr key={p.path}>
-                                                    <td className="py-2 pr-2 font-mono text-xs truncate max-w-[220px]">{p.path}</td>
-                                                    <td className="py-2 text-right font-bold">{p.views}</td>
-                                                    <td className="py-2 text-right text-stone-500">{p.unique_visitors}</td>
-                                                    <td className="py-2 text-right text-violet-600 font-semibold">
-                                                        {p.unique_visitors > 0 ? (p.views / p.unique_visitors).toFixed(1) : '1.0'}x
-                                                    </td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
-                                </div>
+                                    )}
+                                    renderRow={p => (
+                                        <tr key={p.path}>
+                                            <td className="py-2 pr-2 font-mono text-xs truncate max-w-[220px]">{p.path}</td>
+                                            <td className="py-2 text-right font-bold">{p.views}</td>
+                                            <td className="py-2 text-right text-stone-500">{p.unique_visitors}</td>
+                                            <td className="py-2 text-right text-violet-600 font-semibold">
+                                                {p.unique_visitors > 0 ? (p.views / p.unique_visitors).toFixed(1) : '1.0'}x
+                                            </td>
+                                        </tr>
+                                    )}
+                                />
                             )}
                         </div>
                     </div>
@@ -701,8 +701,10 @@ const AdminAnalytics: React.FC = () => {
                             {data.referrers.length === 0 ? (
                                 <p className="mt-3 text-sm text-stone-500">No referrer data yet.</p>
                             ) : (
-                                <div className="overflow-x-auto mt-3">
-                                    <table className="w-full text-sm">
+                                <PagedTable
+                                    rows={data.referrers}
+                                    tableClassName="w-full text-sm"
+                                    head={(
                                         <thead>
                                             <tr className="text-left text-xs uppercase text-stone-500 border-b border-stone-100 dark:border-slate-800">
                                                 <th className="py-2">Channel / Referrer</th>
@@ -710,17 +712,15 @@ const AdminAnalytics: React.FC = () => {
                                                 <th className="py-2 text-right">Unique</th>
                                             </tr>
                                         </thead>
-                                        <tbody className="divide-y divide-stone-100 dark:divide-slate-800">
-                                            {data.referrers.map(r => (
-                                                <tr key={r.referrer}>
-                                                    <td className="py-2 pr-2 font-medium">{r.referrer}</td>
-                                                    <td className="py-2 text-right font-bold">{r.visits}</td>
-                                                    <td className="py-2 text-right text-stone-500">{r.unique_visitors}</td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
-                                </div>
+                                    )}
+                                    renderRow={r => (
+                                        <tr key={r.referrer}>
+                                            <td className="py-2 pr-2 font-medium">{r.referrer}</td>
+                                            <td className="py-2 text-right font-bold">{r.visits}</td>
+                                            <td className="py-2 text-right text-stone-500">{r.unique_visitors}</td>
+                                        </tr>
+                                    )}
+                                />
                             )}
                         </div>
                     </div>

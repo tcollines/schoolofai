@@ -3,6 +3,7 @@ import { Calendar, Clock, MapPin, Video, Users, Check, ExternalLink, ArrowRight,
 import { useTranslation } from './translations';
 import { Course, CourseStatus } from '../types';
 import { supabaseClient } from '../src/lib/supabaseClient';
+import { PagedList } from './ui/Pagination';
 
 interface EventItem {
     id: string;
@@ -399,8 +400,8 @@ const EventsPage: React.FC<EventsPageProps> = ({ courses = [] }) => {
                     <p className="text-sm text-stone-600 dark:text-slate-400 font-medium">No upcoming classes found under this category.</p>
                 </div>
             ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    {filteredEvents.map((event) => {
+                <PagedList items={filteredEvents} className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    {(event) => {
                         const rsvp = rsvps[event.id] || 'no';
                         const isRsvp = rsvp === 'yes';
                         const isLoading = rsvp === 'loading';
@@ -587,8 +588,8 @@ const EventsPage: React.FC<EventsPageProps> = ({ courses = [] }) => {
                                 </div>
                             </div>
                         );
-                    })}
-                </div>
+                    }}
+                </PagedList>
             )}
 
             {/* Event Details Modal (Read Mode) */}

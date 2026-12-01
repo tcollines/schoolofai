@@ -4,6 +4,7 @@ import { Loader2, RefreshCw } from 'lucide-react';
 import { COURSE } from '../../content/aiFundamentals';
 import AdminRegistrationPipeline, { HqControl, StudentRow } from './AdminRegistrationPipeline';
 import { CHANNELS, channelOf } from './peopleChannels';
+import { Pagination, usePaged } from './Pagination';
 import { GLOSSARY, GroupId, canonicalCourse, computePeopleMetrics, kampalaDay, loadPeople, pct } from '../../lib/peopleMetrics';
 import { PhysicalRow, applyLocalMark, fetchPhysicalAttendance, indexPhysical, setPhysicalLesson } from '../../lib/physicalAttendance';
 
@@ -130,8 +131,9 @@ const AdminPeople: React.FC = () => {
         const m = new Map<string, Person[]>();
         scoped.forEach(p => { if (p.agent) m.set(p.agent, [...(m.get(p.agent) || []), p]); });
         return [...m.entries()].map(([a, g]) => { const gm = computePeopleMetrics(g); return { a, n: gm.registered, acc: gm.hasAccount, stud: gm.studying, done: gm.completed }; })
-            .sort((x, y) => y.n - x.n).slice(0, 15);
+            .sort((x, y) => y.n - x.n);
     }, [scoped]);
+    const agentsPaged = usePaged(byAgent);
 
     const byPlace = useMemo(() => {
         const m = new Map<string, number>();
@@ -242,15 +244,16 @@ const AdminPeople: React.FC = () => {
 
                         <section className={`${card} p-4 sm:p-5`}>
                             <h2 className="text-base font-extrabold">By agent</h2>
-                            <p className="text-xs text-stone-500 dark:text-slate-400 mt-0.5 mb-2">Top 15 agents. People without an agent signed up on their own.</p>
+                            <p className="text-xs text-stone-500 dark:text-slate-400 mt-0.5 mb-2">Agents with the most sign-ups first. People without an agent signed up on their own.</p>
                             <div className="grid grid-cols-[1fr_repeat(4,56px)] sm:grid-cols-[1fr_repeat(4,80px)] gap-1 sm:gap-2 px-2 text-[9px] sm:text-[11px] font-bold uppercase text-stone-400"><span>Agent</span><span className="text-right">Registered</span><span className="text-right">Account</span><span className="text-right">Studying</span><span className="text-right">Done</span></div>
                             {byAgent.length === 0 && <p className="text-sm text-stone-500 px-2 py-3">No agent sign-ups in this period.</p>}
-                            {byAgent.map(r => (
+                            <div ref={agentsPaged.topRef}>{agentsPaged.rows.map(r => (
                                 <button key={r.a} onClick={() => pick('agent', r.a)} className={rowBtn(activeAgent === r.a)}>
                                     <span className="font-semibold truncate">{r.a}</span>
                                     <span className="text-right font-bold">{r.n}</span><span className="text-right">{r.acc}</span><span className="text-right">{r.stud}</span><span className="text-right">{r.done}</span>
                                 </button>
-                            ))}
+                            ))}</div>
+                            <Pagination paged={agentsPaged} />
                         </section>
                     </div>
 

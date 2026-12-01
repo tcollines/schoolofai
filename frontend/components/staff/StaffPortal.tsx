@@ -19,6 +19,7 @@ import { BTN_PRIMARY, BTN_SECONDARY, CARD, INK, Logo, MUTED, PAPER, ThemeButton 
 import StaffCalendar from './StaffCalendar';
 import BottomNav, { BOTTOM_NAV_SPACE } from '../ui/BottomNav';
 import DashboardSwitcher from '../ui/DashboardSwitcher';
+import { Pagination, usePaged } from '../ui/Pagination';
 
 type Tab = 'register' | 'people' | 'link' | 'week' | 'me';
 const TAB_IDS: Tab[] = ['register', 'people', 'link', 'week', 'me'];
@@ -431,6 +432,7 @@ const Students: React.FC<{ profile: StaffProfile; students: StaffStudent[] | nul
         const hay = `${s.name} ${s.email || ''} ${s.phone || ''} ${s.course} ${st}`.toLowerCase();
         return hay.includes(q.trim().toLowerCase());
     }), [students, filter, q]);
+    const paged = usePaged(rows);
 
     if (!students) return <Loader2 className="animate-spin text-brand" />;
 
@@ -455,8 +457,9 @@ const Students: React.FC<{ profile: StaffProfile; students: StaffStudent[] | nul
             {rows.length === 0 ? (
                 <p className={`${CARD} p-6 text-center text-sm ${MUTED}`}>{students.length === 0 ? 'No students yet. Share your link or register someone.' : 'No students match.'}</p>
             ) : (
+                <div ref={paged.topRef}>
                 <ul className="m-0 p-0 list-none grid grid-cols-1 lg:grid-cols-2 gap-3">
-                    {rows.map(s => {
+                    {paged.rows.map(s => {
                         const st = statusOf(s);
                         return (
                             <li key={`${s.kind}-${s.id}`} className={`${CARD} p-4`}>
@@ -482,6 +485,8 @@ const Students: React.FC<{ profile: StaffProfile; students: StaffStudent[] | nul
                         );
                     })}
                 </ul>
+                <Pagination paged={paged} />
+                </div>
             )}
         </div>
     );
@@ -491,6 +496,7 @@ const Students: React.FC<{ profile: StaffProfile; students: StaffStudent[] | nul
 // Leaderboard
 // ---------------------------------------------------------------------------
 const Leaderboard: React.FC<{ rows: LeaderRow[] | null }> = ({ rows }) => {
+    const paged = usePaged(rows || []);
     if (!rows) return <Loader2 className="animate-spin text-brand" />;
     return (
         <div className={`${CARD} overflow-hidden`}>
@@ -500,8 +506,10 @@ const Leaderboard: React.FC<{ rows: LeaderRow[] | null }> = ({ rows }) => {
                 <p className="relative mt-1 mb-0 text-[13px] text-[#C9C3E6]">Ranked by total students registered.</p>
             </div>
             {rows.length === 0 ? <p className={`p-5 text-sm ${MUTED}`}>No results yet.</p> : (
-                <ol className="m-0 p-2 list-none">
-                    {rows.map((r, i) => {
+                <div ref={paged.topRef} className="p-2">
+                <ol className="m-0 p-0 list-none">
+                    {paged.rows.map((r, idx) => {
+                        const i = paged.from - 1 + idx;
                         const registered = r.registered ?? r.signups;
                         return (
                             <li key={r.id} className={`flex items-center gap-4 px-4 py-3 rounded-[16px] ${r.is_me ? 'bg-brand-soft dark:bg-night-3' : ''}`}>
@@ -518,6 +526,8 @@ const Leaderboard: React.FC<{ rows: LeaderRow[] | null }> = ({ rows }) => {
                         );
                     })}
                 </ol>
+                <Pagination paged={paged} />
+                </div>
             )}
         </div>
     );
