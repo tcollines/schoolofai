@@ -28,8 +28,9 @@ export interface Paged<T> {
 /** Every list is 10 rows a page, everywhere. People go to the next page; the page size is not a choice. */
 export const PAGE_SIZE = 10;
 
+/** `size` is only for a screen that is given its own page length on purpose (the Marketing desk uses 100); everyone else gets 10. */
 export function usePaged<T>(items: T[], opts?: { size?: number; resetKey?: unknown }): Paged<T> {
-    const size = PAGE_SIZE;
+    const size = opts?.size && opts.size > 0 ? opts.size : PAGE_SIZE;
     const [page, setPageState] = useState(1);
     const topRef = useRef<HTMLDivElement>(null);
     const total = items.length;
@@ -86,10 +87,10 @@ export const Pagination: React.FC<{ paged: Paged<unknown>; className?: string }>
  * A paged list in one tag, for places where hooks cannot be added in place (lists inside conditional screens):
  *   <PagedList items={rows} className="flex flex-col gap-3">{row => <Card key={row.id} ... />}</PagedList>
  */
-export function PagedList<T>({ items, children, resetKey, className }: {
-    items: T[]; children: (row: T) => React.ReactNode; resetKey?: unknown; className?: string;
+export function PagedList<T>({ items, children, resetKey, className, size }: {
+    items: T[]; children: (row: T) => React.ReactNode; resetKey?: unknown; className?: string; size?: number;
 }) {
-    const paged = usePaged(items, { resetKey });
+    const paged = usePaged(items, { resetKey, size });
     return (
         <div ref={paged.topRef} className={className}>
             {paged.rows.map(children)}

@@ -6,7 +6,7 @@ import {
     type AgentPerson, type DaySummary,
 } from '../../../../lib/marketingAgents';
 import { startStudyingMessage } from '../../frontDeskUi';
-import { Avatar, BackBar, Card, Empty, ErrorBox } from './agentUi';
+import { Avatar, BackBar, useDeskPageSize, Card, Empty, ErrorBox } from './agentUi';
 import { PagedList } from '../../Pagination';
 import { useAgentsData } from './useAgentsData';
 
@@ -44,6 +44,7 @@ const Stat: React.FC<{ value: React.ReactNode; label: string; tone?: string }> =
  * one tap to call or message each. State is kept in the address: rp (daily/weekly/monthly), rd (the day), ra (the agent).
  */
 const MarketingReports: React.FC = () => {
+    const pageSize = useDeskPageSize();
     const [params, setParams] = useSearchParams();
     const kind: Kind = (['day', 'week', 'month'] as string[]).includes(params.get('rp') || '') ? (params.get('rp') as Kind) : 'day';
     const today = todayDay();
@@ -141,7 +142,7 @@ const MarketingReports: React.FC = () => {
 
             {busy && perAgent.length === 0 && <Empty>Loading...</Empty>}
             {!busy && perAgent.length === 0 && <Empty>No agents yet.</Empty>}
-            <PagedList items={perAgent} resetKey={`${kind}:${from}`} className="flex flex-col gap-2.5">
+            <PagedList size={pageSize} items={perAgent} resetKey={`${kind}:${from}`} className="flex flex-col gap-2.5">
                 {a => (
                     <button key={a.id} type="button" onClick={() => go({ ra: a.id })} className="press text-left rounded-[20px] bg-white dark:bg-night-2 px-4 py-3 border-0 cursor-pointer text-ink dark:text-white">
                         <div className="flex items-center gap-3">
@@ -168,6 +169,7 @@ type Filter = 'all' | 'portal' | 'link';
 
 /** The people one agent registered in the period, as clean rows with call and message buttons. */
 const AgentPeople: React.FC<{ staffId: string; name: string; from: string; to: string; label: string; onBack: () => void }> = ({ staffId, name, from, to, label, onBack }) => {
+    const pageSize = useDeskPageSize();
     const [people, setPeople] = useState<AgentPerson[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -213,7 +215,7 @@ const AgentPeople: React.FC<{ staffId: string; name: string; from: string; to: s
             </div>
             {loading && people.length === 0 && <Empty>Loading...</Empty>}
             {!loading && shown.length === 0 && <Empty>Nobody in this list for this period.</Empty>}
-            <PagedList items={shown} resetKey={`${filter}:${from}:${to}`} className="flex flex-col gap-2.5">
+            <PagedList size={pageSize} items={shown} resetKey={`${filter}:${from}:${to}`} className="flex flex-col gap-2.5">
                 {p => (
                     <div key={`${p.phone}${p.email}${p.joined}`} className="rounded-[20px] bg-white dark:bg-night-2 p-3.5 flex items-center gap-3">
                         <div className="min-w-0 flex-1">

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowLeft, Check, Copy, MessageCircle, Phone } from 'lucide-react';
 import { callUrl, whatsappUrl, type Agent, agentState } from '../../../../lib/marketingAgents';
+import { useWorkspaceRole } from '../../../../lib/workspace';
 
 /** Small building blocks for the Marketing agents screens: big, icon-led, phone first. */
 
@@ -86,3 +87,6 @@ export const ErrorBox: React.FC<{ children: React.ReactNode }> = ({ children }) 
 export const Empty: React.FC<{ children: React.ReactNode }> = ({ children }) => (
     <p className="m-0 rounded-[22px] bg-white dark:bg-night-2 p-6 text-center text-[16px] text-[#6B6680] dark:text-slate-400">{children}</p>
 );
+
+/** Marketing's own view lists 100 people a page; everyone else who sees these screens (the COO) keeps 10. */
+export const useDeskPageSize = (): number => (useWorkspaceRole().role === 'marketing' ? 100 : 10);

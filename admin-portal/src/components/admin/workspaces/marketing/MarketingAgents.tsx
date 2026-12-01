@@ -6,7 +6,7 @@ import {
     type NewAgentInfo, type StudentHit,
 } from '../../../../lib/marketingAgents';
 import { startStudyingMessage } from '../../frontDeskUi';
-import { Avatar, BackBar, BigTile, CallButton, Card, CopyButton, Empty, ErrorBox, StateChip, WhatsAppButton } from './agentUi';
+import { Avatar, BackBar, useDeskPageSize, BigTile, CallButton, Card, CopyButton, Empty, ErrorBox, StateChip, WhatsAppButton } from './agentUi';
 import AgentDetail from './AgentDetail';
 import { PagedList } from '../../Pagination';
 import { useAgentsData } from './useAgentsData';
@@ -18,6 +18,7 @@ const labelCls = 'block mb-1.5 text-[15px] font-extrabold';
 
 /** The Agents area of the Marketing desk. Five big buttons, one idea per screen. State lives in the URL (atab, agent). */
 const MarketingAgents: React.FC = () => {
+    const pageSize = useDeskPageSize();
     const [params, setParams] = useSearchParams();
     const { agents, regs, loading, error, reload } = useAgentsData();
 
@@ -87,7 +88,7 @@ const MarketingAgents: React.FC = () => {
                 <p className="m-0 text-[14px] text-[#6B6680] dark:text-slate-400">Sign-ups by each agent: {PERIOD_LABEL[activePeriod].toLowerCase()}. Tap an agent to see more.</p>
                 {loading && agents.length === 0 && <Empty>Loading...</Empty>}
                 {!loading && sorted.length === 0 && <Empty>No agents yet. Tap Add an agent below.</Empty>}
-                <PagedList items={sorted} resetKey={activePeriod} className="flex flex-col gap-2.5">
+                <PagedList size={pageSize} items={sorted} resetKey={activePeriod} className="flex flex-col gap-2.5">
                 {a => (
                     <button key={a.id} type="button" onClick={() => open('list', a.id)} className="press text-left rounded-[20px] bg-white dark:bg-night-2 px-4 py-3 border-0 cursor-pointer text-ink dark:text-white">
                         <div className="flex items-center gap-3">
@@ -125,7 +126,7 @@ const MarketingAgents: React.FC = () => {
                 <p className="m-0 text-[15px] text-[#6B6680] dark:text-slate-400">These people were signed up by an agent but have not opened their account yet. Call or message them.</p>
                 {loading && regs.length === 0 && <Empty>Loading...</Empty>}
                 {!loading && list.length === 0 && <Empty>Nobody to call right now. Well done!</Empty>}
-                <PagedList items={list} className="flex flex-col gap-3">
+                <PagedList size={pageSize} items={list} className="flex flex-col gap-3">
                 {r => (
                     <Card key={r.id}>
                         <p className="m-0 text-[18px] font-extrabold">{r.full_name}</p>
@@ -147,7 +148,7 @@ const MarketingAgents: React.FC = () => {
             <BackBar title="Agent links" onBack={back} />
             {loading && agents.length === 0 && <Empty>Loading...</Empty>}
             {!loading && withLinks.length === 0 && <Empty>No agent links yet.</Empty>}
-            <PagedList items={withLinks} className="flex flex-col gap-3">
+            <PagedList size={pageSize} items={withLinks} className="flex flex-col gap-3">
             {a => (
                 <Card key={a.id}>
                     <div className="flex items-center gap-3 mb-3">
