@@ -5,6 +5,8 @@ import { getCurrencyPreference, setCurrencyPreference, CurrencyType } from '../.
 import { ADMIN_PRIMARY, INSTRUCTOR_PRIMARY, groupOf, PAGE_TITLES } from './adminNav';
 import AdminBottomNav, { BOTTOM_NAV_SPACE } from './AdminBottomNav';
 import FrontDeskShell from './FrontDeskShell';
+import WorkspaceShell from './workspaces/WorkspaceShell';
+import RequisitionsHub from './requisitions/RequisitionsHub';
 import AdminToday from './AdminToday';
 import AdminMore from './AdminMore';
 import AdminWeek from './AdminWeek';
@@ -255,6 +257,8 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ onExit, isInstructor, isAdmin
                 {!isInstructor && <Route path="week" element={<AdminWeek />} />}
                 {!isInstructor && <Route path="more" element={<AdminMore onSwitchDashboard={handleSwitchDashboard} onStudentSite={handleBackToStudentPortal} onSignOut={handleExitConsole} />} />}
                 {!isInstructor && <Route path="desk" element={<FrontDeskShell firstName={userName ? userName.split(' ')[0] : undefined} onAdminDashboard={() => go('today')} onChooseDashboard={handleSwitchDashboard} onSignOut={handleExitConsole} />} />}
+                {!isInstructor && <Route path="workspace" element={<WorkspaceShell />} />}
+                {!isInstructor && <Route path="requisitions" element={<RequisitionsHub />} />}
                 {!isInstructor && <Route path="people" element={<PeopleHub />} />}
                 {!isInstructor && <Route path="learning" element={<LearningHub />} />}
                 {!isInstructor && <Route path="team" element={<TeamHub />} />}
@@ -295,7 +299,7 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ onExit, isInstructor, isAdmin
     }));
 
     // The Front desk dashboard is its own simple screen: no admin sidebar, top bar or bottom bar
-    if (!isInstructor && activeTab === 'desk') return renderContent();
+    if (!isInstructor && (activeTab === 'desk' || activeTab === 'workspace')) return renderContent();
 
     return (
         <div className="flex min-h-screen bg-panel dark:bg-night text-ink dark:text-slate-100 font-sans transition-colors duration-200">

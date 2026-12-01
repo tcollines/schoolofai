@@ -7,6 +7,7 @@ import {
 import type { MoreItem } from './adminNav';
 
 const ITEMS: (MoreItem & { to: string })[] = [
+    { id: 'requisitions', to: '/requisitions', label: 'Requests for money', hint: 'Ask for something, see where it stands', icon: Wallet },
     { id: 'desk', to: '/desk', label: 'Front desk', hint: 'Walk-ins, calls and who came to HQ', icon: ConciergeBell },
     { id: 'week', to: '/week', label: 'My week', hint: 'Your own timetable', icon: CalendarDays },
     { id: 'dashboard', to: '/dashboard', label: 'Full dashboard', hint: 'All the numbers in one page', icon: Home },

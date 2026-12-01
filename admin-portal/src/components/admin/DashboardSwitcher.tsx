@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeftRight, Building2, ClipboardCheck, ConciergeBell, GraduationCap, Handshake, PencilRuler, Shield, X } from 'lucide-react';
+import { ArrowLeftRight, Building2, ClipboardCheck, ConciergeBell, Briefcase, GraduationCap, Handshake, PencilRuler, Shield, X } from 'lucide-react';
 import { DashboardId, DashboardOption, mainSiteUrl, rememberDashboard, useMyDashboards } from '../../lib/dashboards';
 
 /**
@@ -23,6 +23,7 @@ const ICONS: Record<DashboardId, React.ElementType> = {
     agent: Handshake,
     supervision: ClipboardCheck,
     admin: Shield,
+    workspace: Briefcase,
     frontdesk: ConciergeBell,
     instructor: PencilRuler,
     corporate: Building2,
@@ -33,6 +34,7 @@ const TONES: Record<DashboardId, string> = {
     agent: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300',
     supervision: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300',
     admin: 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300',
+    workspace: 'bg-fuchsia-100 text-fuchsia-700 dark:bg-fuchsia-950/60 dark:text-fuchsia-300',
     frontdesk: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300',
     instructor: 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300',
     corporate: 'bg-sky-100 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300',

@@ -46,6 +46,7 @@ export const groupOf = (tab: string): string => GROUP_OF[tab] || 'more';
 
 /** Plain titles for the top bar on a phone. */
 export const PAGE_TITLES: Record<string, string> = {
+    requisitions: 'Requests for money',
     today: 'Today', week: 'My week', more: 'More', dashboard: 'Full dashboard',
     people: 'People', enrollments: 'Enrollments', registrations: 'Registrations',
     learning: 'Learning', 'free-course': 'Fundamentals of AI', 'live-classes': 'Live classes',

@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-    ArrowRight, Building2, ClipboardCheck, ConciergeBell, GraduationCap, Handshake,
+    ArrowRight, Briefcase, Building2, ClipboardCheck, ConciergeBell, GraduationCap, Handshake,
     Loader2, LogOut, PencilRuler, Shield, Sparkles
 } from 'lucide-react';
 import { supabase } from '../src/lib/supabaseClient';
-import { adminConsoleUrl, clearPortalRolesCache, DashboardId, fetchMyPortalRoles, frontDeskConsoleUrl, instructorConsoleUrl, lastDashboard, PortalRoles, rememberDashboard } from '../src/lib/roles';
+import { adminConsoleUrl, clearPortalRolesCache, DashboardId, fetchMyPortalRoles, frontDeskConsoleUrl, instructorConsoleUrl, lastDashboard, PortalRoles, rememberDashboard, WORKSPACE_TITLES, workspaceConsoleUrl } from '../src/lib/roles';
 import { Logo, ThemeButton } from './learn/learnUi';
 
 interface RoleCard {
@@ -118,6 +118,19 @@ const RolePortalPage: React.FC<{ session: any }> = ({ session }) => {
             badgeTone: 'bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300',
             onOpen: () => { window.location.href = adminConsoleUrl(); },
         });
+        const wsInfo = roles.workspace_role ? WORKSPACE_TITLES[roles.workspace_role] : undefined;
+        if (wsInfo) {
+            cards.push({
+                id: 'workspace',
+                title: wsInfo.title,
+                badge: 'My role',
+                description: wsInfo.blurb + '.',
+                icon: Briefcase,
+                accent: 'bg-fuchsia-100 text-fuchsia-700 dark:bg-fuchsia-950/60 dark:text-fuchsia-300',
+                badgeTone: 'bg-fuchsia-50 text-fuchsia-700 dark:bg-fuchsia-950/50 dark:text-fuchsia-300',
+                onOpen: () => { window.location.href = workspaceConsoleUrl(); },
+            });
+        }
         cards.push({
             id: 'frontdesk',
             title: 'Front desk',

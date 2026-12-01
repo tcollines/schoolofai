@@ -4,8 +4,9 @@
 // supervision and the corporate portal are on the main site (full page load).
 import { useEffect, useState } from 'react';
 import { supabaseClient } from './supabaseClient';
+import { WORKSPACE_INFO, type WorkspaceRole } from './workspace';
 
-export type DashboardId = 'student' | 'agent' | 'supervision' | 'admin' | 'frontdesk' | 'instructor' | 'corporate';
+export type DashboardId = 'student' | 'agent' | 'supervision' | 'admin' | 'workspace' | 'frontdesk' | 'instructor' | 'corporate';
 
 export interface DashboardOption {
     id: DashboardId;
@@ -31,6 +32,8 @@ export interface PortalRoles {
     is_admin: boolean;
     is_corporate: boolean;
     is_instructor?: boolean;
+    /** The person's own desk (ceo, coo, marketing or finance), or null. Older servers do not send it. */
+    workspace_role?: string | null;
     role_count: number;
     default_path: string;
 }
@@ -60,6 +63,8 @@ export function dashboardsFor(roles: PortalRoles | null | undefined): DashboardO
     if (roles.is_supervisor) out.push({ id: 'supervision', label: 'Supervision', hint: 'Watch agents and their registrations', href: mainSiteUrl('/supervision'), external: true });
     if (roles.is_admin) {
         out.push({ id: 'admin', label: 'Admin', hint: 'People, learning, team and money', href: '/today', external: false });
+        const ws = roles.workspace_role as WorkspaceRole | null | undefined;
+        if (ws && WORKSPACE_INFO[ws]) out.push({ id: 'workspace', label: WORKSPACE_INFO[ws].title, hint: WORKSPACE_INFO[ws].blurb, href: '/workspace', external: false });
         out.push({ id: 'frontdesk', label: 'Front desk', hint: 'Walk-ins, calls, attendance and exams at HQ', href: '/desk', external: false });
     }
     if (roles.is_instructor) out.push({ id: 'instructor', label: 'Instructor', hint: 'Set up courses, cohorts, exams and events', href: '/instructor/courses', external: false });
@@ -71,6 +76,7 @@ export function dashboardsFor(roles: PortalRoles | null | undefined): DashboardO
 export function currentDashboardFromPath(pathname: string): DashboardId {
     const p = (pathname || '/').toLowerCase();
     if (p.startsWith('/desk')) return 'frontdesk';
+    if (p.startsWith('/workspace')) return 'workspace';
     if (p.startsWith('/instructor')) return 'instructor';
     return 'admin';
 }

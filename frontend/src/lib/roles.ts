@@ -14,6 +14,8 @@ export interface PortalRoles {
     is_corporate: boolean;
     /** true when the profile role is INSTRUCTOR (older servers do not send it) */
     is_instructor?: boolean;
+    /** The person's own desk (ceo, coo, marketing or finance), or null (older servers do not send it) */
+    workspace_role?: string | null;
     staff_slug?: string | null;
     staff_code?: string | null;
     staff_role?: string | null;
@@ -85,6 +87,21 @@ export function frontDeskConsoleUrl(): string {
 }
 
 /** Where the instructor console lives: /admin/instructor/courses on the main site, /instructor/courses on the local admin host. */
+/** Where the role desk (CEO, COO, Marketing, Finance) lives: /admin/workspace on the main site, /workspace on the local admin host. */
+export function workspaceConsoleUrl(): string {
+    if (typeof window === 'undefined') return '/admin/workspace';
+    return window.location.hostname.includes('localhost')
+        ? `${window.location.protocol}//admin.localhost:4002/workspace`
+        : `${window.location.origin}/admin/workspace`;
+}
+
+export const WORKSPACE_TITLES: Record<string, { title: string; blurb: string }> = {
+    ceo: { title: 'CEO desk', blurb: 'Key numbers and requests waiting for your approval' },
+    coo: { title: 'COO desk', blurb: 'Everything that needs attention across the school' },
+    marketing: { title: 'Marketing desk', blurb: 'Agents, sign-ups and traffic' },
+    finance: { title: 'Finance desk', blurb: 'Requests to review and pay, Front desk and money' },
+};
+
 export function instructorConsoleUrl(): string {
     if (typeof window === 'undefined') return '/admin/instructor/courses';
     return window.location.hostname.includes('localhost')
@@ -96,7 +113,7 @@ export function instructorConsoleUrl(): string {
 // Dashboards a person can switch between (one consistent switcher everywhere)
 // ---------------------------------------------------------------------------
 
-export type DashboardId = 'student' | 'agent' | 'supervision' | 'admin' | 'frontdesk' | 'instructor' | 'corporate';
+export type DashboardId = 'student' | 'agent' | 'supervision' | 'admin' | 'workspace' | 'frontdesk' | 'instructor' | 'corporate';
 
 export interface DashboardOption {
     id: DashboardId;
@@ -121,6 +138,8 @@ export function dashboardsFor(roles: PortalRoles | null | undefined): DashboardO
     if (roles.is_supervisor) out.push({ id: 'supervision', label: 'Supervision', hint: 'Watch agents and their registrations', href: '/supervision', external: false });
     if (roles.is_admin) {
         out.push({ id: 'admin', label: 'Admin', hint: 'People, learning, team and money', href: adminConsoleUrl(), external: true });
+        const ws = roles.workspace_role ? WORKSPACE_TITLES[roles.workspace_role] : undefined;
+        if (ws) out.push({ id: 'workspace', label: ws.title, hint: ws.blurb, href: workspaceConsoleUrl(), external: true });
         out.push({ id: 'frontdesk', label: 'Front desk', hint: 'Walk-ins, calls, attendance and exams at HQ', href: frontDeskConsoleUrl(), external: true });
     }
     if (roles.is_instructor) out.push({ id: 'instructor', label: 'Instructor', hint: 'Set up courses, cohorts, exams and events', href: instructorConsoleUrl(), external: true });
@@ -134,6 +153,7 @@ export function currentDashboardFromPath(pathname: string): DashboardId {
     if (p.startsWith('/staff')) return 'agent';
     if (p.startsWith('/supervision')) return 'supervision';
     if (p.startsWith('/corporate')) return 'corporate';
+    if (p.startsWith('/admin/workspace') || p.startsWith('/workspace')) return 'workspace';
     if (p.startsWith('/admin/desk') || p.startsWith('/desk')) return 'frontdesk';
     if (p.startsWith('/admin/instructor') || p.startsWith('/instructor')) return 'instructor';
     if (p.startsWith('/admin')) return 'admin';
@@ -148,7 +168,7 @@ export function rememberDashboard(id: DashboardId): void {
 export function lastDashboard(): DashboardId | null {
     try {
         const v = localStorage.getItem(LAST_DASHBOARD_KEY);
-        return v === 'student' || v === 'agent' || v === 'supervision' || v === 'admin' || v === 'frontdesk' || v === 'instructor' || v === 'corporate' ? v : null;
+        return v === 'student' || v === 'agent' || v === 'supervision' || v === 'admin' || v === 'workspace' || v === 'frontdesk' || v === 'instructor' || v === 'corporate' ? v : null;
     } catch { return null; }
 }
 
