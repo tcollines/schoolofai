@@ -33,6 +33,7 @@ const TOOLS: Record<WorkspaceRole, { title: string; sub: string; path: string; i
         { title: 'Today', sub: 'What needs doing now', path: '/today', icon: <Home size={22} /> },
         { title: 'People', sub: 'Everyone registered', path: '/people', icon: <Users size={22} /> },
         { title: 'Learning', sub: 'Courses, classes and exams', path: '/learning', icon: <BookOpen size={22} /> },
+        { title: 'Agents', sub: 'How each agent is doing, add agents, links', path: '/workspace?tab=agents', icon: <Users size={22} /> },
         { title: 'Team', sub: 'Staff and agents', path: '/team', icon: <Handshake size={22} /> },
         { title: 'Front desk', sub: 'Walk-ins, calls and attendance', path: '/desk', icon: <ConciergeBell size={22} /> },
         { title: 'Analytics', sub: 'Traffic and sign-ups', path: '/analytics', icon: <BarChart3 size={22} /> },
@@ -59,7 +60,7 @@ const WorkspaceShell: React.FC = () => {
     const raw = params.get('tab') || '';
     const parsed: Tab = (TABS as string[]).includes(raw) ? (raw as Tab) : 'home';
     // The Agents tab belongs to the Marketing desk only
-    const tab: Tab = parsed === 'agents' && role !== 'marketing' ? 'home' : parsed;
+    const tab: Tab = parsed === 'agents' && role !== 'marketing' && role !== 'coo' ?'home' : parsed;
 
     const go = (path: string) => { navigate(path); window.scrollTo({ top: 0 }); };
     const setTab = (t: Tab) => {
@@ -72,7 +73,7 @@ const WorkspaceShell: React.FC = () => {
     const needsMe = role === 'finance' ? counts.to_review + counts.to_pay : role === 'ceo' ? counts.to_approve : 0;
     const items = [
         { id: 'home', label: 'Home', icon: <Home size={22} />, onSelect: () => setTab('home') },
-        ...(role === 'marketing' ? [{ id: 'agents', label: 'Agents', icon: <Users size={22} />, onSelect: () => setTab('agents') }] : []),
+        ...((role === 'marketing' || role === 'coo') ? [{ id: 'agents', label: 'Agents', icon: <Users size={22} />, onSelect: () => setTab('agents') }] : []),
         { id: 'requests', label: 'Requests', icon: <Send size={22} />, onSelect: () => setTab('requests'), badge: needsMe || null },
         { id: 'tools', label: 'Tools', icon: <LayoutGrid size={22} />, onSelect: () => setTab('tools') },
     ];
