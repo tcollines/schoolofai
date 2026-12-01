@@ -400,7 +400,7 @@ const EventsPage: React.FC<EventsPageProps> = ({ courses = [] }) => {
                     <p className="text-sm text-stone-600 dark:text-slate-400 font-medium">No upcoming classes found under this category.</p>
                 </div>
             ) : (
-                <PagedList size={5} items={filteredEvents} className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <PagedList items={filteredEvents} className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     {(event) => {
                         const rsvp = rsvps[event.id] || 'no';
                         const isRsvp = rsvp === 'yes';

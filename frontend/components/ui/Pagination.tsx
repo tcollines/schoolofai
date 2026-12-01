@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 /**
  * One way to page every long list or table in the admin console.
- *   const paged = usePaged(rows);           // 10 rows a page by default; the person can switch to 15
+ *   const paged = usePaged(rows);           // always 10 rows a page
  *   paged.rows.map(...)                      // only the current page
  *   <Pagination paged={paged} />            // "1-10 of 614", Previous / Next, page number
  * The page goes back to 1 when the list changes (a new search or filter), and the view scrolls back to the top of the list
@@ -25,12 +25,11 @@ export interface Paged<T> {
     topRef: React.RefObject<HTMLDivElement>;
 }
 
-const SIZES = [5, 10, 15];
-/** Phones start with 5 rows so a page never needs more than about two screens; larger screens start with 10. */
-const defaultSize = () => (typeof window !== 'undefined' && window.innerWidth < 640 ? 5 : 10);
+/** Every list is 10 rows a page, everywhere. People go to the next page; the page size is not a choice. */
+export const PAGE_SIZE = 10;
 
 export function usePaged<T>(items: T[], opts?: { size?: number; resetKey?: unknown }): Paged<T> {
-    const [size, setSizeState] = useState(opts?.size && SIZES.includes(opts.size) ? opts.size : defaultSize());
+    const size = PAGE_SIZE;
     const [page, setPageState] = useState(1);
     const topRef = useRef<HTMLDivElement>(null);
     const total = items.length;
@@ -56,7 +55,7 @@ export function usePaged<T>(items: T[], opts?: { size?: number; resetKey?: unkno
         rows, page: safePage, pages, size, total,
         from: total === 0 ? 0 : (safePage - 1) * size + 1,
         to: Math.min(total, safePage * size),
-        setPage, setSize: (n: number) => setSizeState(n),
+        setPage, setSize: () => { /* fixed at 10 rows a page */ },
         next: () => setPage(safePage + 1), prev: () => setPage(safePage - 1), topRef,
     };
 }
@@ -79,16 +78,6 @@ export const Pagination: React.FC<{ paged: Paged<unknown>; className?: string }>
                     Next <ChevronRight size={18} />
                 </button>
             </div>
-            <label className="flex items-center justify-center gap-2 text-xs text-stone-500 dark:text-slate-400">
-                Rows per page
-                <select
-                    value={paged.size}
-                    onChange={e => paged.setSize(Number(e.target.value))}
-                    className="min-h-[36px] rounded-[10px] border border-stone-200 dark:border-slate-700 bg-white dark:bg-night-2 px-2 text-sm text-ink dark:text-slate-100"
-                >
-                    {SIZES.map(n => <option key={n} value={n}>{n}</option>)}
-                </select>
-            </label>
         </nav>
     );
 };
