@@ -22,6 +22,6 @@ export const toNumber = (v: string) => Number(String(v).replace(/[^\d]/g, '')) |
 /** The WhatsApp message sent from every call list: how to create the account and start studying, with both links (under 50 words). */
 export const startStudyingMessage = (name?: string | null): string => {
     const first = (name || '').trim().split(/\s+/)[0];
-    return `Hi${first ? ' ' + first : ''}, Welile School of AI here. Our free AI Fundamentals course teaches you to use AI for study, work and business, step by step on your phone. 1) Create your account: https://www.welileschoolofai.org/signup 2) Log in and start studying: https://www.welileschoolofai.org/learn/ai-fundamentals Need help? Reply here.`;
+    return `Hi${first ? ' ' + first : ''}, Welile School of AI here. You were registered for our free AI Fundamentals course (use AI for study, work and business). 1) Create your account: https://www.welileschoolofai.org/signup 2) Log in and start studying on your phone: https://www.welileschoolofai.org/learn/ai-fundamentals Need help? Reply here.`;
 };
 export const startStudyingUrl = (phone: string, name?: string | null): string => `https://wa.me/${waNumber(phone)}?text=${encodeURIComponent(startStudyingMessage(name))}`;

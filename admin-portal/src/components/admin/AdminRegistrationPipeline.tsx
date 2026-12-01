@@ -12,6 +12,7 @@ import type { LessonsFor } from '../../lib/physicalAttendance';
 import HqLessons from './HqLessons';
 import Pagination, { usePaged } from './Pagination';
 import { DetailGrid, RecordRow } from './Compact';
+import { startStudyingUrl } from './frontDeskUi';
 
 type Stage = 'Registered' | 'Account opened' | 'In course' | 'Studying' | 'Joined live' | 'Passed final' | 'Completed';
 
@@ -376,7 +377,7 @@ const AdminRegistrationPipeline: React.FC<{ course: string; data?: PipelineData;
                                 action={
                                     <div className="flex items-center gap-1.5">
                                         {r.phone && <a href={`tel:+${wa(r.phone)}`} aria-label="Call" className={ibtn}><Phone size={16} /></a>}
-                                        {r.phone && <a href={`https://wa.me/${wa(r.phone)}?text=${encodeURIComponent(`Hello ${first}, this is Welile School of AI. You registered for our free AI Fundamentals course. Can we help you get started?`)}`} target="_blank" rel="noreferrer" aria-label="WhatsApp" className={ibtn}><MessageCircle size={16} /></a>}
+                                        {r.phone && <a href={startStudyingUrl(r.phone, r.name)} target="_blank" rel="noreferrer" aria-label="WhatsApp" className={ibtn}><MessageCircle size={16} /></a>}
                                         {!r.phone && r.email && <a href={`mailto:${r.email}`} aria-label="Email" className={ibtn}><Mail size={16} /></a>}
                                     </div>
                                 }
