@@ -26,9 +26,11 @@ export interface Paged<T> {
 }
 
 const SIZES = [5, 10, 15];
+/** Phones start with 5 rows so a page never needs more than about two screens; larger screens start with 10. */
+const defaultSize = () => (typeof window !== 'undefined' && window.innerWidth < 640 ? 5 : 10);
 
 export function usePaged<T>(items: T[], opts?: { size?: number; resetKey?: unknown }): Paged<T> {
-    const [size, setSizeState] = useState(opts?.size && SIZES.includes(opts.size) ? opts.size : 10);
+    const [size, setSizeState] = useState(opts?.size && SIZES.includes(opts.size) ? opts.size : defaultSize());
     const [page, setPageState] = useState(1);
     const topRef = useRef<HTMLDivElement>(null);
     const total = items.length;

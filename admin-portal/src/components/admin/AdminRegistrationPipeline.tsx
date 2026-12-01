@@ -247,14 +247,14 @@ const AdminRegistrationPipeline: React.FC<{ course: string; data?: PipelineData;
         <section className={`${card} p-4 sm:p-5 space-y-4`} aria-label="People, person by person">
             {/* Stage Tabs */}
             <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="People groups">
+                <div className="flex gap-1.5 overflow-x-auto sm:flex-wrap pb-1 max-w-full min-w-0" role="tablist" aria-label="People groups" style={{ scrollbarWidth: 'none' }}>
                     {visibleGroups.map(g => (
                         <button
                             key={g}
                             role="tab"
                             aria-selected={tab === g}
                             onClick={() => selectTab(g)}
-                            className={`min-h-[44px] px-3 py-2 rounded-[12px] text-sm font-semibold border transition-colors ${
+                            className={`shrink-0 whitespace-nowrap min-h-[44px] px-3 py-2 rounded-[12px] text-sm font-semibold border transition-colors ${
                                 tab === g
                                     ? 'bg-brand border-violet-600 text-white'
                                     : 'border-stone-200 dark:border-slate-700 hover:bg-stone-50 dark:hover:bg-slate-800'

@@ -25,10 +25,12 @@ export interface Paged<T> {
     topRef: React.RefObject<HTMLDivElement>;
 }
 
-const SIZES = [10, 15];
+const SIZES = [5, 10, 15];
+/** Phones start with 5 rows so a page never needs more than about two screens; larger screens start with 10. */
+const defaultSize = () => (typeof window !== 'undefined' && window.innerWidth < 640 ? 5 : 10);
 
 export function usePaged<T>(items: T[], opts?: { size?: number; resetKey?: unknown }): Paged<T> {
-    const [size, setSizeState] = useState(opts?.size && SIZES.includes(opts.size) ? opts.size : 10);
+    const [size, setSizeState] = useState(opts?.size && SIZES.includes(opts.size) ? opts.size : defaultSize());
     const [page, setPageState] = useState(1);
     const topRef = useRef<HTMLDivElement>(null);
     const total = items.length;
@@ -61,7 +63,7 @@ export function usePaged<T>(items: T[], opts?: { size?: number; resetKey?: unkno
 
 /** The Previous / Next bar. Renders nothing when everything fits on one page of 10. */
 export const Pagination: React.FC<{ paged: Paged<unknown>; className?: string }> = ({ paged, className = '' }) => {
-    if (paged.total <= SIZES[0]) return null;
+    if (paged.pages <= 1) return null;
     const btn = 'inline-flex items-center justify-center gap-1 min-h-[48px] min-w-[104px] px-4 rounded-[14px] text-sm font-bold border transition-colors disabled:opacity-40 disabled:pointer-events-none';
     return (
         <nav aria-label="Pages" className={`mt-4 flex flex-col gap-3 ${className}`}>
