@@ -232,6 +232,15 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ onExit, isInstructor, isAdmin
                 onLoginSuccess={() => {
                     setIsAdminAuthenticated(true);
                     setSessionChecked(true);
+                    // People who hold more than one dashboard land on the dashboard picker after signing in (same rule as the main site)
+                    if (!isInstructor) {
+                        void (async () => {
+                            try {
+                                const { data } = await supabaseClient.rpc('my_portal_roles');
+                                if (data && (data as { role_count?: number }).role_count && (data as { role_count: number }).role_count >= 2) handleSwitchDashboard();
+                            } catch { /* stay on the admin page */ }
+                        })();
+                    }
                 }}
                 onBackToStudentPortal={handleBackToStudentPortal}
             />

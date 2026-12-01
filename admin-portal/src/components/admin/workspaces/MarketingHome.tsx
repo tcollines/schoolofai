@@ -1,9 +1,19 @@
 import React, { useMemo } from 'react';
-import { BarChart3, ClipboardCheck, Handshake, Link2, Mail, Users } from 'lucide-react';
+import { BarChart3, ClipboardCheck, Handshake, Mail, Send, Users } from 'lucide-react';
 import { kampalaDay } from '../../../lib/peopleMetrics';
 import { CHANNELS, channelOf } from '../peopleChannels';
 import { HomeProps, LinkCard, NewRequestButton, Section, Tile, TileGrid } from './WorkspaceUi';
 import { usePeopleSummary } from './usePeopleSummary';
+
+const BigLink: React.FC<{ title: string; sub: string; icon: React.ReactNode; onClick: () => void }> = ({ title, sub, icon, onClick }) => (
+    <button type="button" onClick={onClick} className="press w-full min-h-[84px] px-4 py-3 rounded-[22px] bg-brand text-white flex items-center gap-4 text-left border-0 cursor-pointer">
+        <span className="shrink-0 w-14 h-14 rounded-[18px] bg-white/20 inline-flex items-center justify-center">{icon}</span>
+        <span className="flex-1 min-w-0">
+            <span className="block text-[20px] font-extrabold leading-tight">{title}</span>
+            <span className="block text-[14px] opacity-90 leading-snug">{sub}</span>
+        </span>
+    </button>
+);
 
 const MarketingHome: React.FC<HomeProps> = ({ go }) => {
     const { rows, loading } = usePeopleSummary();
@@ -32,6 +42,11 @@ const MarketingHome: React.FC<HomeProps> = ({ go }) => {
     const v = (n: number) => (loading ? '...' : n);
     return (
         <div>
+            <div className="flex flex-col gap-3">
+                <BigLink title="Agents" sub="See, add and follow up your agents" icon={<Users size={30} />} onClick={() => go('/workspace?tab=agents')} />
+                <BigLink title="My requests" sub="Ask for money, see where it stands" icon={<Send size={30} />} onClick={() => go('/workspace?tab=requests&rtab=mine')} />
+                <BigLink title="Analytics" sub="Visits and sign-ups over time" icon={<BarChart3 size={30} />} onClick={() => go('/analytics')} />
+            </div>
             <Section title="New sign-ups">
                 <TileGrid>
                     <Tile label="Last 24 hours" value={v(stats.last24)} />
@@ -57,14 +72,11 @@ const MarketingHome: React.FC<HomeProps> = ({ go }) => {
                     {stats.channels.map(x => <Tile key={x.c} label={x.c} value={v(x.n)} />)}
                 </TileGrid>
             </Section>
-            <Section title="Agents and marketing tools">
+            <Section title="More">
                 <div className="flex flex-col gap-2">
-                    <LinkCard title="Agent monitoring" sub="How each agent is doing" icon={<Users size={22} />} onClick={() => go('/team')} />
-                    <LinkCard title="Staff and links" sub="Agent sign-up links and codes" icon={<Link2 size={22} />} onClick={() => go('/team?tab=staff')} />
-                    <LinkCard title="Agent Supervision" sub="Watch agents and their registrations" icon={<Handshake size={22} />} onClick={() => window.location.assign(window.location.origin + '/supervision')} />
-                    <LinkCard title="Analytics" sub="Traffic and sign-ups over time" icon={<BarChart3 size={22} />} onClick={() => go('/analytics')} />
+                    <LinkCard title="Who to call" sub="Signed up by an agent but not started" icon={<Handshake size={22} />} onClick={() => go('/workspace?tab=agents&atab=followup')} />
                     <LinkCard title="Mails" sub="Emails sent to students" icon={<Mail size={22} />} onClick={() => go('/mails')} />
-                    <LinkCard title="My requests" sub="Requests you sent and where they are" icon={<ClipboardCheck size={22} />} onClick={() => go('/workspace?tab=requests&rtab=mine')} />
+                    <LinkCard title="Open full Agent Supervision" sub="The old supervision pages, for anything not here" icon={<ClipboardCheck size={22} />} onClick={() => window.location.assign(window.location.origin + '/supervision')} />
                 </div>
             </Section>
             <div className="mt-5"><NewRequestButton go={go} /></div>

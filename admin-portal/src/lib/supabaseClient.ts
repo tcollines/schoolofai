@@ -11,6 +11,9 @@ if (!isSupabaseConfigured) {
 }
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+/** A throw-away client that never stores a session (used to create a new agent's login without signing the admin out). */
+export const createIsolatedClient = () =>
+    createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'welile-isolated-signup' } });
 export const supabaseClient = supabase;
 
 export interface Course {
