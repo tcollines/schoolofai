@@ -1,12 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { CheckCircle2, Link2, Loader2, PhoneCall, RefreshCw, Search, UserCheck, UserPlus, Users } from 'lucide-react';
+import { CheckCircle2, Link2, Loader2, PhoneCall, RefreshCw, Search, UserCheck, UserPlus } from 'lucide-react';
 import {
     addAgent, agentLink, agentState, isWaiting, linkMessage, loginMessage, makeStudentAgent, searchStudents, timeLabel,
     type NewAgentInfo, type StudentHit,
 } from '../../../../lib/marketingAgents';
 import { startStudyingMessage } from '../../frontDeskUi';
-import { Avatar, BackBar, BigNumber, BigTile, CallButton, Card, CopyButton, Empty, ErrorBox, StateChip, WhatsAppButton } from './agentUi';
+import { Avatar, BackBar, BigTile, CallButton, Card, CopyButton, Empty, ErrorBox, StateChip, WhatsAppButton } from './agentUi';
 import AgentDetail from './AgentDetail';
 import { PagedList } from '../../Pagination';
 import { useAgentsData } from './useAgentsData';
@@ -20,6 +20,9 @@ const labelCls = 'block mb-1.5 text-[15px] font-extrabold';
 const MarketingAgents: React.FC = () => {
     const [params, setParams] = useSearchParams();
     const { agents, regs, loading, error, reload } = useAgentsData();
+
+    type Period = 'today' | 'week' | 'month' | 'all';
+    const [period, setPeriod] = useState<Period>('today');
 
     const rawScreen = params.get('atab') || '';
     const screen: Screen = (SCREENS as string[]).includes(rawScreen) ? (rawScreen as Screen) : 'menu';
@@ -37,11 +40,21 @@ const MarketingAgents: React.FC = () => {
         if (agentId) open(screen === 'menu' ? 'list' : screen); else open('menu');
     };
 
-    const sorted = useMemo(() => [...agents].sort((a, b) => Number(b.active) - Number(a.active) || (b.registered_7d || 0) - (a.registered_7d || 0) || (b.registered || 0) - (a.registered || 0) || a.name.localeCompare(b.name)), [agents]);
-    const totals = useMemo(() => agents.reduce((t, a) => ({ today: t.today + (a.registered_today || 0), week: t.week + (a.registered_7d || 0), all: t.all + (a.registered || 0) }), { today: 0, week: 0, all: 0 }), [agents]);
+    // 30 days comes from the newest 300 sign-ups; when those do not reach back 30 days it could miss some, so we hide the chip then
+    const monthCounts = useMemo(() => {
+        const since = Date.now() - 30 * 86400000;
+        const m: Record<string, number> = {};
+        regs.forEach(r => { if (new Date(r.created_at).getTime() >= since) m[r.staff_id] = (m[r.staff_id] || 0) + 1; });
+        return m;
+    }, [regs]);
+    const monthComplete = regs.length < 300 || (regs.length > 0 && new Date(regs[regs.length - 1].created_at).getTime() < Date.now() - 30 * 86400000);
+    const countFor = (a: { id: string; registered?: number; registered_today?: number; registered_7d?: number }, p: Period) =>
+        p === 'today' ? (a.registered_today || 0) : p === 'week' ? (a.registered_7d || 0) : p === 'month' ? (monthCounts[a.id] || 0) : (a.registered || 0);
+    const PERIOD_LABEL: Record<Period, string> = { today: 'Today', week: '7 days', month: '30 days', all: 'All time' };
+    const sorted = useMemo(() => [...agents].sort((x, y) => countFor(y, period) - countFor(x, period) || Number(y.active) - Number(x.active) || (y.registered || 0) - (x.registered || 0) || x.name.localeCompare(y.name)), [agents, period, monthCounts]); // eslint-disable-line react-hooks/exhaustive-deps
+    const totals = useMemo(() => agents.reduce((t, a) => ({ today: t.today + (a.registered_today || 0), week: t.week + (a.registered_7d || 0), month: t.month + (monthCounts[a.id] || 0), all: t.all + (a.registered || 0) }), { today: 0, week: 0, month: 0, all: 0 }), [agents, monthCounts]);
     const waitingRegs = useMemo(() => regs.filter(isWaiting), [regs]);
-    const activeCount = agents.filter(a => agentState(a) === 'active').length;
-
+    
     const selected = agentId ? agents.find(a => a.id === agentId) : undefined;
     if (agentId && !selected && !loading) {
         return <div className="flex flex-col gap-3"><BackBar title="Agent" onBack={back} /><Empty>We could not find that agent.</Empty></div>;
@@ -50,58 +63,53 @@ const MarketingAgents: React.FC = () => {
         return <AgentDetail agent={selected} regs={regs} onBack={back} onChanged={() => void reload(true)} />;
     }
 
-    if (screen === 'menu') {
+    if (screen === 'menu' || screen === 'list') {
+        const periods: Period[] = monthComplete ? ['today', 'week', 'month', 'all'] : ['today', 'week', 'all'];
+        const activePeriod: Period = periods.includes(period) ? period : 'today';
         return (
             <div className="flex flex-col gap-3">
                 <div className="flex items-center gap-3">
                     <h2 className="m-0 flex-1 text-[22px] font-extrabold tracking-[-0.01em]">Agents</h2>
-                    <button type="button" onClick={() => void reload(true)} aria-label="Refresh" className="press w-14 h-14 rounded-[18px] bg-white dark:bg-night-2 text-brand dark:text-violet-300 inline-flex items-center justify-center border-0 cursor-pointer">
-                        {loading ? <Loader2 size={22} className="animate-spin" /> : <RefreshCw size={22} />}
+                    <button type="button" onClick={() => void reload(true)} aria-label="Refresh" className="press w-12 h-12 rounded-[16px] bg-white dark:bg-night-2 text-brand dark:text-violet-300 inline-flex items-center justify-center border-0 cursor-pointer">
+                        {loading ? <Loader2 size={20} className="animate-spin" /> : <RefreshCw size={20} />}
                     </button>
                 </div>
                 {error && <ErrorBox>{error}</ErrorBox>}
-                <Card>
-                    <div className="flex gap-2">
-                        <BigNumber value={loading ? '...' : totals.today} label="Signed up today" />
-                        <BigNumber value={loading ? '...' : totals.week} label="Last 7 days" />
-                        <BigNumber value={loading ? '...' : totals.all} label="All time" />
-                    </div>
-                </Card>
-                <div className="grid grid-cols-2 gap-3">
-                    <BigTile title="My agents" sub={loading ? '' : `${activeCount} active`} icon={<Users size={28} />} badge={loading ? null : agents.length} onClick={() => open('list')} />
-                    <BigTile title="Who to call" sub="Signed up, not started" icon={<PhoneCall size={28} />} tone="amber" badge={loading ? null : waitingRegs.length} onClick={() => open('followup')} />
-                    <BigTile title="Add an agent" sub="New person" icon={<UserPlus size={28} />} tone="green" onClick={() => open('add')} />
-                    <BigTile title="Make a student an agent" sub="Someone already learning" icon={<UserCheck size={28} />} tone="blue" onClick={() => open('student')} />
+                <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${periods.length}, minmax(0, 1fr))` }} role="tablist" aria-label="Period">
+                    {periods.map(p => (
+                        <button key={p} type="button" role="tab" aria-selected={activePeriod === p} onClick={() => setPeriod(p)}
+                            className={`press rounded-[18px] px-1 py-2.5 border-0 cursor-pointer text-center ${activePeriod === p ? 'bg-brand text-white' : 'bg-white dark:bg-night-2 text-ink dark:text-white'}`}>
+                            <span className="block text-[26px] leading-none font-extrabold tabular-nums">{loading ? '...' : totals[p]}</span>
+                            <span className="block mt-1 text-[12px] font-bold">{PERIOD_LABEL[p]}</span>
+                        </button>
+                    ))}
                 </div>
-                <BigTile title="Agent links" sub="Copy or send each agent's link" icon={<Link2 size={28} />} onClick={() => open('links')} />
-            </div>
-        );
-    }
-
-    if (screen === 'list') {
-        return (
-            <div className="flex flex-col gap-3">
-                <BackBar title="My agents" onBack={back} />
-                {error && <ErrorBox>{error}</ErrorBox>}
+                <p className="m-0 text-[14px] text-[#6B6680] dark:text-slate-400">Sign-ups by each agent: {PERIOD_LABEL[activePeriod].toLowerCase()}. Tap an agent to see more.</p>
                 {loading && agents.length === 0 && <Empty>Loading...</Empty>}
-                {!loading && sorted.length === 0 && <Empty>No agents yet. Tap Back, then Add an agent.</Empty>}
-                <PagedList items={sorted} className="flex flex-col gap-3">
+                {!loading && sorted.length === 0 && <Empty>No agents yet. Tap Add an agent below.</Empty>}
+                <PagedList items={sorted} resetKey={activePeriod} className="flex flex-col gap-2.5">
                 {a => (
-                    <button key={a.id} type="button" onClick={() => open('list', a.id)} className="press text-left rounded-[22px] bg-white dark:bg-night-2 px-4 py-3 border-0 cursor-pointer text-ink dark:text-white">
+                    <button key={a.id} type="button" onClick={() => open('list', a.id)} className="press text-left rounded-[20px] bg-white dark:bg-night-2 px-4 py-3 border-0 cursor-pointer text-ink dark:text-white">
                         <div className="flex items-center gap-3">
                             <Avatar name={a.name} state={agentState(a)} />
                             <div className="min-w-0 flex-1">
-                                <p className="m-0 text-[18px] font-extrabold truncate">{a.name}</p>
+                                <p className="m-0 text-[17px] font-extrabold truncate">{a.name}</p>
                                 <StateChip agent={a} />
                             </div>
                             <div className="shrink-0 text-right">
-                                <p className="m-0 text-[24px] leading-none font-extrabold tabular-nums">{a.registered || 0}</p>
-                                <p className="m-0 mt-1 text-[10px] font-bold uppercase tracking-wide text-[#6B6680] dark:text-slate-400">All time</p>
+                                <p className="m-0 text-[26px] leading-none font-extrabold tabular-nums">{countFor(a, activePeriod)}</p>
+                                <p className="m-0 mt-1 text-[10px] font-bold uppercase tracking-wide text-[#6B6680] dark:text-slate-400">{PERIOD_LABEL[activePeriod]}</p>
                             </div>
                         </div>
                     </button>
                 )}
                 </PagedList>
+                <div className="grid grid-cols-2 gap-3">
+                    <BigTile title="Who to call" sub="Signed up, not started" icon={<PhoneCall size={28} />} tone="amber" badge={loading ? null : waitingRegs.length} onClick={() => open('followup')} />
+                    <BigTile title="Add an agent" sub="New person" icon={<UserPlus size={28} />} tone="green" onClick={() => open('add')} />
+                    <BigTile title="Make a student an agent" sub="Already learning" icon={<UserCheck size={28} />} tone="blue" onClick={() => open('student')} />
+                    <BigTile title="Agent links" sub="Copy or send a link" icon={<Link2 size={28} />} onClick={() => open('links')} />
+                </div>
             </div>
         );
     }
