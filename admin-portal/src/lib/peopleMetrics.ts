@@ -9,7 +9,7 @@
 //         INVITE PENDING  = has an email but no account yet: we email them an invitation.
 //     CALL route      = registered WITHOUT an email (an agent registered them by phone). Staff must call them to choose a path:
 //                       study online, study recorded lessons, or attend physical lessons at HQ.
-//   PAID = people with a paid course enrolment. It is the conversion outcome, counted separately (it is not a stage in the journey).
+//   PAID = people who actually paid (money recorded). It is the conversion outcome, counted separately (it is not a stage in the journey).
 import { supabaseClient } from './supabaseClient';
 import type { StudentRow } from '../components/admin/AdminRegistrationPipeline';
 import type { LessonsFor } from './physicalAttendance';
@@ -128,7 +128,7 @@ export const GLOSSARY: Record<GroupId, { label: string; definition: string }> = 
     studying: { label: 'Studying', definition: 'Started lessons and has not yet joined a live class or finished. Each person is in exactly one of: Not started, Studying, Joined a live class, Completed.' },
     live: { label: 'Joined a live class', definition: 'Attended at least one live class and has not completed the course yet.' },
     completed: { label: 'Completed', definition: 'Finished the course and holds a certificate.' },
-    paid: { label: 'Paid', definition: 'Has a paid course enrolment. This is the conversion goal, counted on its own.' },
+    paid: { label: 'Paid', definition: 'Has actually paid: money received and recorded (for example at the Front desk). Being enrolled in a course is not the same as paying. Counted on its own.' },
     hq: { label: 'Attended at HQ', definition: 'Attended at least one of the 3 physical lessons at HQ. Marked by staff when they follow someone up.' },
     hq3: { label: 'All 3 HQ lessons', definition: 'Attended all 3 physical lessons at HQ (together they cover Modules 1 to 6).' },
     both: { label: 'Both online and HQ', definition: 'Has started lessons online and has also attended at least one lesson at HQ.' },

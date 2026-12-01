@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Loader2, RefreshCw } from 'lucide-react';
 import {
     COURSE_NAME, GLOSSARY, GroupId, PersonRow, canonicalCourse, computePeopleMetrics, hqLessons, isOnline, loadPeople, pct, startedOnline,
@@ -98,7 +98,8 @@ const CourseStats: React.FC = () => {
     const [error, setError] = useState<string | null>(null);
     const [hqNote, setHqNote] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
-    const [course, setCourse] = useState<string>(COURSE_NAME);
+    const [searchParams] = useSearchParams();
+    const [course, setCourse] = useState<string>(() => searchParams.get('course') || COURSE_NAME);
 
     const load = useCallback(async () => {
         setLoading(true);

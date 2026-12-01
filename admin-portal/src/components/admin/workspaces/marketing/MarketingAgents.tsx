@@ -5,6 +5,7 @@ import {
     addAgent, agentLink, agentState, isWaiting, linkMessage, loginMessage, makeStudentAgent, searchStudents, timeLabel,
     type NewAgentInfo, type StudentHit,
 } from '../../../../lib/marketingAgents';
+import { startStudyingMessage } from '../../frontDeskUi';
 import { Avatar, BackBar, BigNumber, BigTile, CallButton, Card, CopyButton, Empty, ErrorBox, StateChip, WhatsAppButton } from './agentUi';
 import AgentDetail from './AgentDetail';
 import { PagedList } from '../../Pagination';
@@ -123,7 +124,7 @@ const MarketingAgents: React.FC = () => {
                         <p className="m-0 text-[18px] font-extrabold">{r.full_name}</p>
                         <p className="m-0 mt-0.5 text-[14px] text-[#6B6680] dark:text-slate-400">{timeLabel(r.created_at)} · by {r.field_officer}</p>
                         {r.phone
-                            ? <div className="grid grid-cols-2 gap-3 mt-3"><CallButton phone={r.phone} /><WhatsAppButton phone={r.phone} text={`Hello ${r.full_name.split(' ')[0]}, you signed up for the free AI course at Welile School of AI. Can we help you start?`} /></div>
+                            ? <div className="grid grid-cols-2 gap-3 mt-3"><CallButton phone={r.phone} /><WhatsAppButton phone={r.phone} text={startStudyingMessage(r.full_name)} /></div>
                             : <p className="m-0 mt-2 text-[14px] text-amber-700 dark:text-amber-400">No phone number saved.</p>}
                     </Card>
                 )}

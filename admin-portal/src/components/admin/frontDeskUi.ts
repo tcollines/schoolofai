@@ -18,3 +18,10 @@ export const waNumber = (p: string) => (p.startsWith('0') ? '256' + p.slice(1) :
 
 /** A whole number from typed text; empty gives 0. */
 export const toNumber = (v: string) => Number(String(v).replace(/[^\d]/g, '')) || 0;
+
+/** The WhatsApp message sent from every call list: how to create the account and start studying, with both links (under 50 words). */
+export const startStudyingMessage = (name?: string | null): string => {
+    const first = (name || '').trim().split(/\s+/)[0];
+    return `Hi${first ? ' ' + first : ''}, it's Welile School of AI. To start the free AI course: 1) Create your account: https://www.welileschoolofai.org/signup 2) Log in and start studying: https://www.welileschoolofai.org/learn/ai-fundamentals It takes 2 minutes. Reply if you need help!`;
+};
+export const startStudyingUrl = (phone: string, name?: string | null): string => `https://wa.me/${waNumber(phone)}?text=${encodeURIComponent(startStudyingMessage(name))}`;

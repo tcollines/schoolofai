@@ -1,6 +1,7 @@
 import React from 'react';
 import HubTabs, { HubTab, useHubTab } from './HubTabs';
 import CourseStats from './CourseStats';
+import CoursesOverview from './CoursesOverview';
 import HqAttendance from './HqAttendance';
 import AdminFreeCourse from './AdminFreeCourse';
 import AdminLiveSessions from './AdminLiveSessions';
@@ -11,6 +12,7 @@ import AdminEvents from './AdminEvents';
 import AdminInstructors from './AdminInstructors';
 
 const TABS: HubTab[] = [
+    { id: 'all', label: 'All courses' },
     { id: 'stats', label: 'Course stats' },
     { id: 'hq', label: 'Front desk' },
     { id: 'free', label: 'Fundamentals of AI' },
@@ -27,6 +29,7 @@ const LearningHub: React.FC = () => {
     return (
         <div>
             <HubTabs tabs={TABS} active={tab} onChange={setTab} label="Learning" />
+            {tab === 'all' && <CoursesOverview />}
             {tab === 'stats' && <CourseStats />}
             {tab === 'hq' && <HqAttendance />}
             {tab === 'free' && <AdminFreeCourse />}

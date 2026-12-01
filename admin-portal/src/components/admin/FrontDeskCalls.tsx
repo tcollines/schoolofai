@@ -8,6 +8,7 @@ import {
     CallOutcome, CallRow, NEXT_STEPS, NextStep, OUTCOMES, applyLocalCall, indexCalls, logCall, nextStepLabel, outcomeLabel,
 } from '../../lib/callLog';
 import type { FrontDeskData } from './frontDeskData';
+import { startStudyingUrl } from './frontDeskUi';
 
 const card = 'bg-white dark:bg-night-2 rounded-[22px]';
 type Filter = 'never' | 'due' | 'interested' | 'converted' | 'all';
@@ -157,7 +158,7 @@ const FrontDeskCalls: React.FC<{ data: FrontDeskData }> = ({ data }) => {
                                         {p.phone
                                             ? <>
                                                 <a href={`tel:+${wa(p.phone)}`} className="inline-flex items-center gap-1 min-h-[44px] font-mono font-semibold text-violet-700 dark:text-violet-300 no-underline"><Phone size={14} /> +{wa(p.phone)}</a>
-                                                <a href={`https://wa.me/${wa(p.phone)}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 min-h-[44px] px-2 font-semibold text-emerald-700 dark:text-emerald-400 no-underline"><MessageCircle size={14} /> WhatsApp</a>
+                                                <a href={startStudyingUrl(p.phone, p.name)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 min-h-[44px] px-2 font-semibold text-emerald-700 dark:text-emerald-400 no-underline"><MessageCircle size={14} /> WhatsApp</a>
                                             </>
                                             : <span className="text-xs text-stone-500">No phone number</span>}
                                     </div>

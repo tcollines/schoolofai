@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { FileText, GraduationCap, Loader2, MessageCircle, Phone, PhoneCall, UserPlus } from 'lucide-react';
 import { DeskStats } from './frontDeskData';
+import { startStudyingUrl } from './frontDeskUi';
 
 const card = 'bg-white dark:bg-night-2 rounded-[22px]';
 const wa = (p: string) => (p.startsWith('0') ? '256' + p.slice(1) : p.replace(/\D/g, ''));
@@ -98,7 +99,7 @@ const FrontDeskToday: React.FC<{
                                 ? <a href={`tel:+${wa(p.phone)}`} className="min-h-[52px] rounded-[12px] bg-emerald-600 text-white text-base font-bold inline-flex items-center justify-center gap-1.5 no-underline"><Phone size={16} /> Call</a>
                                 : <span className="min-h-[52px] rounded-[12px] bg-stone-100 dark:bg-slate-800 text-stone-500 text-sm inline-flex items-center justify-center">No phone</span>}
                             {p.phone
-                                ? <a href={`https://wa.me/${wa(p.phone)}`} target="_blank" rel="noreferrer" className="min-h-[52px] rounded-[12px] border border-emerald-600 text-emerald-700 dark:text-emerald-400 text-base font-bold inline-flex items-center justify-center gap-1.5 no-underline"><MessageCircle size={16} /> Chat</a>
+                                ? <a href={startStudyingUrl(p.phone, p.name)} target="_blank" rel="noreferrer" className="min-h-[52px] rounded-[12px] border border-emerald-600 text-emerald-700 dark:text-emerald-400 text-base font-bold inline-flex items-center justify-center gap-1.5 no-underline"><MessageCircle size={16} /> Chat</a>
                                 : <span />}
                             <button onClick={() => onLogCall(p.key, p.name)} className="min-h-[52px] rounded-[12px] bg-brand text-white text-base font-bold">Log call</button>
                         </div>
