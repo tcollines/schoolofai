@@ -96,7 +96,6 @@ const RequisitionForm: React.FC<Props> = ({ onSent, onSeeMine }) => {
                     id="req-amount"
                     className={input}
                     inputMode="numeric"
-                    pattern="[0-9]*"
                     value={amt > 0 ? amt.toLocaleString('en-US') : ''}
                     onChange={e => setAmount(e.target.value)}
                     placeholder="0"
