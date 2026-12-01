@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { supabaseClient } from '../../lib/supabaseClient';
 import { Plus, Edit2, Trash2, Mail, FileText, UserCheck, X, Loader, Copy, Check } from 'lucide-react';
 import Pagination, { usePaged } from './Pagination';
+import { RecordRow } from './Compact';
 
 interface Instructor {
     id: string;
@@ -243,58 +244,28 @@ const AdminInstructors: React.FC = () => {
                     No instructors found. Click "Promote Instructor" to get started.
                 </div>
             ) : (
-                <div ref={instructorsPaged.topRef}><div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div ref={instructorsPaged.topRef}><div className="space-y-2">
                     {instructorsPaged.rows.map((inst) => (
-                        <div
+                        <RecordRow
                             key={inst.id}
-                            className="bg-white dark:bg-night-2 hover:border-violet-500 rounded-[26px] p-6 hover:shadow-xl hover:transform hover:-translate-y-1 transition-all duration-300 relative overflow-hidden flex flex-col justify-between min-h-[220px]"
-                        >
-                            <div className="absolute top-0 right-0 w-24 h-24 bg-purple-500/5 blur-2xl -mr-12 -mt-12"></div>
-                            
-                            <div>
-                                <div className="flex items-center gap-4 mb-4">
-                                    <div className="w-12 h-12 rounded-[22px] bg-brand/25 border border-violet-500/30 text-violet-450 dark:text-violet-400 font-bold flex items-center justify-center text-lg shrink-0">
-                                        {inst.avatar.length <= 3 ? inst.avatar : (
-                                            <img src={inst.avatar} alt={inst.name} className="w-full h-full object-cover rounded-[22px]" />
-                                        )}
-                                    </div>
-                                    <div>
-                                        <h3 className="font-bold text-lg text-stone-900 dark:text-white leading-tight">{inst.name}</h3>
-                                        <p className="text-xs text-stone-550 dark:text-slate-400 flex items-center gap-1.5 mt-1">
-                                            <Mail size={12} className="text-stone-400 dark:text-slate-500" /> {inst.email}
-                                        </p>
-                                    </div>
+                            title={inst.name}
+                            sub={inst.email}
+                            value={inst.courses_count || 0}
+                            valueLabel="Courses"
+                            action={(
+                                <div className="flex gap-1">
+                                    <button onClick={() => handleOpenEdit(inst)} className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center hover:bg-stone-100 dark:hover:bg-slate-800 text-stone-400 hover:text-stone-900 dark:hover:text-white rounded-[14px] cursor-pointer" title="Edit Details"><Edit2 size={14} /></button>
+                                    <button onClick={() => handleDelete(inst.id)} className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center hover:bg-red-50 dark:hover:bg-red-950/40 text-stone-400 hover:text-red-500 rounded-[14px] cursor-pointer" title="Delete"><Trash2 size={14} /></button>
                                 </div>
-
-                                <p className="text-xs text-stone-655 dark:text-slate-300 leading-relaxed line-clamp-3 mb-4 bg-stone-50 dark:bg-night/40 p-3 rounded-[22px] border border-stone-100 dark:border-slate-850">
-                                    {inst.bio || 'No bio provided for this instructor.'}
-                                </p>
-
-
-                            </div>
-
-                            <div className="pt-4 border-t border-stone-100 dark:border-slate-800 flex items-center justify-between">
-                                <span className="text-[10px] uppercase font-extrabold px-2 py-0.5 rounded-full bg-stone-50 dark:bg-slate-850 border border-stone-150 dark:border-slate-800 text-stone-500 dark:text-slate-400 flex items-center gap-1">
-                                    <FileText size={10} /> {inst.courses_count || 0} Courses
-                                </span>
-                                <div className="flex gap-2">
-                                    <button
-                                        onClick={() => handleOpenEdit(inst)}
-                                        className="p-2 hover:bg-stone-100 dark:hover:bg-slate-800 text-stone-400 hover:text-stone-900 dark:hover:text-white rounded-[14px] transition-colors cursor-pointer"
-                                        title="Edit Details"
-                                    >
-                                        <Edit2 size={14} />
-                                    </button>
-                                    <button
-                                        onClick={() => handleDelete(inst.id)}
-                                        className="p-2 hover:bg-red-50 dark:hover:bg-red-950/40 text-stone-400 hover:text-red-500 rounded-[14px] transition-colors cursor-pointer"
-                                        title="Delete"
-                                    >
-                                        <Trash2 size={14} />
-                                    </button>
+                            )}
+                            more={(
+                                <div className="space-y-2 text-sm">
+                                    <p className="m-0 text-xs text-stone-500 dark:text-slate-400 flex items-center gap-1.5"><Mail size={12} /> {inst.email}</p>
+                                    <p className="m-0 text-stone-655 dark:text-slate-300 leading-relaxed">{inst.bio || 'No bio provided for this instructor.'}</p>
+                                    <p className="m-0 text-xs font-bold text-stone-500"><FileText size={11} className="inline mr-1" />{inst.courses_count || 0} Courses</p>
                                 </div>
-                            </div>
-                        </div>
+                            )}
+                        />
                     ))}
                 </div>
                 <Pagination paged={instructorsPaged} />

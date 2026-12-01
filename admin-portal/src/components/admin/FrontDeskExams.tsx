@@ -4,6 +4,7 @@ import { ExamResult, HqEnrolment, enrolmentRef, fetchHqEnrolments, marksFor, set
 import type { FrontDeskData } from './frontDeskData';
 import { card, errorBox, input, label, prettyDate, today } from './frontDeskUi';
 import { Pagination, usePaged } from './Pagination';
+import { RecordRow } from './Compact';
 
 const RESULTS: { id: ExamResult; label: string; on: string }[] = [
     { id: 'passed', label: 'Passed', on: 'bg-emerald-600 border-emerald-700 text-white' },
@@ -52,7 +53,7 @@ const FrontDeskExams: React.FC<{ data: FrontDeskData }> = ({ data }) => {
             {error && <p role="alert" className={errorBox}>{error}</p>}
             {rows.length === 0 && <p className="m-0 py-4 text-center text-stone-500 dark:text-slate-400">Nobody is enrolled in this course yet.</p>}
             <div ref={paged.topRef} />
-            <ul className="m-0 p-0 list-none space-y-3">
+            <ul className="m-0 p-0 list-none space-y-2">
                 {paged.rows.map(en => {
                     const marks = marksFor(data.sheet, slug, enrolmentRef(en));
                     const n = course?.lessons_count || 0;
@@ -60,28 +61,30 @@ const FrontDeskExams: React.FC<{ data: FrontDeskData }> = ({ data }) => {
                     const working = busy.has(en.id);
                     const resit = en.exam_attempts > 0;
                     return (
-                        <li key={en.id} className={`${card} p-4 space-y-3 border border-stone-200 dark:border-slate-700`}>
-                            <div className="flex items-start justify-between gap-2">
-                                <div className="min-w-0">
-                                    <p className="m-0 text-base font-bold break-words">{en.person_name || '(no name)'}</p>
-                                    <p className="m-0 text-sm text-stone-600 dark:text-slate-300">Lessons {present} of {n}{present < n ? ' (not all attended yet)' : ''}</p>
-                                </div>
-                                {en.exam_result && <span className={`shrink-0 text-xs font-extrabold px-2.5 py-1 rounded-full ${en.exam_result === 'passed' ? 'bg-emerald-100 text-emerald-800' : en.exam_result === 'failed' ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-800'}`}>{en.exam_result === 'passed' ? 'Passed' : en.exam_result === 'failed' ? 'Failed' : 'Absent'}{en.exam_score != null ? ` · ${en.exam_score}%` : ''}</span>}
-                            </div>
-                            <p className="m-0 text-xs text-stone-500 dark:text-slate-400">
-                                {resit ? `Resit: ${en.exam_attempts} ${en.exam_attempts === 1 ? 'attempt' : 'attempts'} so far${en.exam_on ? `, last on ${prettyDate(en.exam_on)}` : ''}.` : 'No attempt yet.'}
-                            </p>
-                            <label className="block"><span className={label}>Score (optional, 0 to 100)</span>
-                                <input value={scores[en.id] ?? ''} onChange={e => setScores(s => ({ ...s, [en.id]: e.target.value }))} className={input} inputMode="numeric" placeholder="e.g. 78" /></label>
-                            <div className="grid grid-cols-3 gap-2" role="group" aria-label="Exam result">
-                                {RESULTS.map(r => (
-                                    <button key={r.id} type="button" disabled={working} onClick={() => void save(en, r.id)}
-                                        className={`min-h-[56px] rounded-[14px] border text-base font-extrabold disabled:opacity-60 ${en.exam_result === r.id ? r.on : 'bg-white dark:bg-night-2 border-stone-300 dark:border-slate-600 text-stone-800 dark:text-slate-100'}`}>
-                                        {working ? <Loader2 size={16} className="animate-spin inline" /> : resit && en.exam_result !== r.id ? `Resit: ${r.label}` : r.label}
-                                    </button>
-                                ))}
-                            </div>
-                            {en.exam_result && <button onClick={() => void save(en, 'clear')} disabled={working} className="w-full min-h-[48px] rounded-[12px] border border-stone-300 dark:border-slate-600 text-sm font-bold">Clear result</button>}
+                        <li key={en.id}>
+                            <RecordRow
+                                title={<span className="break-words whitespace-normal">{en.person_name || '(no name)'}</span>}
+                                chip={en.exam_result ? <span className={`shrink-0 text-xs font-extrabold px-2.5 py-1 rounded-full ${en.exam_result === 'passed' ? 'bg-emerald-100 text-emerald-800' : en.exam_result === 'failed' ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-800'}`}>{en.exam_result === 'passed' ? 'Passed' : en.exam_result === 'failed' ? 'Failed' : 'Absent'}{en.exam_score != null ? ` · ${en.exam_score}%` : ''}</span> : undefined}
+                                sub={`Lessons ${present} of ${n}${present < n ? ' (not all attended)' : ''} · ${resit ? `${en.exam_attempts} ${en.exam_attempts === 1 ? 'attempt' : 'attempts'}` : 'no attempt yet'}`}
+                                more={
+                                    <div className="space-y-3">
+                                        <p className="m-0 text-xs text-stone-500 dark:text-slate-400">
+                                            {resit ? `Resit: ${en.exam_attempts} ${en.exam_attempts === 1 ? 'attempt' : 'attempts'} so far${en.exam_on ? `, last on ${prettyDate(en.exam_on)}` : ''}.` : 'No attempt yet.'}
+                                        </p>
+                                        <label className="block"><span className={label}>Score (optional, 0 to 100)</span>
+                                            <input value={scores[en.id] ?? ''} onChange={e => setScores(s => ({ ...s, [en.id]: e.target.value }))} className={input} inputMode="numeric" placeholder="e.g. 78" /></label>
+                                        <div className="grid grid-cols-3 gap-2" role="group" aria-label="Exam result">
+                                            {RESULTS.map(r => (
+                                                <button key={r.id} type="button" disabled={working} onClick={() => void save(en, r.id)}
+                                                    className={`min-h-[56px] rounded-[14px] border text-base font-extrabold disabled:opacity-60 ${en.exam_result === r.id ? r.on : 'bg-white dark:bg-night-2 border-stone-300 dark:border-slate-600 text-stone-800 dark:text-slate-100'}`}>
+                                                    {working ? <Loader2 size={16} className="animate-spin inline" /> : resit && en.exam_result !== r.id ? `Resit: ${r.label}` : r.label}
+                                                </button>
+                                            ))}
+                                        </div>
+                                        {en.exam_result && <button onClick={() => void save(en, 'clear')} disabled={working} className="w-full min-h-[48px] rounded-[12px] border border-stone-300 dark:border-slate-600 text-sm font-bold">Clear result</button>}
+                                    </div>
+                                }
+                            />
                         </li>
                     );
                 })}

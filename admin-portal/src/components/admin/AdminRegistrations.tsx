@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { supabaseClient } from '../../lib/supabaseClient';
 import { saveBlob } from '../../lib/pdfDownload';
 import Pagination, { usePaged } from './Pagination';
+import { DetailGrid, RecordRow } from './Compact';
 import {
     Users,
     Sparkles,
@@ -2564,118 +2565,83 @@ const AdminRegistrations: React.FC = () => {
 
             {/* WORKSPACE VIEW 1 (DEFAULT): HIGH-DENSITY PIPELINE TABLE (ZERO HORIZONTAL SCROLL) */}
             <div className={`${activeWorkspaceView === 'TABLE' ? 'block' : 'hidden'} bg-white dark:bg-night-2 rounded-2xl border border-stone-200/80 dark:border-slate-800 overflow-hidden transition-colors`}>
-                <div className="w-full" ref={pagedRegistrations.topRef}>
-                    <table className="w-full text-left border-collapse">
-                        <thead className="bg-stone-50/80 dark:bg-night/60">
-                            <tr className="text-stone-500 dark:text-slate-400 text-[11px] uppercase tracking-wider font-semibold border-b border-stone-200/80 dark:border-slate-800">
-                                <th className="py-3 px-3 sm:px-4">Ref / Date</th>
-                                <th
-                                    onClick={() => handleSortToggle('full_name')}
-                                    className="py-3 px-3 sm:px-4 cursor-pointer hover:text-stone-900 dark:hover:text-white select-none"
-                                >
-                                    Student & Contact {sortBy === 'full_name' ? (sortOrder === 'asc' ? '↑' : '↓') : ''}
-                                </th>
-                                <th
-                                    onClick={() => handleSortToggle('status')}
-                                    className="py-3 px-3 sm:px-4 cursor-pointer hover:text-stone-900 dark:hover:text-white select-none"
-                                >
-                                    Confirmation Stage {sortBy === 'status' ? (sortOrder === 'asc' ? '↑' : '↓') : ''}
-                                </th>
-                                <th className="py-3 px-3 sm:px-4 text-right">Follow-Up & Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-stone-100 dark:divide-slate-800/80 text-xs">
-                            {loading ? (
-                                <tr>
-                                    <td colSpan={4} className="py-12 text-center text-stone-500 dark:text-slate-400">
-                                        <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-violet-500" />
-                                        Loading live outreach registrations...
-                                    </td>
-                                </tr>
-                            ) : filteredRegistrations.length === 0 ? (
-                                <tr>
-                                    <td colSpan={4} className="py-12 text-center text-stone-500 dark:text-slate-400">
-                                        No student registrations match your current sieve or search filters.
-                                    </td>
-                                </tr>
-                            ) : (
-                                pagedRegistrations.rows.map((reg) => {
-                                    const isSelected = expandedRowId === reg.id;
-                                    const cleanRef = (reg.student_reg_no || 'WSI/11/26/—').replace(/^Pending \((.+)\)$/, '$1');
-                                    const s8 = section8Drafts[reg.id] || {
-                                        approved_by: reg.approved_by || APPROVER_PRESETS[0],
-                                        approver_position: reg.approver_position || POSITION_PRESETS[0],
-                                        assigned_instructor: reg.assigned_instructor || INSTRUCTOR_CLASS_PRESETS[0],
-                                        confirmed_schedule: reg.confirmed_schedule || `${(reg.preferred_study_days || []).join(', ')} • ${reg.preferred_time_slot || ''}`,
-                                        admin_payment_status: reg.admin_payment_status || 'Pending',
-                                        admin_signature_date: reg.admin_signature_date || new Date().toISOString().split('T')[0],
-                                        admin_notes: reg.admin_notes || ''
-                                    };
-
-                                    return (
-                                        <tr
-                                            key={reg.id}
-                                            onClick={() => setExpandedRowId(reg.id)}
-                                            className={`transition-colors cursor-pointer ${
-                                                isSelected
-                                                    ? 'bg-violet-50/70 dark:bg-violet-950/30'
-                                                    : 'hover:bg-stone-50/80 dark:hover:bg-slate-800/40'
-                                            }`}
-                                        >
-                                            <td className="py-3 px-3 sm:px-4 align-middle">
-                                                <div className="font-mono text-[11px] font-bold text-violet-700 dark:text-violet-300">
-                                                    {cleanRef}
-                                                </div>
-                                                <div className="text-[10px] text-stone-400 dark:text-slate-500">
-                                                    {reg.registration_date || (reg.created_at ? reg.created_at.split('T')[0] : '')} •{' '}
-                                                    {reg.status === 'ENROLLED' ? 'Confirmed ID' : 'Provisional'}
-                                                </div>
-                                            </td>
-
-                                            <td className="py-3 px-3 sm:px-4 align-middle">
-                                                <div className="font-bold text-stone-900 dark:text-white flex items-center gap-1.5 flex-wrap">
-                                                    <span>{reg.full_name}</span>
-                                                    {reg.age_range === 'Under 18' && (
-                                                        <span className="px-1.5 py-0.2 bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 rounded text-[10px] font-semibold">
-                                                            Under 18
-                                                        </span>
-                                                    )}
-                                                </div>
-                                                <div className="text-[11px] text-stone-500 dark:text-slate-400 flex items-center gap-1.5 flex-wrap mt-0.5">
-                                                    <span className="font-mono font-semibold text-stone-700 dark:text-slate-300">{reg.phone}</span>
-                                                    <span>•</span>
-                                                    <span className="truncate max-w-[180px] sm:max-w-[240px]">{reg.class_level_year || reg.location || reg.email || '—'}</span>
-                                                </div>
-                                            </td>
-
-                                            <td className="py-3 px-3 sm:px-4 align-middle" onClick={(e) => e.stopPropagation()}>
-                                                <select
-                                                    value={reg.status}
-                                                    onChange={(e) =>
-                                                        handleStatusChange(
-                                                            reg.id,
-                                                            e.target.value as OutreachRegistrationRecord['status']
-                                                        )
-                                                    }
-                                                    className={`px-2.5 py-1 rounded-full text-[11px] font-bold border cursor-pointer focus:outline-none max-w-full ${
-                                                        STATUS_BADGE_STYLES[reg.status] || STATUS_BADGE_STYLES.NEW
-                                                    }`}
-                                                >
-                                                    {STATUS_OPTIONS.map(st => (
-                                                        <option key={st} value={st} className="bg-white dark:bg-night-2 text-stone-900 dark:text-white">
-                                                            {STATUS_SHORT_LABELS[st]}
-                                                        </option>
-                                                    ))}
-                                                </select>
-                                            </td>
-
-                                            <td className="py-3 px-3 sm:px-4 text-right align-middle" onClick={(e) => e.stopPropagation()}>
-                                                <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                <div className="w-full p-3 sm:p-4" ref={pagedRegistrations.topRef}>
+                    {/* Sort (this used to be the table headings) */}
+                    <div className="flex flex-wrap items-center gap-2 mb-3 text-sm">
+                        <span className="text-[11px] font-bold uppercase tracking-wide text-stone-500 dark:text-slate-400">Sort by</span>
+                        {([['created_at', 'Date'], ['full_name', 'Name'], ['status', 'Stage']] as const).map(([col, label]) => (
+                            <button
+                                key={col}
+                                type="button"
+                                onClick={() => handleSortToggle(col)}
+                                aria-pressed={sortBy === col}
+                                className={`min-h-[40px] px-3 rounded-[12px] border font-semibold ${sortBy === col ? 'bg-brand text-white border-violet-600' : 'bg-white dark:bg-night-2 border-stone-200 dark:border-slate-700'}`}
+                            >
+                                {label} {sortBy === col ? (sortOrder === 'asc' ? '↑' : '↓') : ''}
+                            </button>
+                        ))}
+                    </div>
+                    {loading ? (
+                        <div className="py-12 text-center text-stone-500 dark:text-slate-400 text-sm">
+                            <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-violet-500" />
+                            Loading live outreach registrations...
+                        </div>
+                    ) : filteredRegistrations.length === 0 ? (
+                        <p className="py-12 text-center text-stone-500 dark:text-slate-400 text-sm">No student registrations match your current sieve or search filters.</p>
+                    ) : (
+                        <div className="grid gap-2.5 lg:grid-cols-2">
+                            {pagedRegistrations.rows.map((reg) => {
+                                const cleanRef = (reg.student_reg_no || 'WSI/11/26/—').replace(/^Pending \((.+)\)$/, '$1');
+                                const s8 = section8Drafts[reg.id] || {
+                                    approved_by: reg.approved_by || APPROVER_PRESETS[0],
+                                    approver_position: reg.approver_position || POSITION_PRESETS[0],
+                                    assigned_instructor: reg.assigned_instructor || INSTRUCTOR_CLASS_PRESETS[0],
+                                    confirmed_schedule: reg.confirmed_schedule || `${(reg.preferred_study_days || []).join(', ')} • ${reg.preferred_time_slot || ''}`,
+                                    admin_payment_status: reg.admin_payment_status || 'Pending',
+                                    admin_signature_date: reg.admin_signature_date || new Date().toISOString().split('T')[0],
+                                    admin_notes: reg.admin_notes || ''
+                                };
+                                return (
+                                    <RecordRow
+                                        key={reg.id}
+                                        title={reg.full_name}
+                                        chip={reg.age_range === 'Under 18' ? <span className="shrink-0 px-1.5 py-0.5 bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 rounded text-[10px] font-semibold">Under 18</span> : undefined}
+                                        sub={
+                                            <select
+                                                value={reg.status}
+                                                onChange={(e) => handleStatusChange(reg.id, e.target.value as OutreachRegistrationRecord['status'])}
+                                                aria-label="Confirmation stage"
+                                                className={`px-2.5 py-1 rounded-full text-[11px] font-bold border cursor-pointer focus:outline-none max-w-full ${STATUS_BADGE_STYLES[reg.status] || STATUS_BADGE_STYLES.NEW}`}
+                                            >
+                                                {STATUS_OPTIONS.map(st => (
+                                                    <option key={st} value={st} className="bg-white dark:bg-night-2 text-stone-900 dark:text-white">{STATUS_SHORT_LABELS[st]}</option>
+                                                ))}
+                                            </select>
+                                        }
+                                        action={
+                                            <button
+                                                type="button"
+                                                onClick={() => openConvertModal(reg)}
+                                                className="min-h-[44px] px-3 rounded-[12px] bg-brand hover:bg-brand-mid text-white font-semibold text-[12px] inline-flex items-center gap-1 cursor-pointer"
+                                            >
+                                                <UserPlus size={14} />
+                                                {reg.status === 'ENROLLED' ? 'Enrolled' : 'Confirm'}
+                                            </button>
+                                        }
+                                        more={
+                                            <div className="space-y-3">
+                                                <DetailGrid items={[
+                                                    { label: 'Reference', value: <span className="font-mono">{cleanRef}</span> },
+                                                    { label: 'Date', value: `${reg.registration_date || (reg.created_at ? reg.created_at.split('T')[0] : '')} • ${reg.status === 'ENROLLED' ? 'Confirmed ID' : 'Provisional'}` },
+                                                    { label: 'Phone', value: reg.phone ? <span className="font-mono">{reg.phone}</span> : null },
+                                                    { label: 'Class or place', value: reg.class_level_year || reg.location || reg.email || null },
+                                                ]} />
+                                                <div className="flex flex-wrap items-center gap-2">
                                                     <a
                                                         href={buildWhatsAppFollowUpUrl(reg)}
                                                         target="_blank"
                                                         rel="noreferrer"
-                                                        className="px-2.5 py-1.5 rounded-[12px] bg-mint-soft dark:bg-emerald-950/60 hover:bg-mint-soft text-mint dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/60 font-semibold text-[11px] cursor-pointer"
+                                                        className="min-h-[44px] px-3 inline-flex items-center rounded-[12px] bg-mint-soft dark:bg-emerald-950/60 text-mint dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/60 font-semibold text-[12px] no-underline"
                                                         title="Send Follow-Up WhatsApp Message to Confirm Seat"
                                                     >
                                                         WhatsApp
@@ -2683,36 +2649,29 @@ const AdminRegistrations: React.FC = () => {
                                                     <button
                                                         type="button"
                                                         onClick={() => setExpandedRowId(reg.id)}
-                                                        className="px-2.5 py-1.5 rounded-[12px] border border-violet-200 dark:border-violet-800 bg-violet-50/70 dark:bg-violet-950/50 hover:bg-violet-100 dark:hover:bg-violet-900/60 text-violet-700 dark:text-violet-300 font-bold text-[11px] inline-flex items-center gap-1 cursor-pointer"
+                                                        className="min-h-[44px] px-3 rounded-[12px] border border-violet-200 dark:border-violet-800 bg-violet-50/70 dark:bg-violet-950/50 text-violet-700 dark:text-violet-300 font-bold text-[12px] inline-flex items-center gap-1 cursor-pointer"
                                                         title="View All Student Registration Details"
                                                     >
-                                                        <Eye size={13} />
-                                                        View
+                                                        <Eye size={14} />
+                                                        All details
                                                     </button>
                                                     <button
                                                         type="button"
                                                         onClick={() => setPrintingRecord({ ...reg, ...s8 })}
-                                                        className="p-1.5 rounded-[12px] border border-stone-200 dark:border-slate-700 hover:bg-stone-100 dark:hover:bg-slate-800 text-stone-600 dark:text-slate-300 cursor-pointer"
+                                                        className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-[12px] border border-stone-200 dark:border-slate-700 text-stone-600 dark:text-slate-300 cursor-pointer"
                                                         title="Print Official 8-Section Form"
+                                                        aria-label="Print"
                                                     >
-                                                        <Printer size={13} />
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => openConvertModal(reg)}
-                                                        className="px-2.5 py-1.5 rounded-[12px] bg-brand hover:bg-brand-mid text-white font-semibold text-[11px] inline-flex items-center gap-1 cursor-pointer"
-                                                    >
-                                                        <UserPlus size={12} />
-                                                        {reg.status === 'ENROLLED' ? 'Enrolled' : 'Confirm'}
+                                                        <Printer size={15} />
                                                     </button>
                                                 </div>
-                                            </td>
-                                        </tr>
-                                    );
-                                })
-                            )}
-                        </tbody>
-                    </table>
+                                            </div>
+                                        }
+                                    />
+                                );
+                            })}
+                        </div>
+                    )}
                 </div>
                 <div className="px-3 pb-3"><Pagination paged={pagedRegistrations} /></div>
             </div>

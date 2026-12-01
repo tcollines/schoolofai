@@ -20,6 +20,7 @@ import StaffCalendar from './StaffCalendar';
 import BottomNav, { BOTTOM_NAV_SPACE } from '../ui/BottomNav';
 import DashboardSwitcher from '../ui/DashboardSwitcher';
 import { Pagination, usePaged } from '../ui/Pagination';
+import { Collapsible, DetailGrid, RecordRow } from '../ui/Compact';
 
 type Tab = 'register' | 'people' | 'link' | 'week' | 'me';
 const TAB_IDS: Tab[] = ['register', 'people', 'link', 'week', 'me'];
@@ -59,124 +60,116 @@ const useCopy = () => {
 };
 
 // ---------------------------------------------------------------------------
-// Overview
+// My stats: ONE section for every agent (student agents and field agents). Words used here match Agent Supervision:
+// Registered, Signed up (account opened), Waiting (registered but not signed up).
 // ---------------------------------------------------------------------------
-const Overview: React.FC<{ profile: StaffProfile; stats: StaffStats | null; onRefresh: () => void }> = ({ profile, stats, onRefresh }) => {
-    const [funnel, setFunnel] = useState<StaffFunnel | null>(null);
+const MyStats: React.FC<{ profile: StaffProfile; stats: StaffStats | null; onRefresh: () => void }> = ({ profile, stats, onRefresh }) => {
+    const [funnel, setFunnel] = useState<(StaffFunnel & { registered_today?: number; registered_7d?: number; daily_registered?: number[]; waiting?: number }) | null>(null);
     const [days, setDays] = useState<number | null>(null);
-    useEffect(() => { void loadMyFunnel(days).then(setFunnel); }, [stats, days]);
+    useEffect(() => { void loadMyFunnel(days).then(f => setFunnel(f as any)); }, [stats, days]);
+    const first = (profile.display_name || '').split(' ')[0];
+    const daily = funnel?.daily_registered || funnel?.daily || [];
+    const maxBar = Math.max(1, ...daily);
     const tiles = stats ? [
-        { label: 'Link clicks', value: stats.clicks },
-        { label: 'Registered by me', value: stats.registered },
-        { label: 'Signed up', value: stats.signups },
+        { label: 'Registered', value: funnel?.registered ?? stats.registered, note: funnel ? `${funnel.registered_today ?? 0} today · ${funnel.registered_7d ?? 0} in 7 days` : undefined },
+        { label: 'Signed up', value: funnel?.accounts ?? stats.signups, note: funnel?.waiting !== undefined ? `${funnel.waiting} waiting` : undefined },
         { label: 'Started learning', value: stats.started },
         { label: 'Completed', value: stats.completed },
-        { label: 'My points', value: stats.points }
+        { label: 'Link clicks', value: stats.clicks },
+        { label: 'My points', value: stats.points },
     ] : [];
 
-    const tileTones = ['bg-white dark:bg-night-2', 'bg-white dark:bg-night-2', 'bg-white dark:bg-night-2', 'bg-white dark:bg-night-2', 'bg-white dark:bg-night-2', 'bg-lime-200 text-night'];
-    const first = (profile.display_name || '').split(' ')[0];
-
     return (
-        <div className="flex flex-col gap-5">
-            {/* banner */}
-            <section className="relative overflow-hidden rounded-[26px] bg-brand text-white p-6 sm:p-8 flex flex-wrap items-center gap-6">
-                <span aria-hidden="true" className="absolute -right-16 -top-24 w-[300px] h-[300px] rounded-full bg-brand-mid" />
-                <span aria-hidden="true" className="absolute right-40 -bottom-32 w-[220px] h-[220px] rounded-full bg-brand-mid" />
-                <div className="relative flex-1 min-w-[240px]">
+        <div className="flex flex-col gap-4">
+            <section className="relative overflow-hidden rounded-[22px] bg-brand text-white p-4 sm:p-5 flex items-center gap-4">
+                <span aria-hidden="true" className="absolute -right-16 -top-24 w-[260px] h-[260px] rounded-full bg-brand-mid" />
+                <div className="relative flex-1 min-w-0">
                     <p className="m-0 text-[12px] font-bold tracking-[0.12em] uppercase text-[#D9CCFF]">Agent portal · {profile.staff_code}</p>
-                    <h1 className="mt-2 mb-0 text-[26px] sm:text-[30px] leading-[1.15] font-extrabold tracking-[-0.02em]">Hello{first ? `, ${first}` : ''}. Let's bring more people into AI.</h1>
-                    <p className="mt-2 mb-0 text-[14px] text-[#E4DAFF]">Points: signed up 1, started 2, completed 5.</p>
+                    <h1 className="mt-1 mb-0 text-[20px] sm:text-[24px] leading-[1.2] font-extrabold tracking-[-0.02em]">Hello{first ? `, ${first}` : ''}</h1>
+                    <p className="mt-1 mb-0 text-[12px] text-[#E4DAFF]">Points: signed up 1, started 2, completed 5.</p>
                 </div>
                 {stats && (
-                    <div className="relative flex gap-3">
-                        <div className="rounded-[18px] bg-white text-ink px-5 py-3.5 text-center min-w-[104px]">
-                            <p className="m-0 text-[28px] font-extrabold tracking-[-0.02em] tabular-nums">{stats.points}</p>
-                            <p className="m-0 text-[12px] font-bold text-[#6B6680]">points</p>
+                    <div className="relative flex gap-2 shrink-0">
+                        <div className="rounded-[16px] bg-white text-ink px-3.5 py-2.5 text-center min-w-[74px]">
+                            <p className="m-0 text-[22px] font-extrabold tabular-nums leading-none">{stats.points}</p>
+                            <p className="m-0 mt-1 text-[11px] font-bold text-[#6B6680]">points</p>
                         </div>
-                        <div className="rounded-[18px] bg-lime-200 text-night px-5 py-3.5 text-center min-w-[104px]">
-                            <p className="m-0 text-[28px] font-extrabold tracking-[-0.02em] tabular-nums">#{stats.rank}</p>
-                            <p className="m-0 text-[12px] font-bold text-lime-900">of {stats.staff_total}</p>
+                        <div className="rounded-[16px] bg-lime-200 text-night px-3.5 py-2.5 text-center min-w-[74px]">
+                            <p className="m-0 text-[22px] font-extrabold tabular-nums leading-none">#{stats.rank}</p>
+                            <p className="m-0 mt-1 text-[11px] font-bold text-lime-900">of {stats.staff_total}</p>
                         </div>
                     </div>
                 )}
             </section>
 
-            {/* stat tiles */}
             <section aria-labelledby="results">
-                <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center justify-between mb-2">
                     <h2 id="results" className="m-0 text-[18px] font-extrabold">My results</h2>
                     <button onClick={onRefresh} className="press h-10 px-3.5 rounded-[12px] bg-white dark:bg-night-2 text-[13px] font-bold inline-flex items-center gap-1.5 text-brand dark:text-violet-300"><RefreshCw size={14} /> Refresh</button>
                 </div>
                 {!stats ? <div className={`${CARD} p-8 flex justify-center`}><Loader2 className="animate-spin text-brand" /></div> : (
-                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                         {tiles.map((t, i) => (
-                            <div key={t.label} className={`${tileTones[i]} rounded-[20px] p-4`}>
-                                <p className="m-0 text-[30px] font-extrabold tracking-[-0.02em] tabular-nums">{t.value}</p>
-                                <p className={`m-0 text-[12px] font-bold ${i === 5 ? 'text-lime-900' : MUTED}`}>{t.label}</p>
+                            <div key={t.label} className={`${i === 5 ? 'bg-lime-200 text-night' : 'bg-white dark:bg-night-2'} rounded-[18px] p-3.5`}>
+                                <p className="m-0 text-[26px] leading-none font-extrabold tracking-[-0.02em] tabular-nums">{t.value}</p>
+                                <p className={`m-0 mt-1.5 text-[12px] font-bold ${i === 5 ? 'text-lime-900' : MUTED}`}>{t.label}</p>
+                                {t.note && <p className={`m-0 mt-0.5 text-[11px] ${i === 5 ? 'text-lime-900' : MUTED}`}>{t.note}</p>}
                             </div>
                         ))}
                     </div>
                 )}
             </section>
 
-            <div className="grid grid-cols-1 gap-5 items-start">
-                {/* funnel */}
-                <section className={`${CARD} p-5 sm:p-6`}>
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                        <h2 className="m-0 text-[17px] font-extrabold">Where your clients are</h2>
-                        <div className="inline-flex p-1 rounded-[12px] bg-panel dark:bg-night-3" role="group" aria-label="Period">
-                            {([[7, '7 days'], [30, '30 days'], [null, 'All']] as [number | null, string][]).map(([d, l]) => (
-                                <button key={l} onClick={() => setDays(d)} aria-pressed={days === d} className={`press h-10 px-3 rounded-[9px] text-[13px] font-bold ${days === d ? 'bg-brand text-white' : 'text-[#6B6680] dark:text-slate-400'}`}>{l}</button>
-                            ))}
-                        </div>
-                    </div>
-                    {!funnel ? <div className="py-10 flex justify-center"><Loader2 className="animate-spin text-brand" /></div> : (
-                        <>
-                            {funnel.daily && funnel.daily.length > 0 && (
-                                <div className="mt-4 rounded-[18px] bg-panel dark:bg-night-3/60 p-4" aria-label="New accounts per day, last 14 days">
-                                    <div className="flex items-end gap-1.5 h-24">
-                                        {funnel.daily.map((n, i) => {
-                                            const m = Math.max(1, ...funnel.daily);
-                                            const last = i === funnel.daily.length - 1;
-                                            return <div key={i} title={`${n}`} className={`flex-1 rounded-[6px] ${last ? 'bg-brand' : 'bg-[#C9B8F5] dark:bg-brand-mid'}`} style={{ height: `${Math.max(8, (n / m) * 100)}%`, opacity: n ? 1 : 0.4 }} />;
-                                        })}
+            <Collapsible title="Where your clients are" summary={funnel ? `${funnel.registered} registered · ${funnel.accounts} signed up · ${funnel.completed} completed` : undefined}>
+                <div className="inline-flex p-1 rounded-[12px] bg-panel dark:bg-night-3 mb-3" role="group" aria-label="Period">
+                    {([[7, '7 days'], [30, '30 days'], [null, 'All']] as [number | null, string][]).map(([d, l]) => (
+                        <button key={l} onClick={() => setDays(d)} aria-pressed={days === d} className={`press h-10 px-3 rounded-[9px] text-[13px] font-bold ${days === d ? 'bg-brand text-white' : 'text-[#6B6680] dark:text-slate-400'}`}>{l}</button>
+                    ))}
+                </div>
+                {!funnel ? <div className="py-8 flex justify-center"><Loader2 className="animate-spin text-brand" /></div> : (
+                    <>
+                        <div className="space-y-3">
+                            {[
+                                ['Registered', funnel.registered], ['Signed up', funnel.accounts], ['In the free course', funnel.enrolled],
+                                ['Studying the recorded lessons', funnel.recorded], ['Joined a live class', funnel.live], ['Active in the last 7 days', funnel.active_7d], ['Completed and certified', funnel.completed]
+                            ].map(([label, n], i, arr) => {
+                                const max = Math.max(1, funnel.registered, funnel.accounts);
+                                return (
+                                    <div key={String(label)}>
+                                        <div className="flex justify-between text-[13px]"><span className="font-semibold">{label}</span><span className="font-extrabold tabular-nums">{n}</span></div>
+                                        <div className="h-2 rounded-full bg-[#EEEBF6] dark:bg-night-3 mt-1.5"><div className={`h-2 rounded-full ${i === arr.length - 1 ? 'bg-mint' : 'bg-brand'}`} style={{ width: `${Math.min(100, (Number(n) / max) * 100)}%` }} /></div>
                                     </div>
-                                    <p className={`mt-2 mb-0 text-[12px] font-semibold ${MUTED}`}>New accounts per day, last 14 days</p>
-                                </div>
-                            )}
-                            <div className="mt-4 space-y-3">
-                                {[
-                                    ['Registered by you', funnel.registered], ['Accounts opened', funnel.accounts], ['In the free course', funnel.enrolled],
-                                    ['Studying the recorded lessons', funnel.recorded], ['Joined a live class', funnel.live], ['Active in the last 7 days', funnel.active_7d], ['Completed and certified', funnel.completed]
-                                ].map(([label, n], i, arr) => {
-                                    const max = Math.max(1, funnel.registered, funnel.accounts);
-                                    const lastRow = i === arr.length - 1;
-                                    return (
-                                        <div key={String(label)}>
-                                            <div className="flex justify-between text-[13px]"><span className="font-semibold">{label}</span><span className="font-extrabold tabular-nums">{n}</span></div>
-                                            <div className="h-2 rounded-full bg-[#EEEBF6] dark:bg-night-3 mt-1.5"><div className={`h-2 rounded-full ${lastRow ? 'bg-mint' : 'bg-brand'}`} style={{ width: `${Math.min(100, (Number(n) / max) * 100)}%` }} /></div>
-                                        </div>
-                                    );
-                                })}
+                                );
+                            })}
+                        </div>
+                        {funnel.by_location && Object.keys(funnel.by_location).length > 0 && (
+                            <div className="mt-4">
+                                <p className={`m-0 text-[12px] font-bold uppercase tracking-[0.1em] ${MUTED}`}>Where they are</p>
+                                <div className="mt-2 flex flex-wrap gap-2">{Object.entries(funnel.by_location).sort((a, b) => b[1] - a[1]).map(([c, n]) => <span key={c} className="px-3 py-1.5 rounded-full bg-brand-soft dark:bg-night-3 text-brand-ink dark:text-violet-200 text-[12px] font-bold">{c} · {n}</span>)}</div>
                             </div>
-                            {funnel.by_location && Object.keys(funnel.by_location).length > 0 && (
-                                <div className="mt-5">
-                                    <p className={`m-0 text-[12px] font-bold uppercase tracking-[0.1em] ${MUTED}`}>Where they are</p>
-                                    <div className="mt-2 flex flex-wrap gap-2">{Object.entries(funnel.by_location).map(([c, n]) => <span key={c} className="px-3 py-1.5 rounded-full bg-brand-soft dark:bg-night-3 text-brand-ink dark:text-violet-200 text-[12px] font-bold">{c} · {n}</span>)}</div>
-                                </div>
-                            )}
-                            {Object.keys(funnel.by_course).length > 0 && (
-                                <div className="mt-4">
-                                    <p className={`m-0 text-[12px] font-bold uppercase tracking-[0.1em] ${MUTED}`}>By course</p>
-                                    <div className="mt-2 flex flex-wrap gap-2">{Object.entries(funnel.by_course).map(([c, n]) => <span key={c} className="px-3 py-1.5 rounded-full bg-lime-100 text-lime-900 text-[12px] font-bold">{c} · {n}</span>)}</div>
-                                </div>
-                            )}
-                        </>
-                    )}
-                    {stats && <p className={`mt-5 mb-0 text-[13px] ${MUTED}`}>You are ranked <span className="font-extrabold text-ink dark:text-slate-100">{stats.rank}</span> of {stats.staff_total} by total students registered.</p>}
-                </section>
-            </div>
+                        )}
+                        {Object.keys(funnel.by_course).length > 0 && (
+                            <div className="mt-4">
+                                <p className={`m-0 text-[12px] font-bold uppercase tracking-[0.1em] ${MUTED}`}>By course</p>
+                                <div className="mt-2 flex flex-wrap gap-2">{Object.entries(funnel.by_course).map(([c, n]) => <span key={c} className="px-3 py-1.5 rounded-full bg-lime-100 text-lime-900 text-[12px] font-bold">{c} · {n}</span>)}</div>
+                            </div>
+                        )}
+                    </>
+                )}
+            </Collapsible>
+
+            {daily.length > 0 && (
+                <Collapsible title="Registrations, last 14 days" summary={`${daily.reduce((x, y) => x + y, 0)} in 14 days`}>
+                    <div className="flex items-end gap-1.5 h-24">
+                        {daily.map((n, i) => (
+                            <div key={i} className="flex-1 flex flex-col items-center justify-end h-full gap-1">
+                                {n > 0 && <span className="text-[10px] font-bold text-violet-700 dark:text-violet-300">{n}</span>}
+                                <div title={`${n}`} className={`w-full rounded-t-sm ${i === daily.length - 1 ? 'bg-brand' : n > 0 ? 'bg-[#C9B8F5] dark:bg-brand-mid' : 'bg-stone-200 dark:bg-slate-800'}`} style={{ height: `${Math.max(8, Math.round((n / maxBar) * 80))}%` }} />
+                            </div>
+                        ))}
+                    </div>
+                </Collapsible>
+            )}
         </div>
     );
 };
@@ -410,7 +403,7 @@ const Register: React.FC<{ profile: StaffProfile; onDone: () => void }> = ({ pro
 // ---------------------------------------------------------------------------
 const statusOf = (s: StaffStudent): { label: string; tone: 'amber' | 'slate' | 'violet' | 'green' } => {
     if (s.completed) return { label: 'Completed', tone: 'green' };
-    if (!s.account_linked) return { label: 'Waiting to sign up', tone: 'amber' };
+    if (!s.account_linked) return { label: 'Waiting', tone: 'amber' };
     if (s.items_done === 0) return { label: 'Signed up, not started', tone: 'slate' };
     return { label: `In progress ${Math.round((s.items_done / TOTAL_ITEMS) * 100)}%`, tone: 'violet' };
 };
@@ -446,7 +439,7 @@ const Students: React.FC<{ profile: StaffProfile; students: StaffStudent[] | nul
                 <button onClick={onRefresh} aria-label="Refresh" className="press w-[50px] h-[50px] rounded-[14px] bg-white dark:bg-night-2 inline-flex items-center justify-center text-brand dark:text-violet-300"><RefreshCw size={17} /></button>
             </div>
             <div className="no-scrollbar flex gap-2 overflow-x-auto pb-2 mb-3">
-                {([['all', 'All'], ['waiting', 'Waiting to sign up'], ['learning', 'Learning'], ['done', 'Completed']] as const).map(([id, label]) => (
+                {([['all', 'All'], ['waiting', 'Waiting'], ['learning', 'Learning'], ['done', 'Completed']] as const).map(([id, label]) => (
                     <button key={id} onClick={() => setFilter(id)} aria-pressed={filter === id}
                         className={`press shrink-0 h-11 px-4 rounded-full text-[14px] font-bold ${filter === id ? 'bg-brand text-white' : 'bg-white dark:bg-night-2 text-ink dark:text-slate-300'}`}>
                         {label}
@@ -458,33 +451,32 @@ const Students: React.FC<{ profile: StaffProfile; students: StaffStudent[] | nul
                 <p className={`${CARD} p-6 text-center text-sm ${MUTED}`}>{students.length === 0 ? 'No students yet. Share your link or register someone.' : 'No students match.'}</p>
             ) : (
                 <div ref={paged.topRef}>
-                <ul className="m-0 p-0 list-none grid grid-cols-1 lg:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
                     {paged.rows.map(s => {
                         const st = statusOf(s);
+                        const canRemind = s.kind === 'assisted' && !s.account_linked && !!s.phone;
                         return (
-                            <li key={`${s.kind}-${s.id}`} className={`${CARD} p-4`}>
-                                <div className="flex items-start justify-between gap-3">
-                                    <span aria-hidden="true" className="w-11 h-11 rounded-full bg-brand-soft dark:bg-night-3 text-brand dark:text-violet-300 inline-flex items-center justify-center text-[14px] font-extrabold shrink-0">{(s.name || 'S').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase()}</span>
-                                    <div className="min-w-0 flex-1">
-                                        <p className="m-0 text-[15px] font-extrabold leading-snug">{s.name || 'Student'}</p>
-                                        <p className={`text-sm truncate ${MUTED}`}>{[s.phone && `+${s.phone}`, s.email].filter(Boolean).join(' · ') || 'No contact details'}</p>
-                                    </div>
-                                    <span className={`shrink-0 text-xs font-semibold px-2.5 py-1 rounded-full ${TONES[st.tone]}`}>{st.label}</span>
-                                </div>
-                                <p className={`mt-2 text-xs flex flex-wrap gap-x-4 gap-y-1 ${MUTED}`}>
-                                    <span>{s.course}</span>
-                                    <span>{s.kind === 'assisted' ? 'Registered by you' : 'Joined by your link'}</span>
-                                    <span className="inline-flex items-center gap-1"><Clock size={12} /> Active {ago(s.last_active)}</span>
-                                </p>
-                                {s.kind === 'assisted' && !s.account_linked && s.phone && (
-                                    <a href={whatsappShare(startMessage(s.name, link), s.phone)} target="_blank" rel="noreferrer" className={`${BTN_SECONDARY} mt-3 !min-h-[44px] !text-sm`}>
-                                        <MessageCircle size={16} /> Remind on WhatsApp
-                                    </a>
-                                )}
-                            </li>
+                            <RecordRow
+                                key={`${s.kind}-${s.id}`}
+                                title={s.name || 'Student'}
+                                sub={s.course}
+                                chip={<span className={`shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-full ${TONES[st.tone]}`}>{st.label}</span>}
+                                action={canRemind ? (
+                                    <a href={whatsappShare(startMessage(s.name, link), s.phone as string)} target="_blank" rel="noreferrer" aria-label="Remind on WhatsApp"
+                                        className="press w-12 h-12 rounded-[14px] bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 inline-flex items-center justify-center"><MessageCircle size={20} /></a>
+                                ) : undefined}
+                                more={<DetailGrid items={[
+                                    { label: 'Phone', value: s.phone ? `+${s.phone}` : '' },
+                                    { label: 'Email', value: s.email },
+                                    { label: 'Course', value: s.course },
+                                    { label: 'How they joined', value: s.kind === 'assisted' ? 'Registered by you' : 'Joined by your link' },
+                                    { label: 'Last active', value: ago(s.last_active) },
+                                    { label: 'Status', value: st.label },
+                                ]} />}
+                            />
                         );
                     })}
-                </ul>
+                </div>
                 <Pagination paged={paged} />
                 </div>
             )}
@@ -500,11 +492,6 @@ const Leaderboard: React.FC<{ rows: LeaderRow[] | null }> = ({ rows }) => {
     if (!rows) return <Loader2 className="animate-spin text-brand" />;
     return (
         <div className={`${CARD} overflow-hidden`}>
-            <div className="relative overflow-hidden px-6 py-6 bg-night text-white">
-                <span aria-hidden="true" className="absolute -right-10 -top-14 w-44 h-44 rounded-full bg-night-3" />
-                <h2 className="relative m-0 text-[22px] font-extrabold tracking-[-0.02em] flex items-center gap-2"><Trophy size={22} className="text-lime-200" /> Top agents</h2>
-                <p className="relative mt-1 mb-0 text-[13px] text-[#C9C3E6]">Ranked by total students registered.</p>
-            </div>
             {rows.length === 0 ? <p className={`p-5 text-sm ${MUTED}`}>No results yet.</p> : (
                 <div ref={paged.topRef} className="p-2">
                 <ol className="m-0 p-0 list-none">
@@ -647,7 +634,7 @@ const FieldOnlyRegister: React.FC<{ profile: StaffProfile; onDone: () => void }>
             <div>
                 <h2 className="font-serif text-2xl font-semibold">Register a Student</h2>
                 <p className={`text-sm mt-1 ${MUTED}`}>
-                    Field Officer: <span className="font-semibold">{profile.display_name}</span> ({profile.staff_code}). Works offline if signal drops.
+                    Agent: <span className="font-semibold">{profile.display_name}</span> ({profile.staff_code}). Works offline if signal drops.
                 </p>
             </div>
 
@@ -672,86 +659,6 @@ const FieldOnlyRegister: React.FC<{ profile: StaffProfile; onDone: () => void }>
                 {busy ? <><Loader2 className="animate-spin" size={18} /> Saving...</> : <><UserPlus size={18} /> Register Student</>}
             </button>
         </form>
-        </div>
-    );
-};
-
-const FieldOnlyOverview: React.FC<{ profile: StaffProfile; stats: StaffStats | null; onRefresh: () => void }> = ({ profile, stats, onRefresh }) => {
-    const [funnel, setFunnel] = useState<(StaffFunnel & { registered_today?: number; registered_7d?: number; daily_registered?: number[]; waiting?: number }) | null>(null);
-    const [days, setDays] = useState<number | null>(null);
-    useEffect(() => { void loadMyFunnel(days).then(f => setFunnel(f as any)); }, [stats, days]);
-
-    const dailyBars = funnel?.daily_registered || funnel?.daily || [];
-    const maxBar = Math.max(1, ...dailyBars);
-
-    return (
-        <div className="space-y-5">
-            <div className="flex items-center justify-between gap-2">
-                <div>
-                    <h2 className="font-serif text-xl font-semibold">My Field Stats</h2>
-                    <p className={`text-xs ${MUTED}`}>{profile.display_name} · {profile.staff_code}</p>
-                </div>
-                <div className="flex items-center gap-2">
-                    <div className="inline-flex rounded-lg border border-stone-300 dark:border-slate-700 overflow-hidden text-xs font-semibold">
-                        {([[7, '7d'], [30, '30d'], [null, 'All']] as [number | null, string][]).map(([d, l]) => (
-                            <button key={l} onClick={() => setDays(d)} className={`px-3 min-h-[44px] ${days === d ? 'bg-violet-700 text-white' : 'bg-white dark:bg-slate-900'}`}>{l}</button>
-                        ))}
-                    </div>
-                    <button onClick={onRefresh} className="w-11 h-11 inline-flex items-center justify-center rounded-lg border border-stone-300 dark:border-slate-700" aria-label="Refresh stats"><RefreshCw size={15} /></button>
-                </div>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className={`${CARD} rounded-2xl p-4`}>
-                    <p className={`text-xs font-semibold uppercase tracking-wide ${MUTED}`}>Today</p>
-                    <p className="text-3xl font-extrabold mt-1 text-emerald-700 dark:text-emerald-400">{funnel?.registered_today ?? 0}</p>
-                </div>
-                <div className={`${CARD} rounded-2xl p-4`}>
-                    <p className={`text-xs font-semibold uppercase tracking-wide ${MUTED}`}>Total Registered</p>
-                    <p className="text-3xl font-extrabold mt-1">{funnel?.registered ?? stats?.registered ?? 0}</p>
-                </div>
-                <div className={`${CARD} rounded-2xl p-4`}>
-                    <p className={`text-xs font-semibold uppercase tracking-wide ${MUTED}`}>Last 7 Days</p>
-                    <p className="text-3xl font-extrabold mt-1">{funnel?.registered_7d ?? 0}</p>
-                </div>
-                <div className={`${CARD} rounded-2xl p-4`}>
-                    <p className={`text-xs font-semibold uppercase tracking-wide ${MUTED}`}>Accounts Opened</p>
-                    <p className="text-3xl font-extrabold mt-1 text-violet-700 dark:text-violet-300">{funnel?.accounts ?? stats?.signups ?? 0}</p>
-                </div>
-            </div>
-
-            {funnel && (
-                <div className={`${CARD} rounded-2xl p-5 space-y-4`}>
-                    <div>
-                        <p className={`text-xs font-semibold uppercase tracking-wide ${MUTED}`}>Daily Registrations (Last 14 Days)</p>
-                        <div className="flex items-end gap-1.5 h-24 mt-3">
-                            {dailyBars.map((n, i) => (
-                                <div key={i} className="flex-1 flex flex-col items-center justify-end h-full gap-1">
-                                    {n > 0 && <span className="text-[10px] font-bold text-violet-700 dark:text-violet-300">{n}</span>}
-                                    <div
-                                        title={`${n}`}
-                                        className={`w-full rounded-t-sm ${n > 0 ? 'bg-violet-600' : 'bg-stone-200 dark:bg-slate-800'}`}
-                                        style={{ height: `${Math.max(8, Math.round((n / maxBar) * 80))}%` }}
-                                    />
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-
-                    {funnel.by_location && Object.keys(funnel.by_location).length > 0 && (
-                        <div className="border-t border-stone-100 dark:border-slate-800 pt-3">
-                            <p className={`text-xs font-semibold uppercase tracking-wide ${MUTED}`}>Locations Covered</p>
-                            <div className="flex flex-wrap gap-1.5 mt-2">
-                                {Object.entries(funnel.by_location).sort((a, b) => b[1] - a[1]).map(([loc, n]) => (
-                                    <span key={loc} className="px-2.5 py-1 rounded-full text-xs font-medium bg-stone-100 dark:bg-slate-800">
-                                        {loc} <b className="text-violet-700 dark:text-violet-300">{n}</b>
-                                    </span>
-                                ))}
-                            </div>
-                        </div>
-                    )}
-                </div>
-            )}
         </div>
     );
 };
@@ -935,10 +842,8 @@ const StaffPortal: React.FC<{ session: any }> = ({ session }) => {
                         {tab === 'week' && <StaffCalendar />}
                         {tab === 'me' && (
                             <div className="space-y-6">
-                                {isFieldOnly
-                                    ? <FieldOnlyOverview profile={profile} stats={stats} onRefresh={() => void loadAll()} />
-                                    : <Overview profile={profile} stats={stats} onRefresh={() => void loadAll()} />}
-                                <Leaderboard rows={leaders} />
+                                <MyStats profile={profile} stats={stats} onRefresh={() => void loadAll()} />
+                                <Collapsible title="Top agents" summary={stats ? `You are #${stats.rank} of ${stats.staff_total}` : undefined}><Leaderboard rows={leaders} /></Collapsible>
                                 <AccountBlock onSignOut={handleSignOut} />
                             </div>
                         )}

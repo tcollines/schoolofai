@@ -4,6 +4,8 @@ import { useLocation, useNavigate } from 'react-router-dom';
 /** Phone navigation, as drawn on the canvas "Phone ·" boards: the only way around the app on small screens. */
 export type TabId = 'home' | 'learn' | 'live' | 'discover' | 'me';
 
+const MENU_ICON = <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>;
+
 const sv = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.9, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
 const ICONS: Record<TabId, (on: boolean) => React.ReactNode> = {
     home: on => on
@@ -33,13 +35,14 @@ export const tabForPath = (path: string): TabId => {
     return 'me';
 };
 
-const MobileTabBar: React.FC<{ className?: string }> = ({ className = '' }) => {
+/** `onMenu` opens the same menu the computer sidebar shows (every page, grouped), so nothing hides behind Me. */
+const MobileTabBar: React.FC<{ className?: string; onMenu?: () => void }> = ({ className = '', onMenu }) => {
     const { pathname } = useLocation();
     const navigate = useNavigate();
     const active = tabForPath(pathname);
     return (
         <nav aria-label="Main"
-            className={`lg:hidden fixed left-3 right-3 z-40 min-h-[72px] rounded-[24px] frost-white border-t border-solid border-x-0 border-b-0 border-white/60 dark:border-white/5 shadow-[0_10px_30px_rgba(76,52,150,0.14)] grid grid-cols-5 items-center ${className}`}
+            className={`lg:hidden fixed left-3 right-3 z-40 min-h-[72px] rounded-[24px] frost-white border-t border-solid border-x-0 border-b-0 border-white/60 dark:border-white/5 shadow-[0_10px_30px_rgba(76,52,150,0.14)] grid ${onMenu ? 'grid-cols-6' : 'grid-cols-5'} items-center ${className}`}
             style={{ bottom: 'calc(20px + env(safe-area-inset-bottom))' }}>
             {TABS.map(t => {
                 const on = t.id === active;
@@ -51,6 +54,13 @@ const MobileTabBar: React.FC<{ className?: string }> = ({ className = '' }) => {
                     </button>
                 );
             })}
+            {onMenu && (
+                <button type="button" onClick={onMenu} aria-label="Open menu"
+                    className="press flex flex-col items-center justify-center gap-[3px] h-full min-h-[56px] text-[12px] bg-transparent border-0 cursor-pointer text-[#6B6680] dark:text-slate-400 font-bold">
+                    {MENU_ICON}
+                    <span>Menu</span>
+                </button>
+            )}
         </nav>
     );
 };

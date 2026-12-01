@@ -30,9 +30,9 @@ const EMPTY: Record<TabId, string> = {
     all: 'There are no requests yet.',
 };
 
-interface Props { initialTab?: string; compact?: boolean }
+interface Props { initialTab?: string; compact?: boolean; hideTabs?: boolean }
 
-const RequisitionsHub: React.FC<Props> = ({ initialTab, compact }) => {
+const RequisitionsHub: React.FC<Props> = ({ initialTab, compact, hideTabs }) => {
     const { role } = useWorkspaceRole();
     const { counts, reload: reloadCounts } = useRequisitionCounts();
     const [params, setParams] = useSearchParams();
@@ -96,7 +96,7 @@ const RequisitionsHub: React.FC<Props> = ({ initialTab, compact }) => {
         <section className={compact ? '' : 'p-4'}>
             {!compact && <h1 className="m-0 mb-3 text-2xl font-extrabold">Requisitions</h1>}
 
-            <div className="-mx-1 mb-3 flex gap-2 overflow-x-auto px-1 pb-1" role="tablist">
+            {!hideTabs && <div className="-mx-1 mb-3 flex gap-2 overflow-x-auto px-1 pb-1" role="tablist">
                 {tabs.map(t => (
                     <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={`${chip(tab === t.id)} shrink-0 whitespace-nowrap`}>
                         {t.label}
@@ -105,7 +105,7 @@ const RequisitionsHub: React.FC<Props> = ({ initialTab, compact }) => {
                         )}
                     </button>
                 ))}
-            </div>
+            </div>}
 
             {tab === 'new' ? (
                 <RequisitionForm onSent={reloadCounts} onSeeMine={() => setTab('mine')} />

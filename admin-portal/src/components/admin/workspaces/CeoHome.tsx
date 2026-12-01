@@ -1,10 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { BarChart3, BookOpen, Users } from 'lucide-react';
 import { supabaseClient } from '../../../lib/supabaseClient';
 import { GLOSSARY } from '../../../lib/peopleMetrics';
 import RequisitionCard from '../requisitions/RequisitionCard';
-import { PagedList } from '../Pagination';
-import { HomeProps, LinkCard, NewRequestButton, Notice, Section, Tile, TileGrid } from './WorkspaceUi';
+import { HomeProps, NewRequestButton, Notice, Section, StatsStrip } from './WorkspaceUi';
 import { usePeopleSummary } from './usePeopleSummary';
 
 const CeoHome: React.FC<HomeProps> = ({ go }) => {
@@ -31,25 +29,21 @@ const CeoHome: React.FC<HomeProps> = ({ go }) => {
                 {busy && waiting.length === 0 && <p className="m-0 text-sm text-[#6B6680] dark:text-slate-400">Loading...</p>}
                 {!busy && !err && waiting.length === 0 && <p className="m-0 text-base text-[#6B6680] dark:text-slate-400">Nothing is waiting for you. All clear.</p>}
                 {err && <Notice>{err}</Notice>}
-                <PagedList items={waiting} className="flex flex-col gap-3">
-                    {r => <RequisitionCard key={r.id} req={r as never} role="ceo" onChanged={() => void reload()} />}
-                </PagedList>
+                <div className="flex flex-col gap-3">
+                    {waiting.slice(0, 3).map(r => <RequisitionCard key={r.id} req={r as never} role="ceo" onChanged={() => void reload()} />)}
+                </div>
+                {waiting.length > 3 && (
+                    <button type="button" onClick={() => go('/workspace?tab=requests&rtab=approve')} className="press mt-3 w-full min-h-[48px] rounded-[16px] bg-white dark:bg-night-2 text-brand dark:text-violet-300 text-[15px] font-extrabold border-0 cursor-pointer">See all {waiting.length} waiting</button>
+                )}
             </Section>
             <Section title="Key numbers">
-                <TileGrid>
-                    <Tile label={GLOSSARY.all.label} value={v(metrics?.registered)} />
-                    <Tile label={GLOSSARY.account.label} value={v(metrics?.hasAccount)} />
-                    <Tile label={GLOSSARY.studying.label} value={v(metrics?.studying)} />
-                    <Tile label={GLOSSARY.completed.label} value={v(metrics?.completed)} />
-                    <Tile label={GLOSSARY.paid.label} value={v(metrics?.paid)} />
-                </TileGrid>
-            </Section>
-            <Section title="Look deeper">
-                <div className="flex flex-col gap-2">
-                    <LinkCard title="Analytics" sub="Traffic and sign-ups over time" icon={<BarChart3 size={22} />} onClick={() => go('/analytics')} />
-                    <LinkCard title="Course stats" sub="How students move through the course" icon={<BookOpen size={22} />} onClick={() => go('/learning?tab=stats')} />
-                    <LinkCard title="Team" sub="Staff and agents" icon={<Users size={22} />} onClick={() => go('/team')} />
-                </div>
+                <StatsStrip items={[
+                    { label: GLOSSARY.all.label, value: v(metrics?.registered) },
+                    { label: GLOSSARY.account.label, value: v(metrics?.hasAccount) },
+                    { label: GLOSSARY.studying.label, value: v(metrics?.studying) },
+                    { label: GLOSSARY.completed.label, value: v(metrics?.completed) },
+                    { label: GLOSSARY.paid.label, value: v(metrics?.paid) },
+                ]} onClick={() => go('/people')} />
             </Section>
             <div className="mt-5"><NewRequestButton go={go} /></div>
         </div>

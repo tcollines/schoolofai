@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import Pagination, { usePaged } from './Pagination';
+import { DetailGrid, RecordRow } from './Compact';
 import { useAdmin } from '../../hooks/useAdmin';
 import { Course, Quiz, Question } from '../../types';
 import { Plus, X, ArrowRight, ArrowLeft, Save, AlertTriangle, Edit2, Check, RefreshCw, FileText } from 'lucide-react';
@@ -554,106 +555,50 @@ const AdminExams: React.FC<AdminExamsProps> = ({ isInstructor = false }) => {
                         Total: {filteredEnrollments.filter(e => e.exam_completed).length} completed exams
                     </div>
                 </div>
-                <div className="overflow-x-auto" ref={examsPaged.topRef}>
-                    <table className="w-full text-left border-collapse">
-                        <thead className="bg-stone-50 dark:bg-slate-800/50">
-                            <tr className="text-stone-500 dark:text-slate-400 text-xs uppercase tracking-wider font-semibold border-b border-stone-150 dark:border-slate-800">
-                                <th className="py-4 px-6">Student</th>
-                                <th className="py-4 px-6">Course</th>
-                                <th className="py-4 px-6 text-center">Quiz Score</th>
-                                <th className="py-4 px-6 text-center">Exam Score</th>
-                                <th className="py-4 px-6 text-center">Final Score</th>
-                                <th className="py-4 px-6 text-center">Marks Status</th>
-                                <th className="py-4 px-6">Certificate File / URL</th>
-                                <th className="py-4 px-6 text-center">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-stone-100 dark:divide-slate-800">
-                            {filteredEnrollments.filter(e => e.exam_completed).length === 0 ? (
-                                <tr>
-                                    <td colSpan={8} className="py-12 px-6 text-center text-stone-550 dark:text-slate-450 text-sm">
-                                        No exam completions or issued certificates found.
-                                    </td>
-                                </tr>
-                            ) : (
-                                examsPaged.rows.map(e => {
-                                    const student = users.find(u => u.id === e.user_id);
-                                    const course = courses.find(c => c.id === e.course_id);
-                                    if (!student || !course) return null;
+                <div ref={examsPaged.topRef} className="p-4 space-y-2">
+                    {filteredEnrollments.filter(e => e.exam_completed).length === 0 ? (
+                        <p className="py-8 text-center text-stone-550 dark:text-slate-450 text-sm">No exam completions or issued certificates found.</p>
+                    ) : (
+                        examsPaged.rows.map(e => {
+                            const student = users.find(u => u.id === e.user_id);
+                            const course = courses.find(c => c.id === e.course_id);
+                            if (!student || !course) return null;
 
-                                    const qScore = e.quiz_score !== undefined ? Number(e.quiz_score) : 0;
-                                    const exScore = e.exam_score !== undefined ? Number(e.exam_score) : 100;
-                                    const fScore = e.final_score !== undefined ? Number(e.final_score) : Math.round((qScore * 0.3) + (exScore * 0.7));
+                            const qScore = e.quiz_score !== undefined ? Number(e.quiz_score) : 0;
+                            const exScore = e.exam_score !== undefined ? Number(e.exam_score) : 100;
+                            const fScore = e.final_score !== undefined ? Number(e.final_score) : Math.round((qScore * 0.3) + (exScore * 0.7));
+                            const editGrades = () => setEditingScores({
+                                userId: e.user_id,
+                                courseId: e.course_id,
+                                studentName: student.name,
+                                courseTitle: course.title,
+                                quizScore: qScore,
+                                examScore: exScore
+                            });
 
-                                    return (
-                                        <tr key={`${e.user_id}-${e.course_id}`} className="hover:bg-stone-50 dark:hover:bg-slate-850/40 transition-colors">
-                                            <td className="py-4 px-6 font-medium text-stone-900 dark:text-white">
-                                                <div className="flex flex-col">
-                                                    <span className="font-bold">{student.name}</span>
-                                                    <span className="text-xs text-stone-500 dark:text-slate-450 font-normal">{student.email}</span>
-                                                </div>
-                                            </td>
-                                            <td className="py-4 px-6 text-stone-700 dark:text-slate-300 text-sm font-semibold">{course.title}</td>
-                                            
-                                            {/* Quiz Score with inline edit trigger */}
-                                            <td className="py-4 px-6 text-center">
-                                                <div className="flex items-center justify-center gap-1.5 group/score">
-                                                    <span className="px-2.5 py-1 bg-stone-50 dark:bg-slate-800 text-stone-700 dark:text-slate-350 font-bold rounded-[12px] text-xs border dark:border-slate-700">
-                                                        {qScore}%
-                                                    </span>
-                                                    <button 
-                                                        onClick={() => setEditingScores({
-                                                            userId: e.user_id,
-                                                            courseId: e.course_id,
-                                                            studentName: student.name,
-                                                            courseTitle: course.title,
-                                                            quizScore: qScore,
-                                                            examScore: exScore
-                                                        })}
-                                                        className="p-1 text-stone-400 hover:text-violet-650 dark:hover:text-violet-400 rounded hover:bg-stone-100 dark:hover:bg-slate-800 transition-colors opacity-0 group-hover/score:opacity-100 focus:opacity-100 cursor-pointer"
-                                                        title="Edit Scores"
-                                                    >
-                                                        <Edit2 size={12} />
-                                                    </button>
-                                                </div>
-                                            </td>
+                            return (
+                                <RecordRow
+                                    key={`${e.user_id}-${e.course_id}`}
+                                    title={student.name}
+                                    sub={course.title}
+                                    chip={e.exam_marks_released
+                                        ? <span className="shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-green-100 text-green-700">Released</span>
+                                        : <span className="shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700">Not released</span>}
+                                    value={`${fScore}%`}
+                                    valueLabel="Final score"
+                                    more={(
+                                        <div className="space-y-4">
+                                            <DetailGrid items={[
+                                                { label: 'Email', value: student.email },
+                                                { label: 'Quiz score', value: `${qScore}%` },
+                                                { label: 'Exam score', value: `${exScore}%` },
+                                                { label: 'Final score', value: `${fScore}%` },
+                                                { label: 'Marks status', value: e.exam_marks_released ? 'Released' : 'Not released' },
+                                                { label: 'Certificate', value: e.is_certificate_verified ? 'Verified and issued' : 'Not issued yet' },
+                                            ]} />
 
-                                            {/* Exam Score with inline edit trigger */}
-                                            <td className="py-4 px-6 text-center">
-                                                <div className="flex items-center justify-center gap-1.5 group/score">
-                                                    <span className="px-2.5 py-1 bg-brand-soft dark:bg-indigo-950/20 text-brand dark:text-indigo-400 font-bold rounded-[12px] text-xs border border-brand-soft dark:border-indigo-900/30">
-                                                        {exScore}%
-                                                    </span>
-                                                    <button 
-                                                        onClick={() => setEditingScores({
-                                                            userId: e.user_id,
-                                                            courseId: e.course_id,
-                                                            studentName: student.name,
-                                                            courseTitle: course.title,
-                                                            quizScore: qScore,
-                                                            examScore: exScore
-                                                        })}
-                                                        className="p-1 text-stone-400 hover:text-violet-650 dark:hover:text-violet-400 rounded hover:bg-stone-100 dark:hover:bg-slate-800 transition-colors opacity-0 group-hover/score:opacity-100 focus:opacity-100 cursor-pointer"
-                                                        title="Edit Scores"
-                                                    >
-                                                        <Edit2 size={12} />
-                                                    </button>
-                                                </div>
-                                            </td>
-
-                                            {/* Calculated Final Score */}
-                                            <td className="py-4 px-6 text-center">
-                                                <span className="px-2.5 py-1 bg-brand-soft dark:bg-purple-955/20 text-brand dark:text-purple-400 font-extrabold rounded-[12px] text-xs border border-brand-soft dark:border-purple-900/30">
-                                                    {fScore}%
-                                                </span>
-                                            </td>
-
-                                            <td className="py-4 px-6 text-center">
-                                                {e.exam_marks_released ? (
-                                                    <span className="inline-flex items-center gap-1 text-xs text-mint dark:text-green-400 font-bold bg-mint-soft dark:bg-green-950/30 px-2.5 py-1 rounded-full border border-green-200 dark:border-green-900/50">
-                                                        <Check size={12} /> Released
-                                                    </span>
-                                                ) : (
+                                            <div className="flex flex-wrap gap-2">
+                                                {!e.exam_marks_released && (
                                                     <button
                                                         onClick={async () => {
                                                             try {
@@ -663,26 +608,31 @@ const AdminExams: React.FC<AdminExamsProps> = ({ isInstructor = false }) => {
                                                                 alert("Failed to release exam marks.");
                                                             }
                                                         }}
-                                                        className="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-700 dark:bg-amber-955/20 dark:hover:bg-amber-900/30 border border-amber-250 dark:border-amber-900/40 rounded-[12px] text-xs font-bold transition-colors cursor-pointer animate-pulse"
+                                                        className="min-h-[44px] px-4 bg-amber-50 hover:bg-amber-100 text-amber-700 dark:bg-amber-955/20 dark:hover:bg-amber-900/30 border border-amber-250 dark:border-amber-900/40 rounded-[12px] text-sm font-bold transition-colors cursor-pointer"
                                                     >
                                                         Release Marks
                                                     </button>
                                                 )}
-                                            </td>
-                                            <td className="py-4 px-6 text-sm">
+                                                <button onClick={editGrades} className="min-h-[44px] px-4 bg-white hover:bg-stone-50 dark:bg-slate-800 dark:hover:bg-slate-700 text-stone-700 dark:text-slate-300 border border-stone-200 dark:border-slate-700 rounded-[12px] text-sm font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5">
+                                                    <Edit2 size={14} /> Edit Grades
+                                                </button>
+                                            </div>
+
+                                            <div className="text-sm">
+                                                <p className="m-0 mb-1 text-[11px] font-bold uppercase tracking-wide text-stone-500 dark:text-slate-400">Certificate file / URL</p>
                                                 {e.is_certificate_verified && e.certificate_url ? (
-                                                    <a 
-                                                        href={e.certificate_url} 
-                                                        target="_blank" 
-                                                        rel="noreferrer" 
+                                                    <a
+                                                        href={e.certificate_url}
+                                                        target="_blank"
+                                                        rel="noreferrer"
                                                         className="text-purple-650 hover:underline font-semibold flex items-center gap-1"
                                                     >
                                                         <FileText className="inline-block w-4 h-4 mr-1 align-middle" /> View Issued Certificate
                                                     </a>
                                                 ) : (
-                                                    <div className="flex flex-col gap-1 w-full max-w-[200px]">
-                                                        <input 
-                                                            type="file" 
+                                                    <div className="flex flex-col gap-1 w-full max-w-[280px]">
+                                                        <input
+                                                            type="file"
                                                             accept="application/pdf,image/*"
                                                             onChange={async (event) => {
                                                                 const file = event.target.files?.[0];
@@ -697,67 +647,48 @@ const AdminExams: React.FC<AdminExamsProps> = ({ isInstructor = false }) => {
                                                                     reader.readAsDataURL(file);
                                                                 }
                                                             }}
-                                                            className="text-xs text-stone-500 file:mr-2 file:py-1 file:px-2 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-brand-soft dark:file:bg-purple-950/30 file:text-brand dark:file:text-purple-400 hover:file:bg-brand-soft cursor-pointer w-full"
+                                                            className="text-xs text-stone-500"
                                                         />
                                                         <span className="text-[10px] text-stone-400">Or paste Certificate URL:</span>
-                                                        <input 
-                                                            type="text" 
+                                                        <input
+                                                            type="text"
                                                             placeholder="https://..."
                                                             onChange={(event) => {
                                                                 (e as any).uploaded_cert_data = event.target.value;
                                                             }}
-                                                            className="p-1.5 rounded text-xs w-full bg-white dark:bg-slate-800 text-stone-900 dark:text-white outline-none focus:ring-1 focus:ring-purple-500"
+                                                            className="p-2 rounded text-sm w-full bg-white dark:bg-slate-800 text-stone-900 dark:text-white outline-none focus:ring-1 focus:ring-purple-500"
                                                         />
                                                     </div>
                                                 )}
-                                            </td>
-                                            <td className="py-4 px-6 text-center">
-                                                <div className="flex flex-col gap-1.5 items-center justify-center">
-                                                    {e.is_certificate_verified ? (
-                                                        <span className="text-xs text-mint dark:text-green-400 font-bold flex items-center justify-center gap-1">
-                                                            <Check className="inline-block w-4 h-4 mr-1 align-middle" /> Verified & Issued
-                                                        </span>
-                                                    ) : (
-                                                        <button
-                                                            onClick={async () => {
-                                                                const certData = (e as any).uploaded_cert_data;
-                                                                if (!certData) {
-                                                                    alert("Please upload a file or enter a Certificate URL first.");
-                                                                    return;
-                                                                }
-                                                                try {
-                                                                    await verifyAndIssueCertificate(e.user_id, e.course_id, certData);
-                                                                    alert("Certificate successfully verified and uploaded!");
-                                                                } catch (err: any) {
-                                                                    alert("Failed to verify certificate.");
-                                                                }
-                                                            }}
-                                                            className="px-3 py-1 bg-purple-650 hover:bg-purple-750 text-white rounded-[12px] text-xs font-bold transition-colors cursor-pointer w-full text-center"
-                                                        >
-                                                            Verify & Upload
-                                                        </button>
-                                                    )}
+                                                {e.is_certificate_verified ? (
+                                                    <p className="m-0 mt-2 text-sm text-mint dark:text-green-400 font-bold inline-flex items-center gap-1"><Check className="w-4 h-4" /> Verified & Issued</p>
+                                                ) : (
                                                     <button
-                                                        onClick={() => setEditingScores({
-                                                            userId: e.user_id,
-                                                            courseId: e.course_id,
-                                                            studentName: student.name,
-                                                            courseTitle: course.title,
-                                                            quizScore: qScore,
-                                                            examScore: exScore
-                                                        })}
-                                                        className="px-3 py-1 bg-white hover:bg-stone-50 dark:bg-slate-800 dark:hover:bg-slate-700 text-stone-700 dark:text-slate-300 rounded-[12px] text-xs font-bold transition-colors cursor-pointer w-full flex items-center justify-center gap-1"
+                                                        onClick={async () => {
+                                                            const certData = (e as any).uploaded_cert_data;
+                                                            if (!certData) {
+                                                                alert("Please upload a file or enter a Certificate URL first.");
+                                                                return;
+                                                            }
+                                                            try {
+                                                                await verifyAndIssueCertificate(e.user_id, e.course_id, certData);
+                                                                alert("Certificate successfully verified and uploaded!");
+                                                            } catch (err: any) {
+                                                                alert("Failed to verify certificate.");
+                                                            }
+                                                        }}
+                                                        className="mt-2 min-h-[44px] px-4 bg-purple-650 hover:bg-purple-750 text-white rounded-[12px] text-sm font-bold transition-colors cursor-pointer"
                                                     >
-                                                        <Edit2 size={10} /> Edit Grades
+                                                        Verify & Upload
                                                     </button>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    );
-                                })
-                            )}
-                        </tbody>
-                    </table>
+                                                )}
+                                            </div>
+                                        </div>
+                                    )}
+                                />
+                            );
+                        })
+                    )}
                 </div>
                 <div className="px-4 pb-4"><Pagination paged={examsPaged} /></div>
             </div>

@@ -147,7 +147,7 @@ const StudentLayout: React.FC<StudentLayoutProps> = ({ session, isAuthenticated,
                 </div>
             </div>
 
-            <MobileTabBar />
+            <MobileTabBar onMenu={() => setIsMobileMenuOpen(true)} />
 
             {/* Global Auth Modal for Guest Users hitting restricted actions */}
             <AuthModal

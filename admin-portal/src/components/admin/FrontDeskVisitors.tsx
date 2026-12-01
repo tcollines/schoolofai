@@ -5,6 +5,7 @@ import type { FrontDeskData } from './frontDeskData';
 import type { Prefill } from './FrontDeskWalkIn';
 import { addDays, card, chip, errorBox, input, label, prettyDate, today, waNumber } from './frontDeskUi';
 import { Pagination, usePaged } from './Pagination';
+import { RecordRow } from './Compact';
 import { kampalaDay } from '../../lib/peopleMetrics';
 
 type Filter = 'due' | 'all' | 'registered' | 'not_interested';
@@ -15,7 +16,6 @@ const FILTERS: { id: Filter; label: string }[] = [
 /** Everyone who came only to ask. Change what happened, set a follow-up date, call them, or register them. */
 const FrontDeskVisitors: React.FC<{ data: FrontDeskData; onRegister: (p: Prefill) => void }> = ({ data, onRegister }) => {
     const [filter, setFilter] = useState<Filter>('due');
-    const [open, setOpen] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
     const t = today();
@@ -46,45 +46,41 @@ const FrontDeskVisitors: React.FC<{ data: FrontDeskData; onRegister: (p: Prefill
             <div ref={paged.topRef} />
             <ul className="m-0 p-0 list-none space-y-2">
                 {paged.rows.map(q => {
-                    const isOpen = open === q.id;
                     const course = q.course_slug ? data.courses.find(c => c.slug === q.course_slug)?.title : q.course_text;
                     return (
-                        <li key={q.id} className={`${card} border ${isDue(q) ? 'border-amber-400' : 'border-stone-200 dark:border-slate-700'}`}>
-                            <button onClick={() => setOpen(isOpen ? null : q.id)} aria-expanded={isOpen} className="w-full min-h-[64px] p-4 text-left bg-transparent border-0 cursor-pointer text-inherit">
-                                <div className="flex items-start justify-between gap-2">
-                                    <p className="m-0 text-base font-bold break-words">{q.visitor_name || 'No name given'}</p>
-                                    <span className="shrink-0 text-xs font-bold px-2.5 py-1 rounded-full bg-stone-100 dark:bg-slate-800">{outcomeLabel(q.outcome)}</span>
-                                </div>
-                                <p className="m-0 mt-0.5 text-sm text-stone-600 dark:text-slate-300">{topicLabel(q.topic)}{course ? ` · ${course}` : ''} · {channelLabel(q.channel)}</p>
-                                <p className="m-0 text-xs text-stone-500 dark:text-slate-400">
-                                    {prettyDate(kampalaDay(q.visited_at))}{q.handler_name ? ` · ${q.handler_name}` : ''}{q.follow_up_on ? ` · follow up ${prettyDate(q.follow_up_on)}` : ''}{isDue(q) ? ' · due' : ''}
-                                </p>
-                            </button>
-                            {isOpen && (
-                                <div className="border-t border-stone-200 dark:border-slate-700 p-4 space-y-3">
-                                    {q.notes && <p className="m-0 text-sm text-stone-700 dark:text-slate-200">{q.notes}</p>}
-                                    <div className="grid grid-cols-2 gap-2">
-                                        {q.phone ? <a href={`tel:+${waNumber(q.phone)}`} className="min-h-[56px] rounded-[14px] bg-emerald-600 text-white text-base font-bold inline-flex items-center justify-center gap-1.5 no-underline"><Phone size={16} /> Call</a> : <span className="min-h-[56px] rounded-[14px] bg-stone-100 dark:bg-slate-800 text-sm inline-flex items-center justify-center text-stone-500">No phone</span>}
-                                        {q.phone ? <a href={`https://wa.me/${waNumber(q.phone)}`} target="_blank" rel="noreferrer" className="min-h-[56px] rounded-[14px] border border-emerald-600 text-emerald-700 dark:text-emerald-400 text-base font-bold inline-flex items-center justify-center gap-1.5 no-underline"><MessageCircle size={16} /> WhatsApp</a> : <span />}
-                                    </div>
-                                    <div>
-                                        <span className={label}>What happened</span>
-                                        <div className="grid grid-cols-2 gap-2">
-                                            {OUTCOMES.filter(o => o.id !== 'registered').map(o => <button key={o.id} disabled={busy} onClick={() => void patch(q, { outcome: o.id })} className={`${chip(q.outcome === o.id)} min-h-[52px] disabled:opacity-60`}>{o.label}</button>)}
+                        <li key={q.id}>
+                            <RecordRow
+                                className={isDue(q) ? '!border-amber-400' : ''}
+                                title={<span className="break-words whitespace-normal">{q.visitor_name || 'No name given'}</span>}
+                                chip={<span className="shrink-0 text-xs font-bold px-2.5 py-1 rounded-full bg-stone-100 dark:bg-slate-800">{outcomeLabel(q.outcome)}</span>}
+                                sub={`${topicLabel(q.topic)}${course ? ` · ${course}` : ''} · ${prettyDate(kampalaDay(q.visited_at))}${isDue(q) ? ' · due' : ''}`}
+                                action={q.phone ? <a href={`tel:+${waNumber(q.phone)}`} className="min-h-[52px] min-w-[88px] rounded-[14px] bg-emerald-600 text-white text-base font-extrabold inline-flex items-center justify-center gap-1.5 no-underline"><Phone size={16} /> Call</a> : undefined}
+                                more={
+                                    <div className="space-y-3">
+                                        <p className="m-0 text-xs text-stone-500 dark:text-slate-400">
+                                            {channelLabel(q.channel)}{q.handler_name ? ` · ${q.handler_name}` : ''}{q.follow_up_on ? ` · follow up ${prettyDate(q.follow_up_on)}` : ''}
+                                        </p>
+                                        {q.notes && <p className="m-0 text-sm text-stone-700 dark:text-slate-200">{q.notes}</p>}
+                                        {q.phone && <a href={`https://wa.me/${waNumber(q.phone)}`} target="_blank" rel="noreferrer" className="min-h-[52px] rounded-[14px] border border-emerald-600 text-emerald-700 dark:text-emerald-400 text-base font-bold inline-flex items-center justify-center gap-1.5 no-underline w-full"><MessageCircle size={16} /> WhatsApp</a>}
+                                        <div>
+                                            <span className={label}>What happened</span>
+                                            <div className="grid grid-cols-2 gap-2">
+                                                {OUTCOMES.filter(o => o.id !== 'registered').map(o => <button key={o.id} disabled={busy} onClick={() => void patch(q, { outcome: o.id })} className={`${chip(q.outcome === o.id)} min-h-[52px] disabled:opacity-60`}>{o.label}</button>)}
+                                            </div>
                                         </div>
-                                    </div>
-                                    <div>
-                                        <span className={label}>Follow up on</span>
-                                        <div className="grid grid-cols-3 gap-2 mb-2">
-                                            <button disabled={busy} onClick={() => void patch(q, { follow_up_on: addDays(t, 1), outcome: 'follow_up' })} className={`${chip(false)} min-h-[52px]`}>Tomorrow</button>
-                                            <button disabled={busy} onClick={() => void patch(q, { follow_up_on: addDays(t, 3), outcome: 'follow_up' })} className={`${chip(false)} min-h-[52px]`}>In 3 days</button>
-                                            <button disabled={busy} onClick={() => void patch(q, { follow_up_on: addDays(t, 7), outcome: 'follow_up' })} className={`${chip(false)} min-h-[52px]`}>Next week</button>
+                                        <div>
+                                            <span className={label}>Follow up on</span>
+                                            <div className="grid grid-cols-3 gap-2 mb-2">
+                                                <button disabled={busy} onClick={() => void patch(q, { follow_up_on: addDays(t, 1), outcome: 'follow_up' })} className={`${chip(false)} min-h-[52px]`}>Tomorrow</button>
+                                                <button disabled={busy} onClick={() => void patch(q, { follow_up_on: addDays(t, 3), outcome: 'follow_up' })} className={`${chip(false)} min-h-[52px]`}>In 3 days</button>
+                                                <button disabled={busy} onClick={() => void patch(q, { follow_up_on: addDays(t, 7), outcome: 'follow_up' })} className={`${chip(false)} min-h-[52px]`}>Next week</button>
+                                            </div>
+                                            <input type="date" value={q.follow_up_on || ''} min={t} onChange={e => e.target.value && void patch(q, { follow_up_on: e.target.value })} className={input} aria-label="Follow-up date" />
                                         </div>
-                                        <input type="date" value={q.follow_up_on || ''} min={t} onChange={e => e.target.value && void patch(q, { follow_up_on: e.target.value })} className={input} aria-label="Follow-up date" />
+                                        {q.outcome !== 'registered' && <button onClick={() => onRegister({ name: q.visitor_name || '', phone: q.phone || '', email: q.email || '', enquiryId: q.id })} className="w-full min-h-[60px] rounded-[14px] bg-brand text-white text-lg font-extrabold">Register now</button>}
                                     </div>
-                                    {q.outcome !== 'registered' && <button onClick={() => onRegister({ name: q.visitor_name || '', phone: q.phone || '', email: q.email || '', enquiryId: q.id })} className="w-full min-h-[60px] rounded-[14px] bg-brand text-white text-lg font-extrabold">Register now</button>}
-                                </div>
-                            )}
+                                }
+                            />
                         </li>
                     );
                 })}

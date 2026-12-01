@@ -1,8 +1,9 @@
 import React, { useMemo } from 'react';
-import { BarChart3, ClipboardCheck, Handshake, Mail, Send, Users } from 'lucide-react';
+import { BarChart3, Send, Users } from 'lucide-react';
 import { kampalaDay } from '../../../lib/peopleMetrics';
 import { CHANNELS, channelOf } from '../peopleChannels';
-import { HomeProps, LinkCard, NewRequestButton, Section, Tile, TileGrid } from './WorkspaceUi';
+import { Collapsible } from '../Compact';
+import { HomeProps, NewRequestButton, Section, Tile, TileGrid } from './WorkspaceUi';
 import { usePeopleSummary } from './usePeopleSummary';
 
 const BigLink: React.FC<{ title: string; sub: string; icon: React.ReactNode; onClick: () => void }> = ({ title, sub, icon, onClick }) => (
@@ -21,7 +22,6 @@ const MarketingHome: React.FC<HomeProps> = ({ go }) => {
     const stats = useMemo(() => {
         const now = Date.now();
         const day = 86400000;
-        const last24 = rows.filter(r => now - new Date(r.registered_at).getTime() < day).length;
         const last7 = rows.filter(r => now - new Date(r.registered_at).getTime() < 7 * day).length;
         const today = kampalaDay(now);
         const todayN = rows.filter(r => kampalaDay(r.registered_at) === today).length;
@@ -35,8 +35,8 @@ const MarketingHome: React.FC<HomeProps> = ({ go }) => {
             if (now - new Date(r.registered_at).getTime() < 7 * day) e.week += 1;
             byAgent.set(a, e);
         });
-        const top = Array.from(byAgent.entries()).sort((x, y) => y[1].all - x[1].all || y[1].week - x[1].week).slice(0, 5);
-        return { last24, last7, todayN, channels, top };
+        const top = Array.from(byAgent.entries()).sort((x, y) => y[1].all - x[1].all || y[1].week - x[1].week).slice(0, 3);
+        return { last7, todayN, channels, top };
     }, [rows]);
 
     const v = (n: number) => (loading ? '...' : n);
@@ -49,7 +49,6 @@ const MarketingHome: React.FC<HomeProps> = ({ go }) => {
             </div>
             <Section title="New sign-ups">
                 <TileGrid>
-                    <Tile label="Last 24 hours" value={v(stats.last24)} />
                     <Tile label="Today" value={v(stats.todayN)} />
                     <Tile label="Last 7 days" value={v(stats.last7)} />
                 </TileGrid>
@@ -65,20 +64,16 @@ const MarketingHome: React.FC<HomeProps> = ({ go }) => {
                             <span className="text-[15px] font-extrabold w-10 text-right">{e.all}</span>
                         </div>
                     ))}
+                    <button type="button" onClick={() => go('/workspace?tab=agents')} className="press w-full min-h-[48px] text-[14px] font-extrabold text-brand dark:text-violet-300 bg-transparent border-0 cursor-pointer">See all agents</button>
                 </div>
             </Section>
-            <Section title="Where people come from">
-                <TileGrid>
-                    {stats.channels.map(x => <Tile key={x.c} label={x.c} value={v(x.n)} />)}
-                </TileGrid>
-            </Section>
-            <Section title="More">
-                <div className="flex flex-col gap-2">
-                    <LinkCard title="Who to call" sub="Signed up by an agent but not started" icon={<Handshake size={22} />} onClick={() => go('/workspace?tab=agents&atab=followup')} />
-                    <LinkCard title="Mails" sub="Emails sent to students" icon={<Mail size={22} />} onClick={() => go('/mails')} />
-                    <LinkCard title="Open full Agent Supervision" sub="The old supervision pages, for anything not here" icon={<ClipboardCheck size={22} />} onClick={() => window.location.assign(window.location.origin + '/supervision')} />
-                </div>
-            </Section>
+            <div className="mt-5">
+                <Collapsible title="Where people come from" summary="Sign-ups by channel">
+                    <TileGrid>
+                        {stats.channels.map(x => <Tile key={x.c} label={x.c} value={v(x.n)} />)}
+                    </TileGrid>
+                </Collapsible>
+            </div>
             <div className="mt-5"><NewRequestButton go={go} /></div>
         </div>
     );

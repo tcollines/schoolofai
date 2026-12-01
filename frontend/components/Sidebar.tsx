@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Home, GraduationCap, BookOpen, Video, Compass, Award, Building2, CreditCard, User, SlidersHorizontal,
-  LogOut, Shield, PanelLeftClose, PanelLeftOpen, X, ClipboardCheck, Presentation, ConciergeBell
+  LogOut, Shield, PanelLeftClose, PanelLeftOpen, X, ClipboardCheck, Presentation, ConciergeBell, Handshake, MessageSquare, Bell
 } from 'lucide-react';
 import { supabaseClient } from '../src/lib/supabaseClient';
 import { clearPortalRolesCache, adminConsoleUrl, frontDeskConsoleUrl, instructorConsoleUrl, fetchMyPortalRoles, type PortalRoles } from '../src/lib/roles';
@@ -62,14 +62,17 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpen, onCl
     { id: 'events', to: '/events', label: 'Live classes', icon: Video, badge: <span className="relative w-2 h-2 rounded-full bg-[#F0533A]" aria-hidden="true" /> },
     { id: 'discover', to: '/discover', label: t('discover') || 'Discover', icon: Compass },
     { id: 'career', to: '/career', label: 'Certificates', icon: Award },
+    { id: 'discussions', to: '/discussions', label: 'Discussions', icon: MessageSquare },
   ];
   const work: Item[] = [
+    ...(roles?.is_agent ? [{ id: 'staff', to: '/staff', label: 'Agent portal', icon: Handshake }] : []),
     ...(isSupervisor ? [{ id: 'supervision', to: '/supervision', label: 'Agent supervision', icon: ClipboardCheck }] : []),
     ...(isCorporate ? [{ id: 'corporate', to: '/corporate', label: 'Corporate portal', icon: Building2 }] : []),
   ];
   const account: Item[] = [
     { id: 'plans', to: '/plans', label: 'Plans and payments', icon: CreditCard, badge: <span className="relative px-2 py-0.5 rounded-full bg-stone-100 dark:bg-night-3 text-stone-600 dark:text-slate-300 text-[11px] font-extrabold">{planLabel}</span> },
     { id: 'profile', to: '/profile', label: t('my_profile') || 'Profile', icon: User },
+    { id: 'notifications', to: '/notifications', label: 'Notifications', icon: Bell },
     { id: 'settings', to: '/settings', label: t('settings') || 'Settings', icon: SlidersHorizontal },
   ];
 

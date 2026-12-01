@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { supabaseClient } from '../../lib/supabaseClient';
 import { Course, Cohort, CohortSession, CourseModule } from '../../../../frontend/types';
 import { Calendar, Save, Plus, ArrowRight, Loader2, CheckCircle2 } from 'lucide-react';
+import { Collapsible } from './Compact';
 
 export default function CohortScheduler() {
     const [courses, setCourses] = useState<Course[]>([]);
@@ -268,10 +269,12 @@ export default function CohortScheduler() {
                     <h2 className="text-[17px] font-extrabold mb-4">Module Sessions & LIVELESSON Codes</h2>
                     <div className="space-y-4">
                         {modules.map((mod, idx) => (
-                            <div key={mod.id} className="p-4 border border-stone-100 dark:border-slate-800 rounded-[14px] bg-stone-50/50 dark:bg-night/50 flex flex-col md:flex-row gap-4 items-end">
-                                <div className="flex-1">
-                                    <p className="text-sm font-bold text-stone-900 dark:text-white mb-2">{idx + 1}. {mod.title}</p>
-                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <Collapsible
+                                key={mod.id}
+                                title={`${idx + 1}. ${mod.title}`}
+                                summary={`${sessions[idx]?.session_date ? sessions[idx].session_date.replace('T', ' ') : 'No date yet'} · Code ${sessions[idx]?.attendance_code || 'none'}`}
+                            >
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                                         <div>
                                             <label className="block text-xs font-medium text-stone-500 mb-1">Session Date & Time</label>
                                             <input 
@@ -310,8 +313,7 @@ export default function CohortScheduler() {
                                             </div>
                                         </div>
                                     </div>
-                                </div>
-                            </div>
+                            </Collapsible>
                         ))}
                     </div>
 

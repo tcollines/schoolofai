@@ -4,6 +4,7 @@ import { CARD, MUTED } from '../../learn/learnUi';
 import { downloadCsv, formatEatDateTime, INPUT } from './shared';
 import { useSupervision } from './SupervisionContext';
 import { Pagination, usePaged } from '../../ui/Pagination';
+import { DetailGrid, RecordRow } from '../../ui/Compact';
 
 /** Page 4: every registration made by field-only agents and student agents. */
 const RegistrationsPage: React.FC = () => {
@@ -18,7 +19,7 @@ const RegistrationsPage: React.FC = () => {
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h2 className="font-bold text-base">Registrations ({filteredRecentRegs.length})</h2>
-                    <p className={`text-xs ${MUTED}`}>Every student registered by field-only agents and student agents.</p>
+                    <p className={`text-xs ${MUTED}`}>Every student registered by an agent. Tap View more for phone, email, location and agent.</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                     <div className="relative w-full sm:w-auto">
@@ -35,16 +36,16 @@ const RegistrationsPage: React.FC = () => {
                         onChange={e => setRegOfficerFilter(e.target.value)}
                         className="rounded-lg border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 min-h-[44px] text-sm font-semibold"
                     >
-                        <option value="all">All Officers</option>
+                        <option value="all">All agents</option>
                         {summaryOfficers.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
                     </select>
                     <button
                         onClick={() => downloadCsv(
                             `welile-all-registrations-${todayYmd}.csv`,
-                            ['Date & Time (EAT)', 'Student', 'Phone', 'Email', 'Location', 'Field Officer', 'Agent Type', 'Programme', 'Status'],
+                            ['Date & Time (EAT)', 'Student', 'Phone', 'Email', 'Location', 'Agent', 'Agent Type', 'Programme', 'Status'],
                             filteredRecentRegs.map(r => [
                                 formatEatDateTime(r.created_at), r.full_name, r.phone, r.email || '',
-                                r.location || '', r.field_officer, r.agent_type === 'field_only' ? 'Field-Only' : 'Student Agent',
+                                r.location || '', r.field_officer, r.agent_type === 'field_only' ? 'Field agent' : 'Student agent',
                                 r.course_title, r.status,
                             ])
                         )}
@@ -56,62 +57,21 @@ const RegistrationsPage: React.FC = () => {
                 </div>
             </div>
 
-            <div ref={paged.topRef} />
-            <div className="md:hidden divide-y divide-stone-100 dark:divide-slate-800">
+            <div ref={paged.topRef} className="space-y-2">
                 {paged.rows.map(r => (
-                    <div key={r.id} className="py-3 space-y-1">
-                        <div className="flex items-start justify-between gap-2">
-                            <p className="font-semibold text-[15px]">{r.full_name}</p>
-                            <span className={`text-xs font-semibold px-2 py-0.5 rounded-full shrink-0 ${r.status === 'account_created' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
-                                {r.status === 'account_created' ? 'Account opened' : 'Waiting to sign up'}
-                            </span>
-                        </div>
-                        <p className="text-sm font-mono">{r.phone}</p>
-                        <p className={`text-sm ${MUTED}`}>{r.location || '—'} · by <b>{r.field_officer}</b></p>
-                        <p className="text-xs font-mono text-stone-500">{formatEatDateTime(r.created_at)}</p>
-                    </div>
+                    <RecordRow
+                        key={r.id}
+                        title={r.full_name}
+                        sub={formatEatDateTime(r.created_at)}
+                        chip={<span className={`shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-full ${r.status === 'account_created' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>{r.status === 'account_created' ? 'Signed up' : 'Waiting'}</span>}
+                        more={<DetailGrid items={[
+                            { label: 'Phone', value: r.phone }, { label: 'Email', value: r.email }, { label: 'Location', value: r.location },
+                            { label: 'Agent', value: r.field_officer }, { label: 'Agent type', value: r.agent_type === 'field_only' ? 'Field agent' : 'Student agent' },
+                            { label: 'Programme', value: r.course_title },
+                        ]} />}
+                    />
                 ))}
                 {filteredRecentRegs.length === 0 && <p className={`py-8 text-center text-sm ${MUTED}`}>No registrations found.</p>}
-            </div>
-
-            <div className="hidden md:block overflow-x-auto">
-                <table className="w-full text-sm min-w-[700px]">
-                    <thead>
-                        <tr className="text-left text-xs uppercase text-stone-500 bg-stone-50 dark:bg-slate-800/40">
-                            <th className="py-2.5 px-3">Date &amp; Time (EAT)</th>
-                            <th className="py-2.5 px-3">Student</th>
-                            <th className="py-2.5 px-3">Phone</th>
-                            <th className="py-2.5 px-3">Location</th>
-                            <th className="py-2.5 px-3">Field Officer</th>
-                            <th className="py-2.5 px-3 text-right">Status</th>
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-stone-100 dark:divide-slate-800">
-                        {paged.rows.map(r => (
-                            <tr key={r.id}>
-                                <td className="py-2.5 px-3 text-xs text-stone-500 whitespace-nowrap font-mono">{formatEatDateTime(r.created_at)}</td>
-                                <td className="py-2.5 px-3 font-medium">{r.full_name}</td>
-                                <td className="py-2.5 px-3 text-xs font-mono">{r.phone}</td>
-                                <td className="py-2.5 px-3 text-xs">{r.location || '—'}</td>
-                                <td className="py-2.5 px-3 text-xs">
-                                    <span className="font-semibold">{r.field_officer}</span>
-                                </td>
-                                <td className="py-2.5 px-3 text-right">
-                                    <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
-                                        r.status === 'account_created'
-                                            ? 'bg-emerald-100 text-emerald-800'
-                                            : 'bg-amber-100 text-amber-800'
-                                    }`}>
-                                        {r.status === 'account_created' ? 'Account opened' : 'Waiting to sign up'}
-                                    </span>
-                                </td>
-                            </tr>
-                        ))}
-                        {filteredRecentRegs.length === 0 && (
-                            <tr><td colSpan={6} className={`py-8 text-center text-sm ${MUTED}`}>No registrations found.</td></tr>
-                        )}
-                    </tbody>
-                </table>
             </div>
             <Pagination paged={paged} />
         </section>

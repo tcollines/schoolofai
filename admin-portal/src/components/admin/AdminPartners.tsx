@@ -4,6 +4,7 @@ import { canvasToPdfBlob, safeFileName, saveBlob } from '../../lib/pdfDownload';
 import { renderPartnerCertificate } from '../../lib/partnerCertificate';
 import { supabaseClient } from '../../lib/supabaseClient';
 import Pagination, { usePaged } from './Pagination';
+import { DetailGrid, RecordRow } from './Compact';
 
 interface Partner {
     id: string;
@@ -152,56 +153,37 @@ const AdminPartners = () => {
                     <Loader2 className="w-8 h-8 animate-spin text-violet-600" />
                 </div>
             ) : (
-                <div ref={partnersPaged.topRef}><div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                <div ref={partnersPaged.topRef}><div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     {partnersPaged.rows.map(partner => (
-                        <div key={partner.id} className="bg-white dark:bg-night-2 rounded-[26px] p-6 flex flex-col relative overflow-hidden">
-                            <div className="absolute top-0 left-0 w-full h-2 bg-brand"></div>
-                            <div className="flex items-start justify-between mb-4 mt-2">
-                                <div className="flex items-center gap-4">
-                                    {partner.logo ? (
-                                        <img src={partner.logo} alt={partner.name} className="w-12 h-12 rounded-[14px] object-cover bg-stone-50 border border-stone-100" />
-                                    ) : (
-                                        <div className="w-12 h-12 rounded-[14px] bg-violet-100 text-violet-600 flex items-center justify-center shrink-0">
-                                            <Building2 size={24} />
-                                        </div>
-                                    )}
-                                    <div>
-                                        <h3 className="font-bold text-stone-900 dark:text-white text-lg">{partner.name}</h3>
-                                        <span className="inline-block px-2 py-0.5 bg-stone-100 text-stone-600 text-xs font-bold rounded mt-1">{partner.type}</span>
-                                    </div>
-                                </div>
-                            </div>
-                            
-                            <div className="space-y-3 mt-4 flex-1">
-                                <div className="flex items-center gap-3 text-sm text-stone-600 dark:text-slate-400">
-                                    <div className="w-8 h-8 rounded-full bg-stone-50 flex items-center justify-center shrink-0"><Search size={14} className="text-stone-400"/></div>
-                                    <span className="font-medium">{partner.contact_name || 'No contact name'}</span>
-                                </div>
-                                <div className="flex items-center gap-3 text-sm text-stone-600 dark:text-slate-400">
-                                    <div className="w-8 h-8 rounded-full bg-stone-50 flex items-center justify-center shrink-0"><Mail size={14} className="text-stone-400"/></div>
-                                    <a href={`mailto:${partner.contact_email}`} className="text-violet-600 hover:underline">{partner.contact_email || 'N/A'}</a>
-                                </div>
-                                <div className="flex items-center gap-3 text-sm text-stone-600 dark:text-slate-400">
-                                    <div className="w-8 h-8 rounded-full bg-stone-50 flex items-center justify-center shrink-0"><Phone size={14} className="text-stone-400"/></div>
-                                    <span>{partner.contact_phone || 'N/A'}</span>
-                                </div>
-                                <div className="flex items-center gap-3 text-sm text-stone-600 dark:text-slate-400">
-                                    <div className="w-8 h-8 rounded-full bg-stone-50 flex items-center justify-center shrink-0"><MapPin size={14} className="text-stone-400"/></div>
-                                    <span className="truncate">{partner.address || 'N/A'}</span>
-                                </div>
-                            </div>
-                            
-                            <div className="mt-6 pt-4 border-t border-stone-100 flex gap-2">
-                                <button 
+                        <RecordRow
+                            key={partner.id}
+                            title={partner.name}
+                            sub={partner.contact_name || 'No contact name'}
+                            chip={<span className="shrink-0 inline-block px-2 py-0.5 bg-stone-100 dark:bg-slate-800 text-stone-600 dark:text-slate-300 text-xs font-bold rounded">{partner.type}</span>}
+                            action={
+                                <button
+                                    type="button"
                                     onClick={() => void handleDownloadCertificate(partner)}
-                                    className="flex-1 bg-stone-50 hover:bg-stone-100 text-stone-700 py-2.5 rounded-[14px] text-sm font-bold transition-colors flex justify-center items-center gap-2"
+                                    aria-label="Download certificate"
+                                    className="min-h-[44px] px-3 rounded-[12px] bg-stone-50 dark:bg-night-3 hover:bg-stone-100 text-stone-700 dark:text-slate-200 text-sm font-bold flex items-center gap-1.5"
                                 >
-                                    {downloadingId === partner.id ? <><Loader2 size={16} className="animate-spin" /> Preparing...</> : <><Download size={16} /> Download Certificate</>}
+                                    {downloadingId === partner.id ? <><Loader2 size={16} className="animate-spin" /> Preparing...</> : <><Download size={16} /> Certificate</>}
                                 </button>
-                            </div>
-                        </div>
+                            }
+                            more={
+                                <div className="space-y-3">
+                                    {partner.logo && <img src={partner.logo} alt={partner.name} className="w-12 h-12 rounded-[14px] object-cover bg-stone-50 border border-stone-100" />}
+                                    <DetailGrid cols={1} items={[
+                                        { label: 'Contact person', value: partner.contact_name || 'No contact name' },
+                                        { label: 'Email', value: partner.contact_email ? <a href={`mailto:${partner.contact_email}`} className="text-violet-600 hover:underline">{partner.contact_email}</a> : 'N/A' },
+                                        { label: 'Phone', value: partner.contact_phone || 'N/A' },
+                                        { label: 'Address', value: partner.address || 'N/A' },
+                                    ]} />
+                                </div>
+                            }
+                        />
                     ))}
-                    
+
                     {filteredPartners.length === 0 && (
                         <div className="col-span-full py-12 text-center text-stone-500">
                             <Handshake size={48} className="mx-auto mb-4 opacity-20" />

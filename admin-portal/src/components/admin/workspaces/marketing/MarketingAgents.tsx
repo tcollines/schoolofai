@@ -87,18 +87,17 @@ const MarketingAgents: React.FC = () => {
                 {!loading && sorted.length === 0 && <Empty>No agents yet. Tap Back, then Add an agent.</Empty>}
                 <PagedList items={sorted} className="flex flex-col gap-3">
                 {a => (
-                    <button key={a.id} type="button" onClick={() => open('list', a.id)} className="press text-left rounded-[22px] bg-white dark:bg-night-2 p-4 border-0 cursor-pointer text-ink dark:text-white">
+                    <button key={a.id} type="button" onClick={() => open('list', a.id)} className="press text-left rounded-[22px] bg-white dark:bg-night-2 px-4 py-3 border-0 cursor-pointer text-ink dark:text-white">
                         <div className="flex items-center gap-3">
                             <Avatar name={a.name} state={agentState(a)} />
                             <div className="min-w-0 flex-1">
                                 <p className="m-0 text-[18px] font-extrabold truncate">{a.name}</p>
                                 <StateChip agent={a} />
                             </div>
-                        </div>
-                        <div className="flex gap-2 mt-3 pt-3 border-t border-stone-100 dark:border-night-3">
-                            <BigNumber value={a.registered_today || 0} label="Today" />
-                            <BigNumber value={a.registered_7d || 0} label="This week" />
-                            <BigNumber value={a.registered || 0} label="All time" />
+                            <div className="shrink-0 text-right">
+                                <p className="m-0 text-[24px] leading-none font-extrabold tabular-nums">{a.registered || 0}</p>
+                                <p className="m-0 mt-1 text-[10px] font-bold uppercase tracking-wide text-[#6B6680] dark:text-slate-400">All time</p>
+                            </div>
                         </div>
                     </button>
                 )}

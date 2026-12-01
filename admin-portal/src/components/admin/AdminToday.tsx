@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, BadgeDollarSign, ConciergeBell, CalendarClock, CalendarDays, GraduationCap, Loader2, Mail, MailPlus, Phone, Plus, RefreshCw, UserPlus, Users, Wifi } from 'lucide-react';
+import { ArrowRight, BadgeDollarSign, ConciergeBell, CalendarClock, CalendarDays, GraduationCap, Loader2, Phone, Plus, RefreshCw, Users, Wifi } from 'lucide-react';
 import { supabaseClient } from '../../lib/supabaseClient';
 import { CalEvent, loadCalendar } from '../../lib/staffCalendarApi';
-import { GLOSSARY, PersonRow, computePeopleMetrics, kampalaDay, loadPeople } from '../../lib/peopleMetrics';
+import { GLOSSARY, PersonRow, computePeopleMetrics, loadPeople } from '../../lib/peopleMetrics';
 import { PhysicalRow, fetchPhysicalAttendance, indexPhysical } from '../../lib/physicalAttendance';
 import { CallRow, fetchCallLog, indexCalls } from '../../lib/callLog';
 import { calColor, nowEat, timeRange, todaysBlocks } from './StaffCalendarView';
@@ -70,16 +70,6 @@ const AdminToday: React.FC<{ firstName?: string }> = ({ firstName }) => {
     const lessonsFor = useMemo(() => indexPhysical(marks), [marks]);
     const callIndex = useMemo(() => indexCalls(callRows), [callRows]);
     const m = useMemo(() => computePeopleMetrics(rows, lessonsFor, callIndex), [rows, lessonsFor, callIndex]);
-    // Front desk today (Kampala day): people called, people reached, and people marked at HQ
-    const desk = useMemo(() => {
-        const t = kampalaDay(Date.now());
-        const callsToday = callRows.filter(c => kampalaDay(c.called_at) === t);
-        return {
-            called: new Set(callsToday.map(c => c.person_key)).size,
-            reached: new Set(callsToday.filter(c => c.outcome === 'reached').map(c => c.person_key)).size,
-            atHq: new Set(marks.filter(x => x.attended_on === t).map(x => x.person_key)).size,
-        };
-    }, [callRows, marks]);
     const todays = useMemo(() => todaysBlocks(mine || [], nowEat()), [mine]);
     const dateLabel = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Africa/Kampala' });
     const hour = nowEat().getUTCHours();
@@ -102,29 +92,27 @@ const AdminToday: React.FC<{ firstName?: string }> = ({ firstName }) => {
                 <>
                     <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                         <Tile label={GLOSSARY.all.label} value={m.registered} icon={Users} to="/people" />
-                        <Tile label={GLOSSARY.online.label} value={m.online} icon={Wifi} to="/people?stage=online" />
                         <Tile label={GLOSSARY.call.label} value={m.needsCall} icon={Phone} to="/people?stage=call" />
-                        <Tile label={GLOSSARY.account.label} value={m.hasAccount} icon={UserPlus} to="/people?stage=account" />
-                        <Tile label={GLOSSARY.invite.label} value={m.invitePending} icon={MailPlus} to="/people?stage=invite" />
+                        <Tile label={GLOSSARY.online.label} value={m.online} icon={Wifi} to="/people?stage=online" />
                         <Tile label={GLOSSARY.studying.label} value={m.studying} icon={GraduationCap} to="/people?stage=studying" />
                         <Tile label={GLOSSARY.paid.label} value={m.paid} icon={BadgeDollarSign} to="/people?stage=paid" />
                         <Tile label="Live classes ahead" value={s.sessions_ahead} icon={CalendarClock} to="/learning?tab=live" />
-                        <Tile label="Reminders sent, 7 days" value={s.reminders_7d} icon={Mail} to="/mails" />
                     </div>
+                    <p className="m-0 -mt-1 text-[13px] text-[#6B6680] dark:text-slate-400 leading-relaxed">
+                        Also: <Link to="/people?stage=account" className="font-bold text-brand dark:text-violet-300 no-underline">{m.hasAccount} {GLOSSARY.account.label.toLowerCase()}</Link>
+                        {' · '}<Link to="/people?stage=invite" className="font-bold text-brand dark:text-violet-300 no-underline">{m.invitePending} {GLOSSARY.invite.label.toLowerCase()}</Link>
+                        {' · '}<Link to="/mails" className="font-bold text-brand dark:text-violet-300 no-underline">{s.reminders_7d} reminders sent, 7 days</Link>
+                    </p>
 
                     {deskOk && (
-                        <section className={`${card} p-[18px]`}>
-                            <div className="flex items-center justify-between gap-2 mb-3">
-                                <h2 className="m-0 text-[17px] font-extrabold flex items-center gap-2"><ConciergeBell size={18} className="text-brand dark:text-violet-300" />Front desk today</h2>
-                                <Link to="/learning?tab=hq" className="press min-h-[44px] px-4 rounded-[12px] bg-brand text-white text-[14px] font-bold inline-flex items-center no-underline">Open</Link>
-                            </div>
-                            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                                <Link to="/learning?tab=hq&mode=calls" className="no-underline text-inherit rounded-[14px] bg-brand-soft dark:bg-night-3 p-3 min-h-[72px]"><span className="block text-[13px] font-bold text-[#6B6680] dark:text-slate-400">Called today</span><span className="block text-[24px] font-extrabold tabular-nums">{desk.called}</span></Link>
-                                <Link to="/learning?tab=hq&mode=calls" className="no-underline text-inherit rounded-[14px] bg-brand-soft dark:bg-night-3 p-3 min-h-[72px]"><span className="block text-[13px] font-bold text-[#6B6680] dark:text-slate-400">Reached today</span><span className="block text-[24px] font-extrabold tabular-nums">{desk.reached}</span></Link>
-                                <Link to="/learning?tab=hq&mode=attendance" className="no-underline text-inherit rounded-[14px] bg-brand-soft dark:bg-night-3 p-3 min-h-[72px]"><span className="block text-[13px] font-bold text-[#6B6680] dark:text-slate-400">At HQ today</span><span className="block text-[24px] font-extrabold tabular-nums">{desk.atHq}</span></Link>
-                                <Link to="/learning?tab=hq&mode=calls" className="no-underline text-inherit rounded-[14px] bg-brand-soft dark:bg-night-3 p-3 min-h-[72px]"><span className="block text-[13px] font-bold text-[#6B6680] dark:text-slate-400">Call backs due</span><span className="block text-[24px] font-extrabold tabular-nums">{m.callBackDue}</span></Link>
-                            </div>
-                        </section>
+                        <Link to="/learning?tab=hq" className={`${card} p-[18px] flex items-center gap-3 no-underline text-inherit press`}>
+                            <span className="w-10 h-10 rounded-[12px] flex items-center justify-center bg-brand-soft dark:bg-night-3 text-brand dark:text-violet-300 shrink-0"><ConciergeBell size={19} /></span>
+                            <span className="flex-1 min-w-0">
+                                <span className="block text-[17px] font-extrabold">Front desk today</span>
+                                <span className="block text-[13px] text-[#6B6680] dark:text-slate-400">Calls, walk-ins and who came to HQ. {m.callBackDue} call {m.callBackDue === 1 ? 'back' : 'backs'} due.</span>
+                            </span>
+                            <ArrowRight size={18} className="text-brand dark:text-violet-300 shrink-0" />
+                        </Link>
                     )}
 
                     <section className={`${card} p-[18px]`}>

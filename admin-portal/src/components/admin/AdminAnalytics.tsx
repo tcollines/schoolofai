@@ -9,6 +9,7 @@ import { Area, AreaChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, X
 import { supabaseClient } from '../../lib/supabaseClient';
 import AdminAuthPrompt, { MissingDbNotice } from './AdminAuthPrompt';
 import Pagination, { PagedList, usePaged } from './Pagination';
+import { Collapsible, DetailGrid, RecordRow } from './Compact';
 
 interface SiteAnalytics {
     tracking_since?: string;
@@ -103,19 +104,12 @@ const fmtTime = (iso: string) =>
         timeZone: 'Africa/Kampala',
     });
 
-function PagedTable<T>({ rows, head, renderRow, tableClassName }: {
-    rows: T[]; head: React.ReactNode; renderRow: (row: T, i: number) => React.ReactNode; tableClassName: string;
-}) {
+function PagedRows<T>({ rows, render }: { rows: T[]; render: (row: T, i: number) => React.ReactNode }) {
     const paged = usePaged(rows);
     return (
         <div ref={paged.topRef}>
-            <div className="overflow-x-auto mt-3">
-                <table className={tableClassName}>
-                    {head}
-                    <tbody className="divide-y divide-stone-100 dark:divide-slate-800">
-                        {paged.rows.map((r, i) => renderRow(r, paged.from - 1 + i))}
-                    </tbody>
-                </table>
+            <div className="flex flex-col gap-2">
+                {paged.rows.map((r, i) => render(r, paged.from - 1 + i))}
             </div>
             <Pagination paged={paged} />
         </div>
@@ -138,6 +132,7 @@ const AdminAnalytics: React.FC = () => {
     const [missingDb, setMissingDb] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [copiedPitch, setCopiedPitch] = useState(false);
+    const [view, setView] = useState<'overview' | 'pages' | 'channels'>('overview');
 
     const load = useCallback(async () => {
         setLoading(true);
@@ -336,6 +331,15 @@ const AdminAnalytics: React.FC = () => {
 
             {data && ov && (
                 <>
+                    {/* Three simple views, so each one fits on about two screens */}
+                    <div className="inline-flex w-full sm:w-auto rounded-[14px] border border-stone-300 dark:border-slate-700 overflow-hidden text-sm font-bold print:hidden" role="tablist" aria-label="Traffic view">
+                        {([['overview', 'Overview'], ['pages', 'Pages and clicks'], ['channels', 'Channels and places']] as ['overview' | 'pages' | 'channels', string][]).map(([id, label]) => (
+                            <button key={id} role="tab" aria-selected={view === id} onClick={() => setView(id)} className={`flex-1 sm:flex-none min-h-[48px] px-4 ${view === id ? 'bg-brand text-white' : 'bg-white dark:bg-night-2 hover:bg-stone-50 dark:hover:bg-slate-800'}`}>{label}</button>
+                        ))}
+                    </div>
+
+                    {view === 'overview' && (
+                        <>
                     {/* Executive Pitch Highlights Banner */}
                     {pitch && (
                         <div className="rounded-[22px] bg-gradient-to-r from-violet-700 via-brand to-brand text-white p-5 shadow-md">
@@ -383,14 +387,11 @@ const AdminAnalytics: React.FC = () => {
                         </div>
                     )}
 
-                    {/* Transparent Methodology Banner */}
-                    <div className="rounded-[14px] bg-violet-50/70 dark:bg-violet-950/30 border border-violet-200/80 dark:border-violet-900/60 px-4 py-3 text-xs text-violet-900 dark:text-violet-200 flex items-start gap-2.5">
-                        <Info size={16} className="text-violet-600 dark:text-violet-400 shrink-0 mt-0.5" />
-                        <p className="leading-relaxed">
-                            <strong>Repeat Visits Counted:</strong> Every page load, app reopen, and return visit counts as a visit (if one person opens the site or app 100 times in a day, all 100 visits are recorded). Historical visits, sessions, and mobile/desktop devices span back to <strong>{data.history_since || '27 Oct 2026'}</strong>; live anonymous page views and outbound clicks (including <strong>Welile Technologies / welile.com</strong>) are tracked live from <strong>19 Nov 2026</strong> onward.
-                        </p>
-                    </div>
-
+                            <Collapsible title="How visits are counted" summary="Repeat visits and tracking dates">
+                                <p className="m-0 text-xs leading-relaxed text-stone-600 dark:text-slate-300">
+                                    <strong>Repeat Visits Counted:</strong> Every page load, app reopen, and return visit counts as a visit (if one person opens the site or app 100 times in a day, all 100 visits are recorded). Historical visits, sessions, and mobile/desktop devices span back to <strong>{data.history_since || '27 Oct 2026'}</strong>; live anonymous page views and outbound clicks (including <strong>Welile Technologies / welile.com</strong>) are tracked live from <strong>19 Nov 2026</strong> onward.
+                                </p>
+                            </Collapsible>
                     {/* Primary 4 Traffic KPI Cards */}
                     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                         <div className={`${card} p-4`}>
@@ -529,48 +530,9 @@ const AdminAnalytics: React.FC = () => {
                         </div>
                     </div>
 
-                    {/* Pitch Geographic Reach + Learning Engagement Proof */}
-                    {pitch && (
-                        <div className="grid xl:grid-cols-2 gap-4">
-                            <div className={`${card} p-5`}>
-                                <div className="flex items-center justify-between gap-2">
-                                    <h2 className="m-0 text-[16px] font-extrabold flex items-center gap-2">
-                                        <MapPin size={17} className="text-violet-600" />
-                                        Geographic Reach ({pitch.locations_count} Towns &amp; Districts)
-                                    </h2>
-                                </div>
-                                <p className="text-xs text-stone-500 dark:text-slate-400 mt-0.5">
-                                    Where students and registrants are joining Welile School of AI from.
-                                </p>
-                                {(data.top_locations || []).length === 0 ? (
-                                    <p className="mt-4 text-sm text-stone-500">No location records yet.</p>
-                                ) : (
-                                    <PagedList items={data.top_locations || []} className="mt-3 space-y-2">
-                                        {l => {
-                                            const maxL = Math.max(1, ...(data.top_locations || []).map(x => x.people));
-                                            return (
-                                                <div key={l.location} className="flex items-center gap-3 text-xs">
-                                                    <span className="w-32 truncate font-medium text-stone-700 dark:text-slate-200">{l.location}</span>
-                                                    <div className="flex-1 h-2 rounded-full bg-stone-100 dark:bg-slate-800 overflow-hidden">
-                                                        <div className="h-full rounded-full bg-violet-500" style={{ width: `${Math.min(100, (l.people / maxL) * 100)}%` }} />
-                                                    </div>
-                                                    <span className="w-8 text-right font-bold">{l.people}</span>
-                                                </div>
-                                            );
-                                        }}
-                                    </PagedList>
-                                )}
-                            </div>
-
-                            <div className={`${card} p-5`}>
-                                <h2 className="m-0 text-[16px] font-extrabold flex items-center gap-2">
-                                    <Award size={17} className="text-violet-600" />
-                                    Product &amp; Learning Traction (All-Time Proof Points)
-                                </h2>
-                                <p className="text-xs text-stone-500 dark:text-slate-400 mt-0.5">
-                                    Core traction numbers ready for investor decks, grants, and partner proposals.
-                                </p>
-                                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-4">
+                            {pitch && (
+                                <Collapsible title="Product and learning traction" summary="All-time proof points for decks, grants and partners">
+                                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-4">
                                     {[
                                         { label: 'People Registered (first time)', value: pitch.registered_people ?? '–' },
                                         { label: 'Student Accounts', value: pitch.total_accounts },
@@ -589,183 +551,106 @@ const AdminAnalytics: React.FC = () => {
                                         </div>
                                     ))}
                                 </div>
-                            </div>
-                        </div>
+                                </Collapsible>
+                            )}
+                        </>
                     )}
 
-                    {/* Outbound Links (Welile Tech, WhatsApp, Live Meet) + Most Visited Pages */}
-                    <div className="grid xl:grid-cols-2 gap-4">
-                        <div className={`${card} p-5`}>
-                            <h2 className="m-0 text-[16px] font-extrabold flex items-center gap-2">
-                                <ExternalLink size={17} className="text-violet-600" />
-                                Outbound &amp; External Links Clicked
-                            </h2>
-                            <p className="text-xs text-stone-500 dark:text-slate-400 mt-0.5">
-                                Tracks clicks to Welile Technologies (welile.com), WhatsApp, Google Meet live joins, and calendars.
-                            </p>
-                            {data.outbound_links.length === 0 ? (
-                                <p className="mt-4 text-sm text-stone-500">No external link clicks recorded in this period yet. Live capture is active.</p>
-                            ) : (
-                                                                <PagedTable rows={data.outbound_links} tableClassName="w-full text-sm" head={
-                                    <thead>
-                                            <tr className="text-left text-xs uppercase text-stone-500 border-b border-stone-100 dark:border-slate-800">
-                                                <th className="py-2">Destination</th>
-                                                <th className="py-2">Type</th>
-                                                <th className="py-2 text-right">Clicks</th>
-                                                <th className="py-2 text-right">Unique</th>
-                                            </tr>
-                                        </thead>
-                                } renderRow={(o, i) => (
-                                                <tr key={`${o.target_url}-${i}`}>
-                                                    <td className="py-2.5 pr-2">
-                                                        <p className="font-medium truncate max-w-[230px]">{o.label}</p>
-                                                        {o.target_url && <p className="text-[11px] text-stone-400 truncate max-w-[230px]">{o.target_url}</p>}
-                                                    </td>
-                                                    <td className="py-2.5 pr-2">
-                                                        <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${CATEGORY_BADGES[o.category] || CATEGORY_BADGES.external}`}>
-                                                            {o.category === 'welile_tech' ? 'Welile Tech' : o.category.replace('_', ' ')}
-                                                        </span>
-                                                    </td>
-                                                    <td className="py-2.5 text-right font-bold">{o.clicks}</td>
-                                                    <td className="py-2.5 text-right text-stone-500">{o.unique_visitors}</td>
-                                                </tr>
+                    {view === 'pages' && (
+                        <>
+                            <Collapsible title="Most visited pages" summary="Total views and unique visitors per page" defaultOpen>
+                                {data.top_pages.length === 0 ? (
+                                    <p className="m-0 text-sm text-stone-500">No page views recorded in this period yet.</p>
+                                ) : (
+                                    <PagedRows rows={data.top_pages} render={p => (
+                                        <RecordRow key={p.path} title={<span className="font-mono text-sm">{p.path}</span>} value={p.views} valueLabel="Views"
+                                            more={<DetailGrid items={[
+                                                { label: 'Unique visitors', value: p.unique_visitors },
+                                                { label: 'Average per person', value: `${p.unique_visitors > 0 ? (p.views / p.unique_visitors).toFixed(1) : '1.0'}x` },
+                                                { label: 'In the installed app', value: p.app_views },
+                                            ]} />} />
                                     )} />
-                            )}
-                        </div>
-
-                        <div className={`${card} p-5`}>
-                            <h2 className="m-0 text-[16px] font-extrabold">Most Visited Pages</h2>
-                            <p className="text-xs text-stone-500 dark:text-slate-400 mt-0.5">
-                                Total views (including repeat visits) vs unique visitors per page.
-                            </p>
-                            {data.top_pages.length === 0 ? (
-                                <p className="mt-4 text-sm text-stone-500">No page views recorded in this period yet.</p>
-                            ) : (
-                                <PagedTable
-                                    rows={data.top_pages}
-                                    tableClassName="w-full text-sm"
-                                    head={(
-                                        <thead>
-                                            <tr className="text-left text-xs uppercase text-stone-500 border-b border-stone-100 dark:border-slate-800">
-                                                <th className="py-2">Page</th>
-                                                <th className="py-2 text-right">Total Views</th>
-                                                <th className="py-2 text-right">Unique</th>
-                                                <th className="py-2 text-right">Avg / Person</th>
-                                            </tr>
-                                        </thead>
-                                    )}
-                                    renderRow={p => (
-                                        <tr key={p.path}>
-                                            <td className="py-2 pr-2 font-mono text-xs truncate max-w-[220px]">{p.path}</td>
-                                            <td className="py-2 text-right font-bold">{p.views}</td>
-                                            <td className="py-2 text-right text-stone-500">{p.unique_visitors}</td>
-                                            <td className="py-2 text-right text-violet-600 font-semibold">
-                                                {p.unique_visitors > 0 ? (p.views / p.unique_visitors).toFixed(1) : '1.0'}x
-                                            </td>
-                                        </tr>
-                                    )}
-                                />
-                            )}
-                        </div>
-                    </div>
-
-                    {/* Top CTAs + Traffic Sources / Referrers */}
-                    <div className="grid xl:grid-cols-2 gap-4">
-                        <div className={`${card} p-5`}>
-                            <h2 className="m-0 text-[16px] font-extrabold">Top Buttons &amp; CTAs Clicked</h2>
-                            {data.top_ctas.length === 0 ? (
-                                <p className="mt-3 text-sm text-stone-500">No button clicks recorded in this period yet.</p>
-                            ) : (
-                                                                <PagedTable rows={data.top_ctas} tableClassName="w-full text-sm" head={
-                                    <thead>
-                                            <tr className="text-left text-xs uppercase text-stone-500 border-b border-stone-100 dark:border-slate-800">
-                                                <th className="py-2">Button / Action</th>
-                                                <th className="py-2">On Page</th>
-                                                <th className="py-2 text-right">Clicks</th>
-                                                <th className="py-2 text-right">Unique</th>
-                                            </tr>
-                                        </thead>
-                                } renderRow={(c, i) => (
-                                                <tr key={`${c.label}-${i}`}>
-                                                    <td className="py-2 pr-2 font-medium">{c.label}</td>
-                                                    <td className="py-2 pr-2 font-mono text-xs text-stone-500 truncate max-w-[160px]">{c.path}</td>
-                                                    <td className="py-2 text-right font-bold">{c.clicks}</td>
-                                                    <td className="py-2 text-right text-stone-500">{c.unique_visitors}</td>
-                                                </tr>
+                                )}
+                            </Collapsible>
+                            <Collapsible title="Top buttons and CTAs clicked" summary={`${data.top_ctas.length} buttons`}>
+                                {data.top_ctas.length === 0 ? (
+                                    <p className="m-0 text-sm text-stone-500">No button clicks recorded in this period yet.</p>
+                                ) : (
+                                    <PagedRows rows={data.top_ctas} render={(c, i) => (
+                                        <RecordRow key={`${c.label}-${i}`} title={c.label} sub={c.path} value={c.clicks} valueLabel="Clicks"
+                                            more={<DetailGrid items={[{ label: 'Button / action', value: c.label }, { label: 'On page', value: c.path }, { label: 'Clicks', value: c.clicks }, { label: 'Unique visitors', value: c.unique_visitors }]} />} />
                                     )} />
-                            )}
-                        </div>
+                                )}
+                            </Collapsible>
+                            <Collapsible title="Outbound and external links clicked" summary="welile.com, WhatsApp, Google Meet and calendars">
+                                {data.outbound_links.length === 0 ? (
+                                    <p className="m-0 text-sm text-stone-500">No external link clicks recorded in this period yet. Live capture is active.</p>
+                                ) : (
+                                    <PagedRows rows={data.outbound_links} render={(o, i) => (
+                                        <RecordRow key={`${o.target_url}-${i}`} title={o.label}
+                                            chip={<span className={`shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-full ${CATEGORY_BADGES[o.category] || CATEGORY_BADGES.external}`}>{o.category === 'welile_tech' ? 'Welile Tech' : o.category.replace('_', ' ')}</span>}
+                                            value={o.clicks} valueLabel="Clicks"
+                                            more={<DetailGrid cols={1} items={[{ label: 'Destination', value: o.target_url }, { label: 'Type', value: o.category === 'welile_tech' ? 'Welile Tech' : o.category.replace('_', ' ') }, { label: 'Clicks', value: o.clicks }, { label: 'Unique visitors', value: o.unique_visitors }]} />} />
+                                    )} />
+                                )}
+                            </Collapsible>
+                            <Collapsible title="Recent activity" summary="Welile Tech clicks, app opens and live joins">
+                                {data.recent_clicks.length === 0 ? (
+                                    <p className="m-0 text-sm text-stone-500">Recent link clicks, app opens, and live joins appear here in real time.</p>
+                                ) : (
+                                    <PagedRows rows={data.recent_clicks} render={e => (
+                                        <RecordRow key={e.id} title={e.label || e.event_type} sub={`${fmtTime(e.created_at)} · ${e.user_name || 'Guest visitor'}`}
+                                            chip={<span className={`shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-full ${CATEGORY_BADGES[e.category || ''] || CATEGORY_BADGES.external}`}>{e.category === 'welile_tech' ? 'Welile Tech' : (e.category || e.event_type).replace('_', ' ')}</span>}
+                                            more={<DetailGrid cols={1} items={[
+                                                { label: 'Time (EAT)', value: fmtTime(e.created_at) },
+                                                { label: 'Action / destination', value: e.target_url ? `${e.label || e.event_type} · ${e.target_url}` : (e.label || e.event_type) },
+                                                { label: 'Type', value: e.category === 'welile_tech' ? 'Welile Tech' : (e.category || e.event_type).replace('_', ' ') },
+                                                { label: 'Person', value: e.user_name || 'Guest visitor' },
+                                                { label: 'Platform', value: `${e.is_app ? 'Installed App' : 'Website'} · ${e.device_type || 'web'}` },
+                                                { label: 'Source', value: e.source || '—' },
+                                            ]} />} />
+                                    )} />
+                                )}
+                            </Collapsible>
+                        </>
+                    )}
 
-                        <div className={`${card} p-5`}>
-                            <h2 className="m-0 text-[16px] font-extrabold">Traffic Channels &amp; Referrers</h2>
-                            {data.referrers.length === 0 ? (
-                                <p className="mt-3 text-sm text-stone-500">No referrer data yet.</p>
-                            ) : (
-                                <PagedTable
-                                    rows={data.referrers}
-                                    tableClassName="w-full text-sm"
-                                    head={(
-                                        <thead>
-                                            <tr className="text-left text-xs uppercase text-stone-500 border-b border-stone-100 dark:border-slate-800">
-                                                <th className="py-2">Channel / Referrer</th>
-                                                <th className="py-2 text-right">Total Visits</th>
-                                                <th className="py-2 text-right">Unique</th>
-                                            </tr>
-                                        </thead>
+                    {view === 'channels' && (
+                        <>
+                            <Collapsible title="Traffic channels and referrers" summary={`${data.referrers.length} channels`} defaultOpen>
+                                {data.referrers.length === 0 ? (
+                                    <p className="m-0 text-sm text-stone-500">No referrer data yet.</p>
+                                ) : (
+                                    <PagedRows rows={data.referrers} render={r => (
+                                        <RecordRow key={r.referrer} title={r.referrer} value={r.visits} valueLabel="Visits"
+                                            more={<DetailGrid items={[{ label: 'Total visits', value: r.visits }, { label: 'Unique visitors', value: r.unique_visitors }]} />} />
+                                    )} />
+                                )}
+                            </Collapsible>
+                            {pitch && (
+                                <Collapsible title={`Geographic reach (${pitch.locations_count} towns and districts)`} summary="Where students and registrants join from">
+                                    {(data.top_locations || []).length === 0 ? (
+                                        <p className="m-0 text-sm text-stone-500">No location records yet.</p>
+                                    ) : (
+                                        <PagedList items={data.top_locations || []} className="space-y-2">
+                                            {l => {
+                                                const maxL = Math.max(1, ...(data.top_locations || []).map(x => x.people));
+                                                return (
+                                                    <div key={l.location} className="flex items-center gap-3 text-xs">
+                                                        <span className="w-32 truncate font-medium text-stone-700 dark:text-slate-200">{l.location}</span>
+                                                        <div className="flex-1 h-2 rounded-full bg-stone-100 dark:bg-slate-800 overflow-hidden">
+                                                            <div className="h-full rounded-full bg-violet-500" style={{ width: `${Math.min(100, (l.people / maxL) * 100)}%` }} />
+                                                        </div>
+                                                        <span className="w-8 text-right font-bold">{l.people}</span>
+                                                    </div>
+                                                );
+                                            }}
+                                        </PagedList>
                                     )}
-                                    renderRow={r => (
-                                        <tr key={r.referrer}>
-                                            <td className="py-2 pr-2 font-medium">{r.referrer}</td>
-                                            <td className="py-2 text-right font-bold">{r.visits}</td>
-                                            <td className="py-2 text-right text-stone-500">{r.unique_visitors}</td>
-                                        </tr>
-                                    )}
-                                />
+                                </Collapsible>
                             )}
-                        </div>
-                    </div>
-
-                    {/* Recent Notable Clicks & Live Joins Feed */}
-                    <div className={`${card} p-5`}>
-                        <h2 className="m-0 text-[16px] font-extrabold flex items-center gap-2">
-                            <Clock size={17} className="text-violet-600" />
-                            Recent Activity, Welile Tech Clicks &amp; Live Joins
-                        </h2>
-                        {data.recent_clicks.length === 0 ? (
-                            <p className="mt-3 text-sm text-stone-500">Recent link clicks, app opens, and live joins appear here in real time.</p>
-                        ) : (
-                                                        <PagedTable rows={data.recent_clicks} tableClassName="w-full text-xs" head={
-                                <thead>
-                                        <tr className="text-left uppercase text-stone-500 border-b border-stone-100 dark:border-slate-800">
-                                            <th className="py-2 pr-3">Time (EAT)</th>
-                                            <th className="pr-3">Action / Destination</th>
-                                            <th className="pr-3">Type</th>
-                                            <th className="pr-3">Person</th>
-                                            <th className="pr-3">Platform</th>
-                                            <th>Source</th>
-                                        </tr>
-                                    </thead>
-                            } renderRow={(e) => (
-                                            <tr key={e.id}>
-                                                <td className="py-2 pr-3 whitespace-nowrap text-stone-500 font-mono">{fmtTime(e.created_at)}</td>
-                                                <td className="py-2 pr-3">
-                                                    <span className="font-semibold text-stone-800 dark:text-slate-100">{e.label || e.event_type}</span>
-                                                    {e.target_url && <span className="block text-[11px] text-stone-400 truncate max-w-[260px]">{e.target_url}</span>}
-                                                </td>
-                                                <td className="py-2 pr-3">
-                                                    <span className={`px-2 py-0.5 rounded-full font-semibold ${CATEGORY_BADGES[e.category || ''] || CATEGORY_BADGES.external}`}>
-                                                        {e.category === 'welile_tech' ? 'Welile Tech' : (e.category || e.event_type).replace('_', ' ')}
-                                                    </span>
-                                                </td>
-                                                <td className="py-2 pr-3 text-stone-700 dark:text-slate-300">{e.user_name || 'Guest visitor'}</td>
-                                                <td className="py-2 pr-3 whitespace-nowrap text-stone-500">
-                                                    {e.is_app ? 'Installed App' : 'Website'} · {e.device_type || 'web'}
-                                                </td>
-                                                <td className="py-2 text-stone-500">{e.source || '—'}</td>
-                                            </tr>
-                                )} />
-                        )}
-                    </div>
+                        </>
+                    )}
                 </>
             )}
         </div>

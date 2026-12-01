@@ -342,7 +342,7 @@ export const StudentAssignments: React.FC<StudentAssignmentsProps> = ({ courses,
                     <p className="text-xs text-stone-400 mt-1">There are no assignments matching your current filter.</p>
                 </div>
             ) : (
-                <PagedList items={filteredAssignments} className="space-y-4">
+                <PagedList size={5} items={filteredAssignments} className="space-y-4">
                     {(asg) => {
                         const status = getStatus(asg);
                         const isCompleted = status === 'Completed';

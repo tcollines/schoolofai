@@ -28,6 +28,7 @@ import { CorporateBrandingModal } from './CorporateBrandingModal';
 import { InviteMembersModal } from './InviteMembersModal';
 import { formatAmount } from '../../src/lib/currency';
 import { Pagination, usePaged } from '../ui/Pagination';
+import { DetailGrid, RecordRow } from '../ui/Compact';
 
 interface CorporateDashboardProps {
     user?: any;
@@ -478,180 +479,80 @@ export const CorporateDashboard: React.FC<CorporateDashboardProps> = ({ user }) 
                     </div>
                 </div>
 
-                {/* Table */}
-                <div ref={seatsPaged.topRef} className="overflow-x-auto">
-                    <table className="w-full text-left text-xs">
-                        <thead className="bg-stone-50/80 dark:bg-slate-800/60 border-b border-stone-200 dark:border-slate-800 text-stone-500 dark:text-slate-400 uppercase tracking-wider font-bold">
-                            <tr>
-                                <th className="py-3.5 px-6">Team Member</th>
-                                <th className="py-3.5 px-6">Seat Status</th>
-                                <th className="py-3.5 px-6">Enrolled Courses</th>
-                                <th className="py-3.5 px-6 min-w-[200px]">Course Progress</th>
-                                <th className="py-3.5 px-6 text-right">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-stone-100 dark:divide-slate-800">
-                            {loading ? (
-                                <tr>
-                                    <td colSpan={5} className="py-12 text-center text-stone-400">
-                                        <div className="flex items-center justify-center gap-2">
-                                            <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-violet-500"></div>
-                                            <span>Loading corporate seats...</span>
-                                        </div>
-                                    </td>
-                                </tr>
-                            ) : filteredSeats.length === 0 ? (
-                                <tr>
-                                    <td colSpan={5} className="py-12 text-center text-stone-400">
-                                        <Users className="w-8 h-8 mx-auto mb-2 text-stone-300 dark:text-slate-600" />
-                                        <p className="font-semibold text-stone-600 dark:text-slate-300">No seats found</p>
-                                        <p className="text-[11px] text-stone-400 mt-1">Try adjusting your filters or invite new team members.</p>
-                                    </td>
-                                </tr>
-                            ) : (
-                                seatsPaged.rows.map((seat) => {
-                                    const isActive = seat.status === 'active';
-                                    const coursesList = seat.enrolledCourses || [];
-
-                                    return (
-                                        <tr key={seat.id} className="hover:bg-stone-50/70 dark:hover:bg-slate-800/40 transition-colors">
-                                            {/* Member Name and Email */}
-                                            <td className="py-4 px-6">
-                                                <div className="flex items-center gap-3">
-                                                    <div className="w-9 h-9 rounded-[14px] bg-gradient-to-br from-violet-600 to-brand text-white font-black text-xs flex items-center justify-center shrink-0 shadow-sm">
-                                                        {(seat.name || seat.email).substring(0, 2).toUpperCase()}
-                                                    </div>
-                                                    <div>
-                                                        <div className="font-bold text-stone-900 dark:text-white flex items-center gap-2">
-                                                            <span>{seat.name || 'Invited User'}</span>
-                                                            {seat.isOwner ? (
-                                                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-100 dark:bg-violet-950/60 text-violet-700 dark:text-violet-300 border border-violet-200 dark:border-violet-800 flex items-center gap-1">
-                                                                    <Shield size={10} /> Corporate Lead (Seat #1)
-                                                                </span>
-                                                            ) : seat.department && (
-                                                                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-stone-100 dark:bg-slate-800 text-stone-600 dark:text-slate-400 border border-stone-200 dark:border-slate-700">
-                                                                    {seat.department}
-                                                                </span>
-                                                            )}
-                                                        </div>
-                                                        <div className="text-stone-400 dark:text-slate-500 text-[11px]">
-                                                            {seat.email}
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </td>
-
-                                            {/* Status Badge */}
-                                            <td className="py-4 px-6">
-                                                {isActive ? (
-                                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-mint-soft dark:bg-emerald-950/40 text-mint dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                                                        <CheckCircle2 size={12} className="text-emerald-500" />
-                                                        Active Learner
-                                                    </span>
-                                                ) : (
-                                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
-                                                        <Clock size={12} className="text-amber-500" />
-                                                        Pending Invite
-                                                    </span>
-                                                )}
-                                            </td>
-
-                                            {/* Courses List */}
-                                            <td className="py-4 px-6">
-                                                {coursesList.length === 0 ? (
-                                                    <span className="text-stone-400 dark:text-slate-500 italic text-[11px]">
-                                                        {isActive ? 'No courses enrolled yet' : 'Waiting for employee activation'}
-                                                    </span>
-                                                ) : (
-                                                    <div className="flex flex-wrap gap-1.5 max-w-xs">
-                                                        {coursesList.map((c: any, i: number) => (
-                                                            <span
-                                                                key={i}
-                                                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-violet-50 dark:bg-violet-950/40 border border-violet-200/80 dark:border-violet-900/50 text-[11px] font-medium text-violet-700 dark:text-violet-300"
-                                                            >
-                                                                <BookOpen size={10} />
-                                                                <span className="truncate max-w-[140px]">{c.courseTitle}</span>
-                                                            </span>
-                                                        ))}
-                                                    </div>
-                                                )}
-                                            </td>
-
-                                            {/* Progress Bar & Badges */}
-                                            <td className="py-4 px-6">
-                                                {coursesList.length === 0 ? (
-                                                    <div className="text-stone-400 dark:text-slate-500 text-[11px]">
-                                                        0% Progress
-                                                    </div>
-                                                ) : (
-                                                    <div className="space-y-1.5">
-                                                        {coursesList.slice(0, 2).map((c: any, i: number) => (
-                                                            <div key={i} className="space-y-1">
-                                                                <div className="flex items-center justify-between text-[11px]">
-                                                                    <span className="font-semibold text-stone-700 dark:text-slate-300 truncate max-w-[120px]">
-                                                                        {c.courseTitle}
-                                                                    </span>
-                                                                    <span className="font-bold text-stone-900 dark:text-white flex items-center gap-1">
-                                                                        {c.progress}%
-                                                                        {c.certificateEarned && (
-                                                                            <Award size={12} className="text-amber-500" title="Certificate Earned" />
-                                                                        )}
-                                                                    </span>
-                                                                </div>
-                                                                <div className="w-full bg-stone-100 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden">
-                                                                    <div
-                                                                        className={`h-full rounded-full transition-all duration-300 ${
-                                                                            c.progress === 100 
-                                                                                ? 'bg-emerald-500' 
-                                                                                : 'bg-gradient-to-r from-violet-600 to-brand'
-                                                                        }`}
-                                                                        style={{ width: `${c.progress}%` }}
-                                                                    ></div>
-                                                                </div>
+                {/* Team members: a short row each; courses, progress and actions are behind View more */}
+                <div ref={seatsPaged.topRef} className="p-3 sm:p-4 space-y-2">
+                    {loading ? (
+                        <div className="py-10 flex items-center justify-center gap-2 text-stone-400">
+                            <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-violet-500"></div>
+                            <span className="text-sm">Loading corporate seats...</span>
+                        </div>
+                    ) : filteredSeats.length === 0 ? (
+                        <div className="py-10 text-center text-stone-400">
+                            <Users className="w-8 h-8 mx-auto mb-2 text-stone-300 dark:text-slate-600" />
+                            <p className="font-semibold text-stone-600 dark:text-slate-300">No seats found</p>
+                            <p className="text-[11px] text-stone-400 mt-1">Try adjusting your filters or invite new team members.</p>
+                        </div>
+                    ) : (
+                        seatsPaged.rows.map((seat) => {
+                            const isActive = seat.status === 'active';
+                            const coursesList = seat.enrolledCourses || [];
+                            return (
+                                <RecordRow
+                                    key={seat.id}
+                                    title={seat.name || 'Invited User'}
+                                    sub={seat.email}
+                                    chip={isActive
+                                        ? <span className="shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Active</span>
+                                        : <span className="shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Pending</span>}
+                                    value={coursesList.length}
+                                    valueLabel={coursesList.length === 1 ? 'Course' : 'Courses'}
+                                    more={(
+                                        <div className="space-y-3">
+                                            <DetailGrid cols={1} items={[
+                                                { label: 'Seat', value: seat.isOwner ? 'Corporate Lead (Seat #1)' : (seat.department || 'Team member') },
+                                                { label: 'Status', value: isActive ? 'Active Learner' : 'Pending Invite' },
+                                            ]} />
+                                            {coursesList.length === 0 ? (
+                                                <p className="m-0 text-sm text-stone-500">{isActive ? 'No courses enrolled yet' : 'Waiting for employee activation'}</p>
+                                            ) : (
+                                                <div className="space-y-2">
+                                                    {coursesList.map((c: any, i: number) => (
+                                                        <div key={i}>
+                                                            <div className="flex items-center justify-between text-xs">
+                                                                <span className="font-semibold truncate pr-2">{c.courseTitle}</span>
+                                                                <span className="font-bold flex items-center gap-1">{c.progress}%{c.certificateEarned && <Award size={12} className="text-amber-500" />}</span>
                                                             </div>
-                                                        ))}
-                                                    </div>
-                                                )}
-                                            </td>
-
-                                            {/* Actions */}
-                                            <td className="py-4 px-6 text-right">
-                                                <div className="flex items-center justify-end gap-2">
-                                                    {seat.isOwner ? (
-                                                        <span className="text-[11px] text-violet-600 dark:text-violet-400 font-bold px-2.5 py-1 bg-violet-50 dark:bg-violet-950/40 rounded-[12px] border border-violet-100 dark:border-violet-900/50">
-                                                            Primary Seat
-                                                        </span>
-                                                    ) : (
-                                                        <>
-                                                            {!isActive && (
-                                                                <button
-                                                                    onClick={() => handleResendInvite(seat.id)}
-                                                                    disabled={actionLoadingId === seat.id}
-                                                                    className="p-1.5 rounded-[12px] bg-stone-100 dark:bg-slate-800 hover:bg-violet-100 dark:hover:bg-slate-700 text-stone-600 dark:text-slate-300 hover:text-violet-600 transition-colors cursor-pointer"
-                                                                    title="Resend Invitation Email"
-                                                                >
-                                                                    <Send size={13} />
-                                                                </button>
-                                                            )}
-
-                                                            <button
-                                                                onClick={() => handleRevokeSeat(seat.id)}
-                                                                disabled={actionLoadingId === seat.id}
-                                                                className="p-1.5 rounded-[12px] bg-stone-100 dark:bg-slate-800 hover:bg-red-100 dark:hover:bg-red-950/50 text-stone-500 hover:text-red-600 transition-colors cursor-pointer"
-                                                                title="Revoke / Reassign Seat"
-                                                            >
-                                                                <Trash2 size={13} />
-                                                            </button>
-                                                        </>
-                                                    )}
+                                                            <div className="w-full bg-stone-100 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden mt-1">
+                                                                <div className={`h-full rounded-full ${c.progress === 100 ? 'bg-emerald-500' : 'bg-gradient-to-r from-violet-600 to-brand'}`} style={{ width: `${c.progress}%` }} />
+                                                            </div>
+                                                        </div>
+                                                    ))}
                                                 </div>
-                                            </td>
-                                        </tr>
-                                    );
-                                })
-                            )}
-                        </tbody>
-                    </table>
+                                            )}
+                                            <div className="flex flex-wrap gap-2">
+                                                {seat.isOwner ? (
+                                                    <span className="text-xs text-violet-600 font-bold px-3 py-2 bg-violet-50 dark:bg-violet-950/40 rounded-[12px]">Primary Seat</span>
+                                                ) : (
+                                                    <>
+                                                        {!isActive && (
+                                                            <button onClick={() => handleResendInvite(seat.id)} disabled={actionLoadingId === seat.id}
+                                                                className="inline-flex items-center gap-1.5 min-h-[48px] px-4 rounded-[12px] bg-stone-100 dark:bg-slate-800 text-sm font-bold cursor-pointer">
+                                                                <Send size={14} /> Resend invite
+                                                            </button>
+                                                        )}
+                                                        <button onClick={() => handleRevokeSeat(seat.id)} disabled={actionLoadingId === seat.id}
+                                                            className="inline-flex items-center gap-1.5 min-h-[48px] px-4 rounded-[12px] bg-red-50 dark:bg-red-950/40 text-red-700 text-sm font-bold cursor-pointer">
+                                                            <Trash2 size={14} /> Revoke seat
+                                                        </button>
+                                                    </>
+                                                )}
+                                            </div>
+                                        </div>
+                                    )}
+                                />
+                            );
+                        })
+                    )}
                 </div>
                 <div className="px-6 pb-4"><Pagination paged={seatsPaged} /></div>
             </div>

@@ -11,6 +11,7 @@ import {
 import { formatAmount, getCurrencyPreference, CurrencyType } from '../../lib/currency';
 import { broadcastLessonNotification } from './AdminCourseSetupWizard';
 import Pagination, { usePaged } from './Pagination';
+import { RecordRow } from './Compact';
 
 const DAYS_OF_WEEK = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const TIMEZONES = ['EAT (UTC+3)', 'UTC+0 (GMT)', 'CAT (UTC+2)', 'WAT (UTC+1)', 'EST (UTC-5)', 'PST (UTC-8)', 'IST (UTC+5:30)'];
@@ -387,11 +388,11 @@ const AdminCourses: React.FC<AdminCoursesProps> = ({ isInstructor = false }) => 
                 </div>
             </div>
 
-            {/* Courses Grid */}
+            {/* Courses list: one clean row each; the detail and the other actions sit behind View more */}
             <div ref={coursesPaged.topRef}>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="space-y-2">
                 {filteredCourses.length === 0 && (
-                    <div className="col-span-full py-16 text-center text-stone-400 dark:text-slate-500 bg-white dark:bg-night-2 rounded-[26px] border-dashed space-y-2">
+                    <div className="py-16 text-center text-stone-400 dark:text-slate-500 bg-white dark:bg-night-2 rounded-[26px] border-dashed space-y-2">
                         <Radio size={36} className="mx-auto opacity-40 text-violet-500" />
                         <p className="font-bold text-base text-stone-700 dark:text-slate-300">
                             {isInstructor ? "You haven't uploaded any courses yet." : "No courses available."}
@@ -409,80 +410,29 @@ const AdminCourses: React.FC<AdminCoursesProps> = ({ isInstructor = false }) => 
                     const isTargetOpen = c.id === openCourseId;
 
                     return (
-                        <div 
-                            key={c.id} 
-                            className={`bg-white dark:bg-night-2 rounded-[22px] overflow-hidden transition-all flex flex-col justify-between ${
-                                isTargetOpen 
-                                    ? 'border-violet-500 ring-2 ring-violet-500 shadow-xl shadow-violet-500/20' 
-                                    : 'border-stone-150 dark:border-slate-800 hover:shadow-lg'
-                            }`}
-                        >
-                            <div>
-                                {/* Cover Image & Status Badges */}
-                                <div 
-                                    onClick={() => setDetailsModalCourse(c)}
-                                    className="h-44 bg-stone-200 dark:bg-slate-800 relative overflow-hidden cursor-pointer group"
-                                    title="Click to view course overview"
-                                >
-                                    {c.image ? (
-                                        <img 
-                                            src={c.image} 
-                                            alt={c.title} 
-                                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" 
-                                            style={{
-                                                objectPosition: `${c.imagePositionX ?? 50}% ${c.imagePositionY ?? 50}%`,
-                                                transformOrigin: `${c.imagePositionX ?? 50}% ${c.imagePositionY ?? 50}%`
-                                            }}
-                                        />
-                                    ) : (
-                                        <div className="w-full h-full flex items-center justify-center text-stone-400 group-hover:text-stone-600 transition-colors">
-                                            No Image
-                                        </div>
+                        <RecordRow
+                            key={c.id}
+                            className={isTargetOpen ? 'ring-2 ring-violet-500' : ''}
+                            defaultOpen={isTargetOpen}
+                            title={c.title}
+                            sub={`${c.cohortName || 'Live Cohort'} · ${c.startDate ? `${c.startDate} - ${c.endDate || 'Ongoing'}` : 'Schedule to be set'}`}
+                            chip={c.isDraft
+                                ? <span className="shrink-0 px-1.5 py-0.5 bg-amber-500 text-white text-[10px] font-bold rounded-md">Draft</span>
+                                : <span className="shrink-0 px-1.5 py-0.5 bg-emerald-500 text-white text-[10px] font-bold rounded-md">Published</span>}
+                            value={c.accessTier === 'FREE' ? 'FREE' : formatAmount(c.price || 0, currency)}
+                            valueLabel="Price"
+                            more={(
+                                <div className="space-y-3">
+                                    {c.image && (
+                                        <img src={c.image} alt={c.title} className="w-full h-32 object-cover rounded-[14px] cursor-pointer" onClick={() => setDetailsModalCourse(c)} style={{ objectPosition: `${c.imagePositionX ?? 50}% ${c.imagePositionY ?? 50}%` }} />
                                     )}
-
-                                    {/* Cohort Badge */}
-                                    <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-                                        <span className="px-2.5 py-1 bg-brand/90 text-white text-[11px] font-bold rounded-[12px] backdrop-blur-sm flex items-center gap-1">
-                                            <Radio size={12} className="animate-pulse" />
-                                            {c.cohortName || 'Live Cohort'}
-                                        </span>
-                                        {c.isDraft ? (
-                                            <span className="px-2 py-0.5 bg-amber-500 text-white text-[10px] font-bold rounded-md">
-                                                Draft
-                                            </span>
-                                        ) : (
-                                            <span className="px-2 py-0.5 bg-emerald-500 text-white text-[10px] font-bold rounded-md flex items-center gap-0.5">
-                                                <CheckCircle2 size={10} /> Published
-                                            </span>
-                                        )}
-                                    </div>
-
-                                    {/* Price Badge */}
-                                    <div className="absolute top-3 right-3 bg-white/90 dark:bg-night-2/90 backdrop-blur-sm px-2.5 py-1 rounded-[12px] text-xs font-bold text-violet-600 dark:text-violet-400 border border-violet-100 dark:border-slate-800">
-                                        {c.accessTier === 'FREE' ? 'FREE' : formatAmount(c.price || 0, currency)}
-                                    </div>
-                                </div>
-
-                                {/* Content Details */}
-                                <div className="p-5 space-y-3">
-                                    <div className="flex items-start justify-between gap-2">
-                                        <h3 
-                                            onClick={() => setDetailsModalCourse(c)}
-                                            className="font-bold text-base text-stone-900 dark:text-white line-clamp-1 hover:text-violet-600 dark:hover:text-violet-400 cursor-pointer transition-colors"
-                                            title="Click to view course overview"
-                                        >
-                                            {c.title}
-                                        </h3>
-                                    </div>
 
                                     {/* Google Meet Link Bar */}
                                     {hasLiveMeet && (
                                         <div className="flex items-center justify-between gap-2 bg-mint-soft/70 dark:bg-emerald-950/30 p-2 rounded-[14px] border border-mint-soft dark:border-emerald-900/40 text-xs">
                                             <div className="flex items-center gap-1.5 overflow-hidden">
-                                                <Radio size={13} className="text-mint shrink-0 animate-pulse" />
-                                                <span className="font-semibold text-emerald-800 dark:text-emerald-300 truncate text-[11px]">
-                                                    {c.meetingLink}
-                                                </span>
+                                                <Radio size={13} className="text-mint shrink-0" />
+                                                <span className="font-semibold text-emerald-800 dark:text-emerald-300 truncate text-[11px]">{c.meetingLink}</span>
                                             </div>
                                             <div className="flex items-center gap-1 shrink-0">
                                                 <button
@@ -494,135 +444,59 @@ const AdminCourses: React.FC<AdminCoursesProps> = ({ isInstructor = false }) => 
                                                             setTimeout(() => setCopiedCardMeet(null), 1500);
                                                         }
                                                     }}
-                                                    className="p-1 hover:bg-mint-soft dark:hover:bg-emerald-900/60 rounded text-mint dark:text-emerald-300 cursor-pointer"
+                                                    className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center hover:bg-mint-soft dark:hover:bg-emerald-900/60 rounded text-mint dark:text-emerald-300 cursor-pointer"
                                                     title="Copy Google Meet Link"
                                                 >
-                                                    {copiedCardMeet === c.id ? <Check size={12} className="text-mint" /> : <Copy size={12} />}
+                                                    {copiedCardMeet === c.id ? <Check size={14} className="text-mint" /> : <Copy size={14} />}
                                                 </button>
-                                                <a 
-                                                    href={c.meetingLink} 
-                                                    target="_blank" 
-                                                    rel="noopener noreferrer" 
-                                                    className="p-1 hover:bg-mint-soft dark:hover:bg-emerald-900/60 rounded text-mint dark:text-emerald-300"
-                                                    title="Open Google Meet"
-                                                >
-                                                    <ExternalLink size={12} />
-                                                </a>
+                                                <a href={c.meetingLink} target="_blank" rel="noopener noreferrer" className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center hover:bg-mint-soft dark:hover:bg-emerald-900/60 rounded text-mint dark:text-emerald-300" title="Open Google Meet"><ExternalLink size={14} /></a>
                                             </div>
                                         </div>
                                     )}
 
-                                    {/* Live Schedule Info Box */}
+                                    {/* Live schedule */}
                                     <div className="bg-stone-50 dark:bg-slate-855 p-3 rounded-[14px] border border-stone-100 dark:border-slate-800 space-y-2 text-xs">
                                         <div className="flex items-center justify-between text-stone-700 dark:text-slate-300">
-                                            <span className="flex items-center gap-1 text-[11px] text-stone-500">
-                                                <Calendar size={12} className="text-violet-500" /> Period:
-                                            </span>
-                                            <span className="font-bold">
-                                                {c.startDate ? `${c.startDate} - ${c.endDate || 'Ongoing'}` : 'Schedule to be set'}
-                                            </span>
+                                            <span className="flex items-center gap-1 text-[11px] text-stone-500"><Calendar size={12} className="text-violet-500" /> Period:</span>
+                                            <span className="font-bold">{c.startDate ? `${c.startDate} - ${c.endDate || 'Ongoing'}` : 'Schedule to be set'}</span>
                                         </div>
-
                                         <div className="flex items-center justify-between text-stone-700 dark:text-slate-300">
-                                            <span className="flex items-center gap-1 text-[11px] text-stone-500">
-                                                <Clock size={12} className="text-emerald-500" /> Timing:
-                                            </span>
-                                            <span className="font-medium text-[11px]">
-                                                {daysText} @ {c.lessonStartTime || '18:00'} ({c.timezone || 'EAT'})
-                                            </span>
+                                            <span className="flex items-center gap-1 text-[11px] text-stone-500"><Clock size={12} className="text-emerald-500" /> Timing:</span>
+                                            <span className="font-medium text-[11px]">{daysText} @ {c.lessonStartTime || '18:00'} ({c.timezone || 'EAT'})</span>
                                         </div>
-
-                                        {/* Auto Generated Attendance PINs Bar */}
-                                        <div className="pt-2 border-t border-stone-200/60 dark:border-slate-800">
-                                            <button
-                                                type="button"
-                                                onClick={() => setLiveLessonsModalCourse(c)}
-                                                className="w-full py-1.5 px-2.5 bg-violet-50 hover:bg-violet-100 dark:bg-violet-950/40 dark:hover:bg-violet-900/40 text-violet-700 dark:text-violet-300 rounded-[12px] text-xs font-bold flex items-center justify-between transition-colors cursor-pointer group"
-                                            >
-                                                <div className="flex items-center gap-1.5">
-                                                    <Key size={12} className="text-violet-600 dark:text-violet-400" />
-                                                    <span>Live Lesson Attendance PINs</span>
-                                                </div>
-                                                <div className="flex items-center gap-1 font-mono text-[11px] font-bold text-violet-700 dark:text-violet-300 bg-white dark:bg-night-2 px-2 py-0.5 rounded border-violet-200 dark:border-violet-800">
-                                                    <span>{liveLessonsList.length} Lessons</span>
-                                                    <ArrowRight size={10} className="group-hover:translate-x-0.5 transition-transform" />
-                                                </div>
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Card Footer Actions */}
-                            <div className="p-4 pt-0 border-t border-stone-100 dark:border-slate-800 mt-2 flex flex-col gap-2">
-                                <div className="grid grid-cols-3 gap-2 pt-2">
-                                    {/* Live PINs Button */}
-                                    <button 
-                                        type="button"
-                                        onClick={() => setLiveLessonsModalCourse(c)}
-                                        className="py-2 bg-brand-soft hover:bg-brand-soft dark:bg-purple-950/40 dark:hover:bg-purple-900/40 text-brand dark:text-purple-300 rounded-[14px] text-xs font-bold flex items-center justify-center gap-1 transition-colors cursor-pointer"
-                                        title="View auto-generated attendance codes for every live lesson"
-                                    >
-                                        <Key size={13} /> Live PINs
-                                    </button>
-
-                                    {/* Broadcast Alert Button */}
-                                    <button 
-                                        type="button"
-                                        onClick={() => handleSendAlert(c)}
-                                        className="py-2 bg-violet-50 hover:bg-violet-100 dark:bg-violet-950/40 dark:hover:bg-violet-900/40 text-violet-700 dark:text-violet-300 rounded-[14px] text-xs font-bold flex items-center justify-center gap-1 transition-colors cursor-pointer"
-                                        title="Broadcast Google Meet link & attendance PIN"
-                                    >
-                                        <Bell size={13} /> Send Alert
-                                    </button>
-
-                                    {/* Live Schedule & Exam Dates Settings */}
-                                    <button 
-                                        type="button"
-                                        onClick={() => openScheduleModal(c)}
-                                        className="py-2 bg-stone-100 hover:bg-stone-200 dark:bg-slate-800 dark:hover:bg-slate-750 text-stone-700 dark:text-slate-300 rounded-[14px] text-xs font-bold flex items-center justify-center gap-1 transition-colors cursor-pointer"
-                                        title="Edit live schedule, Google Meet link, and exam dates"
-                                    >
-                                        <Calendar size={13} /> Live Dates
-                                    </button>
-                                </div>
-
-                                <div className="flex items-center justify-between text-xs pt-1 px-1">
-                                    <div className="flex items-center gap-3">
-                                        <button 
-                                            type="button"
-                                            onClick={() => setDetailsModalCourse(c)}
-                                            className="text-stone-700 dark:text-slate-300 font-bold hover:text-violet-600 dark:hover:text-violet-400 cursor-pointer flex items-center gap-1 transition-colors"
-                                        >
-                                            <BookOpen size={12} /> Overview
-                                        </button>
-                                        <button 
-                                            type="button"
-                                            onClick={() => navigate(isInstructor ? `/instructor/courses/setup?courseId=${c.id}` : `/courses/setup?courseId=${c.id}`)}
-                                            className="text-violet-600 dark:text-violet-400 font-bold hover:underline cursor-pointer flex items-center gap-1"
-                                        >
-                                            <Edit3 size={12} /> Edit Syllabus
-                                        </button>
+                                        <p className="m-0 text-[11px] text-stone-500">{liveLessonsList.length} live lessons</p>
                                     </div>
 
-                                    <button 
-                                        type="button"
-                                        onClick={async () => {
-                                            if (window.confirm(`Are you sure you want to delete "${c.title}"?`)) {
-                                                try {
-                                                    await deleteCourse(c.id);
-                                                } catch (err: any) {
-                                                    alert('Delete error: ' + (err.message || err));
+                                    <div className="grid grid-cols-3 gap-2">
+                                        <button type="button" onClick={() => setLiveLessonsModalCourse(c)} className="min-h-[44px] bg-brand-soft hover:bg-brand-soft dark:bg-purple-950/40 dark:hover:bg-purple-900/40 text-brand dark:text-purple-300 rounded-[14px] text-xs font-bold flex items-center justify-center gap-1 cursor-pointer" title="View auto-generated attendance codes for every live lesson"><Key size={13} /> Live PINs</button>
+                                        <button type="button" onClick={() => handleSendAlert(c)} className="min-h-[44px] bg-violet-50 hover:bg-violet-100 dark:bg-violet-950/40 dark:hover:bg-violet-900/40 text-violet-700 dark:text-violet-300 rounded-[14px] text-xs font-bold flex items-center justify-center gap-1 cursor-pointer" title="Broadcast Google Meet link & attendance PIN"><Bell size={13} /> Send Alert</button>
+                                        <button type="button" onClick={() => openScheduleModal(c)} className="min-h-[44px] bg-stone-100 hover:bg-stone-200 dark:bg-slate-800 dark:hover:bg-slate-750 text-stone-700 dark:text-slate-300 rounded-[14px] text-xs font-bold flex items-center justify-center gap-1 cursor-pointer" title="Edit live schedule, Google Meet link, and exam dates"><Calendar size={13} /> Live Dates</button>
+                                    </div>
+
+                                    <div className="flex items-center justify-between text-sm pt-1">
+                                        <div className="flex items-center gap-4">
+                                            <button type="button" onClick={() => setDetailsModalCourse(c)} className="min-h-[44px] text-stone-700 dark:text-slate-300 font-bold hover:text-violet-600 cursor-pointer flex items-center gap-1"><BookOpen size={14} /> Overview</button>
+                                            <button type="button" onClick={() => navigate(isInstructor ? `/instructor/courses/setup?courseId=${c.id}` : `/courses/setup?courseId=${c.id}`)} className="min-h-[44px] text-violet-600 dark:text-violet-400 font-bold hover:underline cursor-pointer flex items-center gap-1"><Edit3 size={14} /> Edit Syllabus</button>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={async () => {
+                                                if (window.confirm(`Are you sure you want to delete "${c.title}"?`)) {
+                                                    try {
+                                                        await deleteCourse(c.id);
+                                                    } catch (err: any) {
+                                                        alert('Delete error: ' + (err.message || err));
+                                                    }
                                                 }
-                                            }
-                                        }}
-                                        className="text-red-500 hover:underline cursor-pointer flex items-center gap-1"
-                                    >
-                                        <Trash2 size={12} /> Delete
-                                    </button>
+                                            }}
+                                            className="min-h-[44px] text-red-500 hover:underline cursor-pointer flex items-center gap-1"
+                                        >
+                                            <Trash2 size={14} /> Delete
+                                        </button>
+                                    </div>
                                 </div>
-                            </div>
-                        </div>
+                            )}
+                        />
                     );
                 })}
             </div>

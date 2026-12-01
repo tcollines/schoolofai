@@ -9,6 +9,7 @@ import { formatRawAmount, formatAmount } from '../../lib/currency';
 import { supabaseClient } from '../../lib/supabaseClient';
 import { useAdmin } from '../../hooks/useAdmin';
 import { Pagination, usePaged } from './Pagination';
+import { DetailGrid, RecordRow } from './Compact';
 
 interface Transaction {
     uuid: string;
@@ -583,245 +584,85 @@ export const AdminWallet: React.FC = () => {
                 </div>
             </div>
 
-            {/* PAYMENTS TABLE WITH PAGINATION */}
-            <div className="bg-white dark:bg-night-2 rounded-[22px] overflow-hidden">
-                <div ref={paged.topRef} className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse">
-                        <thead>
-                            <tr className="border-b border-stone-150 dark:border-slate-800 bg-stone-50/60 dark:bg-slate-800/40 text-[11px] font-bold text-stone-500 dark:text-slate-400 uppercase tracking-wider">
-                                <th className="py-3.5 px-4">Date & Time</th>
-                                <th className="py-3.5 px-4">Student / Buyer</th>
-                                <th className="py-3.5 px-4">Course or Package</th>
-                                <th className="py-3.5 px-4 text-center">Seats</th>
-                                <th className="py-3.5 px-4 text-right">Amount (UGX / USD)</th>
-                                <th className="py-3.5 px-4">Method</th>
-                                <th className="py-3.5 px-4">Status</th>
-                                <th className="py-3.5 px-4 text-center">Action</th>
-                            </tr>
-                        </thead>
-
-                        <tbody className="divide-y divide-stone-100 dark:divide-slate-800/60 text-xs">
-                            {loading ? (
-                                <tr>
-                                    <td colSpan={8} className="py-12 text-center text-stone-400 dark:text-slate-500">
-                                        <div className="flex flex-col items-center justify-center gap-2">
-                                            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-violet-600"></div>
-                                            <span>Loading payment records...</span>
+            {/* PAYMENTS: clean rows, the rest under View more */}
+            <div className="bg-white dark:bg-night-2 rounded-[22px] p-3 sm:p-4">
+                <div ref={paged.topRef} className="flex flex-col gap-2">
+                    {loading ? (
+                        <div className="py-12 text-center text-stone-400 dark:text-slate-500 flex flex-col items-center justify-center gap-2">
+                            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-violet-600"></div>
+                            <span className="text-xs">Loading payment records...</span>
+                        </div>
+                    ) : paged.rows.length === 0 ? (
+                        <div className="py-16 text-center text-stone-400 dark:text-slate-500 flex flex-col items-center justify-center max-w-sm mx-auto">
+                            <div className="w-12 h-12 rounded-[22px] bg-violet-50 dark:bg-violet-950/40 text-violet-600 flex items-center justify-center mb-3">
+                                <Wallet size={24} />
+                            </div>
+                            <p className="font-bold text-sm text-stone-800 dark:text-slate-200">No payment transactions yet</p>
+                            <p className="text-xs text-stone-500 dark:text-slate-400 mt-1">
+                                Transactions will automatically appear here as students purchase individual courses or subscribe to Pro, Premium, or Corporate packages.
+                            </p>
+                        </div>
+                    ) : (
+                        paged.rows.map(t => {
+                            const isWithdrawal = t.type === 'withdrawal' || t.type === 'debit';
+                            const isCourse = (t.paymentType === 'course' || t.plan === 'course') && !isWithdrawal;
+                            const planKey = (t.plan || '').toLowerCase();
+                            const isPro = planKey.includes('pro');
+                            const isPremium = planKey.includes('prem');
+                            const isCorporate = planKey.includes('corp') || planKey.includes('sponsor') || Boolean(t.companyName);
+                            const seatsCount = t.seats || 1;
+                            const what = isCourse ? `Individual course: ${t.itemTitle || t.description || 'Course Purchase'}`
+                                : isWithdrawal ? `Payout / withdrawal: ${t.description || t.itemTitle || 'Instructor Disbursement'}`
+                                : isCorporate ? `Corporate package: ${t.itemTitle || 'Corporate Sponsored Access'}`
+                                : isPremium ? 'Premium plan ($150): lifetime all-access'
+                                : isPro ? 'Pro plan ($25/mo): monthly subscription'
+                                : `Package payment: ${t.itemTitle || t.description || 'Platform Subscription'}`;
+                            const statusKey = (t.status || '').toLowerCase();
+                            const done = ['completed', 'successful', 'sandbox'].includes(statusKey);
+                            const processing = ['processing', 'pending'].includes(statusKey);
+                            const when = t.createdAt ? new Date(t.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Recent';
+                            const time = t.createdAt ? new Date(t.createdAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) : '';
+                            const method = t.method === 'mobile_money' ? 'Mobile Money' : t.method === 'bank_transfer' ? 'Bank Transfer' : t.method === 'card' ? 'Card' : (t.method || 'Direct');
+                            return (
+                                <RecordRow
+                                    key={t.uuid || t.reference}
+                                    title={t.userName || t.sender || t.recipient || 'Learner'}
+                                    sub={`${when}${time ? ` · ${time}` : ''}`}
+                                    chip={
+                                        <span className={`shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${done ? 'bg-mint-soft dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300' : processing ? 'bg-amber-100 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300' : 'bg-rose-100 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300'}`}>
+                                            {done ? <CheckCircle2 size={11} /> : processing ? <Clock size={11} /> : <AlertTriangle size={11} />}
+                                            {done ? 'Completed' : processing ? 'Processing' : 'Failed'}
+                                        </span>
+                                    }
+                                    value={<span className={isWithdrawal ? 'text-rose-600 dark:text-rose-400' : 'text-mint dark:text-emerald-400'}>{isWithdrawal ? '-' : '+'}{formatRawAmount(t.amount, 'UGX')}</span>}
+                                    valueLabel="Paid (UGX)"
+                                    more={
+                                        <div className="space-y-3">
+                                            <DetailGrid cols={1} items={[
+                                                { label: 'Course or package', value: what },
+                                                { label: 'Buyer contact', value: t.userEmail || t.phoneNumber || '—' },
+                                                { label: 'Company', value: t.companyName },
+                                                { label: 'Seats', value: isWithdrawal ? '—' : (isCorporate || seatsCount > 1 ? `${seatsCount} seats` : '1 seat') },
+                                                { label: 'Method', value: method },
+                                                { label: 'USD', value: `≈ $${t.usdAmount || Math.round(t.amount / 4600)} USD` },
+                                            ]} />
+                                            <button
+                                                type="button"
+                                                onClick={() => setSelectedTx(t)}
+                                                className="min-h-[44px] px-4 rounded-[12px] bg-brand-soft dark:bg-night-3 text-brand dark:text-violet-300 text-sm font-bold inline-flex items-center gap-2"
+                                                title="View payment receipt details"
+                                            >
+                                                <Eye size={15} /> View receipt
+                                            </button>
                                         </div>
-                                    </td>
-                                </tr>
-                            ) : paged.rows.length === 0 ? (
-                                <tr>
-                                    <td colSpan={8} className="py-16 text-center text-stone-400 dark:text-slate-500">
-                                        <div className="flex flex-col items-center justify-center max-w-sm mx-auto">
-                                            <div className="w-12 h-12 rounded-[22px] bg-violet-50 dark:bg-violet-950/40 text-violet-600 flex items-center justify-center mb-3">
-                                                <Wallet size={24} />
-                                            </div>
-                                            <p className="font-bold text-sm text-stone-800 dark:text-slate-200">No payment transactions yet</p>
-                                            <p className="text-xs text-stone-500 dark:text-slate-400 mt-1">
-                                                Transactions will automatically appear here as students purchase individual courses or subscribe to Pro, Premium, or Corporate packages.
-                                            </p>
-                                        </div>
-                                    </td>
-                                </tr>
-                            ) : (
-                                paged.rows.map(t => {
-                                    const isWithdrawal = t.type === 'withdrawal' || t.type === 'debit';
-                                    const isCourse = (t.paymentType === 'course' || t.plan === 'course') && !isWithdrawal;
-                                    const planKey = (t.plan || '').toLowerCase();
-                                    const isPro = planKey.includes('pro');
-                                    const isPremium = planKey.includes('prem');
-                                    const isCorporate = planKey.includes('corp') || planKey.includes('sponsor') || Boolean(t.companyName);
-                                    const seatsCount = t.seats || 1;
-
-                                    return (
-                                        <tr key={t.uuid || t.reference} className="hover:bg-stone-50/80 dark:hover:bg-slate-800/40 transition-colors">
-                                            {/* Date & Time */}
-                                            <td className="py-3.5 px-4 text-stone-500 dark:text-slate-400 whitespace-nowrap">
-                                                <div className="font-medium text-stone-900 dark:text-slate-200">
-                                                    {t.createdAt ? new Date(t.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Recent'}
-                                                </div>
-                                                <div className="text-[10px] text-stone-400">
-                                                    {t.createdAt ? new Date(t.createdAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) : ''}
-                                                </div>
-                                            </td>
-
-                                            {/* Student / Buyer */}
-                                            <td className="py-3.5 px-4">
-                                                <div className="font-bold text-stone-900 dark:text-white flex items-center gap-1.5">
-                                                    {t.userName || t.sender || t.recipient || 'Learner'}
-                                                </div>
-                                                <div className="text-[11px] text-stone-500 dark:text-slate-400">
-                                                    {t.userEmail || t.phoneNumber || '—'}
-                                                </div>
-                                                {t.companyName && (
-                                                    <div className="inline-flex items-center gap-1 mt-0.5 px-1.5 py-0.5 rounded-md bg-brand-soft dark:bg-indigo-950/40 text-brand dark:text-indigo-300 text-[10px] font-semibold">
-                                                        <Building size={10} />
-                                                        {t.companyName}
-                                                    </div>
-                                                )}
-                                            </td>
-
-                                            {/* Course or Package */}
-                                            <td className="py-3.5 px-4">
-                                                {isCourse ? (
-                                                    <div>
-                                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-brand-soft dark:bg-purple-950/40 text-brand dark:text-purple-300 text-[10px] font-extrabold uppercase tracking-wide">
-                                                            <BookOpen size={10} />
-                                                            Individual Course
-                                                        </span>
-                                                        <div className="font-semibold text-stone-900 dark:text-slate-100 mt-1 line-clamp-1">
-                                                            {t.itemTitle || t.description || 'Course Purchase'}
-                                                        </div>
-                                                    </div>
-                                                ) : isWithdrawal ? (
-                                                    <div>
-                                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-100 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 text-[10px] font-extrabold uppercase tracking-wide">
-                                                            <ArrowUpRight size={10} />
-                                                            Payout / Withdrawal
-                                                        </span>
-                                                        <div className="font-semibold text-stone-900 dark:text-slate-100 mt-1 line-clamp-1">
-                                                            {t.description || t.itemTitle || 'Instructor Disbursement'}
-                                                        </div>
-                                                    </div>
-                                                ) : isCorporate ? (
-                                                    <div>
-                                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-brand-soft dark:bg-indigo-950/40 text-brand dark:text-indigo-300 text-[10px] font-extrabold uppercase tracking-wide">
-                                                            <Building size={10} />
-                                                            Corporate Package
-                                                        </span>
-                                                        <div className="font-semibold text-stone-900 dark:text-slate-100 mt-1">
-                                                            {t.itemTitle || 'Corporate Sponsored Access'}
-                                                        </div>
-                                                    </div>
-                                                ) : isPremium ? (
-                                                    <div>
-                                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 text-[10px] font-extrabold uppercase tracking-wide">
-                                                            <Sparkles size={10} />
-                                                            Premium Plan ($150)
-                                                        </span>
-                                                        <div className="font-semibold text-stone-900 dark:text-slate-100 mt-1">
-                                                            Lifetime All-Access Access
-                                                        </div>
-                                                    </div>
-                                                ) : isPro ? (
-                                                    <div>
-                                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-violet-100 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 text-[10px] font-extrabold uppercase tracking-wide">
-                                                            <Layers size={10} />
-                                                            Pro Plan ($25/mo)
-                                                        </span>
-                                                        <div className="font-semibold text-stone-900 dark:text-slate-100 mt-1">
-                                                            Monthly Subscription
-                                                        </div>
-                                                    </div>
-                                                ) : (
-                                                    <div>
-                                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-stone-100 dark:bg-slate-800 text-stone-700 dark:text-slate-300 text-[10px] font-extrabold uppercase">
-                                                            Package Payment
-                                                        </span>
-                                                        <div className="font-semibold text-stone-900 dark:text-slate-100 mt-1">
-                                                            {t.itemTitle || t.description || 'Platform Subscription'}
-                                                        </div>
-                                                    </div>
-                                                )}
-                                            </td>
-
-                                            {/* Number of Seats */}
-                                            <td className="py-3.5 px-4 text-center whitespace-nowrap">
-                                                {isWithdrawal ? (
-                                                    <span className="text-stone-400">—</span>
-                                                ) : isCorporate || seatsCount > 1 ? (
-                                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-brand-soft dark:bg-indigo-950/50 text-indigo-800 dark:text-indigo-300 text-xs font-extrabold border border-indigo-200 dark:border-indigo-800">
-                                                        <Users size={12} />
-                                                        {seatsCount} Seats
-                                                    </span>
-                                                ) : (
-                                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-stone-100 dark:bg-slate-800 text-stone-600 dark:text-slate-300 text-[11px] font-semibold">
-                                                        1 Seat
-                                                    </span>
-                                                )}
-                                            </td>
-
-                                            {/* Amount */}
-                                            <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                                                <div className={`font-extrabold text-sm ${isWithdrawal ? 'text-rose-600 dark:text-rose-400' : 'text-mint dark:text-emerald-400'}`}>
-                                                    {isWithdrawal ? '-' : '+'}{formatRawAmount(t.amount, 'UGX')}
-                                                </div>
-                                                <div className="text-[10px] text-stone-400">
-                                                    ≈ ${t.usdAmount || Math.round(t.amount / 4600)} USD
-                                                </div>
-                                            </td>
-
-                                            {/* Method */}
-                                            <td className="py-3.5 px-4 whitespace-nowrap">
-                                                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-stone-600 dark:text-slate-300">
-                                                    {t.method === 'mobile_money' ? (
-                                                        <>
-                                                            <Smartphone size={13} className="text-amber-500" />
-                                                            Mobile Money
-                                                        </>
-                                                    ) : t.method === 'bank_transfer' ? (
-                                                        <>
-                                                            <Landmark size={13} className="text-blue-500" />
-                                                            Bank Transfer
-                                                        </>
-                                                    ) : t.method === 'card' ? (
-                                                        <>
-                                                            <CreditCard size={13} className="text-emerald-500" />
-                                                            Card
-                                                        </>
-                                                    ) : (
-                                                        <>
-                                                            <Wallet size={13} className="text-violet-500" />
-                                                            {t.method || 'Direct'}
-                                                        </>
-                                                    )}
-                                                </span>
-                                            </td>
-
-                                            {/* Status */}
-                                            <td className="py-3.5 px-4 whitespace-nowrap">
-                                                {['completed', 'successful', 'sandbox'].includes(t.status?.toLowerCase()) ? (
-                                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-mint-soft dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 text-[10px] font-bold">
-                                                        <CheckCircle2 size={11} />
-                                                        Completed
-                                                    </span>
-                                                ) : ['processing', 'pending'].includes(t.status?.toLowerCase()) ? (
-                                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 text-[10px] font-bold">
-                                                        <Clock size={11} className="animate-spin" />
-                                                        Processing
-                                                    </span>
-                                                ) : (
-                                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300 text-[10px] font-bold">
-                                                        <AlertTriangle size={11} />
-                                                        Failed
-                                                    </span>
-                                                )}
-                                            </td>
-
-                                            {/* Action */}
-                                            <td className="py-3.5 px-4 text-center whitespace-nowrap">
-                                                <button
-                                                    onClick={() => setSelectedTx(t)}
-                                                    className="p-1.5 rounded-[12px] text-stone-400 hover:text-violet-600 hover:bg-violet-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                                                    title="View payment receipt details"
-                                                >
-                                                    <Eye size={14} />
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    );
-                                })
-                            )}
-                        </tbody>
-                    </table>
+                                    }
+                                />
+                            );
+                        })
+                    )}
                 </div>
-
-                {/* PAGINATION FOOTER */}
-                <div className="p-4 border-t border-stone-150 dark:border-slate-800 bg-stone-50/50 dark:bg-night-2/50">
-                    <p className="m-0 text-center text-xs text-stone-500 dark:text-slate-400 font-medium">{filteredTransactions.length} payment records</p>
-                    <Pagination paged={paged} className="mt-2" />
-                </div>
+                <p className="m-0 mt-3 text-center text-xs text-stone-500 dark:text-slate-400 font-medium">{filteredTransactions.length} payment records</p>
+                <Pagination paged={paged} className="mt-2" />
             </div>
 
             {/* TRANSACTION DETAILS MODAL */}

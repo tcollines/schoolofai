@@ -5,6 +5,7 @@ import { COURSE } from '../../content/aiFundamentals';
 import AdminRegistrationPipeline, { HqControl, StudentRow } from './AdminRegistrationPipeline';
 import { CHANNELS, channelOf } from './peopleChannels';
 import { Pagination, usePaged } from './Pagination';
+import { Collapsible } from './Compact';
 import { GLOSSARY, GroupId, canonicalCourse, computePeopleMetrics, kampalaDay, loadPeople, pct } from '../../lib/peopleMetrics';
 import { PhysicalRow, applyLocalMark, fetchPhysicalAttendance, indexPhysical, setPhysicalLesson } from '../../lib/physicalAttendance';
 
@@ -113,6 +114,11 @@ const AdminPeople: React.FC = () => {
         { id: 'hq', value: m.physicalAny, note: `${pct(m.physicalAny, m.registered)}% of registered`, tone: 'text-emerald-700 dark:text-emerald-400' },
         { id: 'both', value: m.both, note: 'started online and came to HQ', tone: 'text-teal-700 dark:text-teal-300' },
     ];
+    // One set of main numbers shown first; every other stage is one tap away under "More stages" (nothing removed)
+    const everyTile: Tile[] = [...routeTiles, ...journeyTiles, paidTile, ...hqTiles];
+    const MAIN_IDS: GroupId[] = ['all', 'call', 'account', 'studying', 'completed', 'paid'];
+    const mainTiles = MAIN_IDS.map(id => everyTile.find(t => t.id === id)!);
+    const moreTiles = everyTile.filter(t => !MAIN_IDS.includes(t.id));
     const renderTile = (t: Tile) => (
         <button key={t.id} type="button" onClick={() => goTo(t.id)} title={GLOSSARY[t.id].definition} className={`${card} p-4 text-left min-h-[44px] hover:ring-2 hover:ring-violet-200 dark:hover:ring-violet-900`}>
             <p className="text-[11px] font-bold uppercase tracking-wide text-stone-500 dark:text-slate-400">{GLOSSARY[t.id].label}</p>
@@ -165,7 +171,7 @@ const AdminPeople: React.FC = () => {
             <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
                     <h1 className="text-2xl font-extrabold">People</h1>
-                    <p className="text-sm text-stone-500 dark:text-slate-400 mt-1">Everyone we know about, once each. People with an email study online; people without one need a call from an agent or staff. The aim is to move them from the free course to paid courses.</p>
+                    <p className="text-sm text-stone-500 dark:text-slate-400 mt-1">Everyone we know about, once each. With an email: studies online. Without: needs a call.</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                     <select
@@ -192,18 +198,15 @@ const AdminPeople: React.FC = () => {
             {rows && (
                 <>
                     <div className="space-y-3">
-                        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">{routeTiles.map(renderTile)}</div>
-                        <div>
-                            <p className="text-xs font-bold uppercase tracking-wide text-stone-500 dark:text-slate-400 mb-2">Online (has email): where they are{rangeLabel ? `, registered${rangeLabel}` : ''}</p>
-                            <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">{journeyTiles.map(renderTile)}</div>
-                        </div>
-                        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">{renderTile(paidTile)}{hqTiles.map(renderTile)}</div>
-                        <p className="text-xs text-stone-500 dark:text-slate-400">{GLOSSARY.account.definition} Has an account = {GLOSSARY.notStarted.label} + {GLOSSARY.studying.label} + {GLOSSARY.live.label} + {GLOSSARY.completed.label}. {GLOSSARY.studying.definition}</p>
+                        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">{mainTiles.map(renderTile)}</div>
+                        <Collapsible title="More stages" summary={`${moreTiles.map(t => GLOSSARY[t.id].label).join(', ')}${rangeLabel ? ` (registered${rangeLabel})` : ''}`}>
+                            <div className="grid grid-cols-2 md:grid-cols-3 gap-3">{moreTiles.map(renderTile)}</div>
+                            <p className="text-xs text-stone-500 dark:text-slate-400 mt-3">{GLOSSARY.account.definition} Has an account = {GLOSSARY.notStarted.label} + {GLOSSARY.studying.label} + {GLOSSARY.live.label} + {GLOSSARY.completed.label}. {GLOSSARY.studying.definition}</p>
+                        </Collapsible>
                     </div>
 
-                    <div className={`${card} p-4 sm:p-5`}>
-                        <p className="text-xs font-bold uppercase tracking-wide text-stone-500 dark:text-slate-400">New registrations, last 14 days (Kampala days)</p>
-                        <div className="flex items-end gap-1.5 h-24 mt-3">
+                    <Collapsible title="New registrations, last 14 days" summary={`${daily.reduce((t, x) => t + x.n, 0)} people (Kampala days)`}>
+                        <div className="flex items-end gap-1.5 h-24 mt-1">
                             {daily.map(x => (
                                 <div key={x.d} className="flex-1 flex flex-col items-center justify-end h-full gap-1" title={`${x.d}: ${x.n}`}>
                                     {x.n > 0 && <span className="text-[10px] font-bold text-violet-700 dark:text-violet-300">{x.n}</span>}
@@ -212,12 +215,11 @@ const AdminPeople: React.FC = () => {
                                 </div>
                             ))}
                         </div>
-                    </div>
+                    </Collapsible>
 
                     {courseOptions.length > 1 && (
-                        <section className={`${card} p-4 sm:p-5`}>
-                            <h2 className="text-base font-extrabold">By course</h2>
-                            <p className="text-xs text-stone-500 dark:text-slate-400 mt-0.5 mb-2">One person can be in more than one course. Click a course to see only its people.</p>
+                        <Collapsible title="By course" summary={`${courseOptions.length} courses. One person can be in more than one.`}>
+                            <p className="text-xs text-stone-500 dark:text-slate-400 mt-0.5 mb-2">Click a course to see only its people.</p>
                             <div className="flex flex-wrap gap-2">
                                 {courseOptions.map(([c, n]) => (
                                     <button key={c} onClick={() => { const next = new URLSearchParams(searchParams); if (courseFilter === c) next.delete('course'); else next.set('course', c); setSearchParams(next, { replace: true }); }}
@@ -226,12 +228,11 @@ const AdminPeople: React.FC = () => {
                                     </button>
                                 ))}
                             </div>
-                        </section>
+                        </Collapsible>
                     )}
 
-                    <div className="grid lg:grid-cols-2 gap-4">
-                        <section className={`${card} p-4 sm:p-5`}>
-                            <h2 className="text-base font-extrabold">How they registered</h2>
+                    <div className="grid lg:grid-cols-2 gap-4 items-start">
+                        <Collapsible title="How they registered" summary={`${byChannel.filter(r => r.n > 0).length} ways, ${byChannel.reduce((t, r) => t + r.n, 0)} people`}>
                             <p className="text-xs text-stone-500 dark:text-slate-400 mt-0.5 mb-2">Click a row to filter the list below. Account, Studying and Done count only people who have an account.</p>
                             <div className="grid grid-cols-[1fr_repeat(4,56px)] sm:grid-cols-[1fr_repeat(4,80px)] gap-1 sm:gap-2 px-2 text-[9px] sm:text-[11px] font-bold uppercase text-stone-400"><span>Channel</span><span className="text-right">Registered</span><span className="text-right">Account</span><span className="text-right">Studying</span><span className="text-right">Done</span></div>
                             {byChannel.map(r => (
@@ -240,10 +241,9 @@ const AdminPeople: React.FC = () => {
                                     <span className="text-right font-bold">{r.n}</span><span className="text-right">{r.acc}</span><span className="text-right">{r.stud}</span><span className="text-right">{r.done}</span>
                                 </button>
                             ))}
-                        </section>
+                        </Collapsible>
 
-                        <section className={`${card} p-4 sm:p-5`}>
-                            <h2 className="text-base font-extrabold">By agent</h2>
+                        <Collapsible title="By agent" summary={byAgent.length ? `${byAgent.length} agents, most sign-ups first` : 'No agent sign-ups in this period'}>
                             <p className="text-xs text-stone-500 dark:text-slate-400 mt-0.5 mb-2">Agents with the most sign-ups first. People without an agent signed up on their own.</p>
                             <div className="grid grid-cols-[1fr_repeat(4,56px)] sm:grid-cols-[1fr_repeat(4,80px)] gap-1 sm:gap-2 px-2 text-[9px] sm:text-[11px] font-bold uppercase text-stone-400"><span>Agent</span><span className="text-right">Registered</span><span className="text-right">Account</span><span className="text-right">Studying</span><span className="text-right">Done</span></div>
                             {byAgent.length === 0 && <p className="text-sm text-stone-500 px-2 py-3">No agent sign-ups in this period.</p>}
@@ -254,16 +254,15 @@ const AdminPeople: React.FC = () => {
                                 </button>
                             ))}</div>
                             <Pagination paged={agentsPaged} />
-                        </section>
+                        </Collapsible>
                     </div>
 
                     {byPlace.length > 0 && (
-                        <section className={`${card} p-4 sm:p-5`}>
-                            <h2 className="text-base font-extrabold">Where they are</h2>
-                            <div className="flex flex-wrap gap-1.5 mt-2">
+                        <Collapsible title="Where they are" summary={`Top ${byPlace.length} places`}>
+                            <div className="flex flex-wrap gap-1.5 mt-1">
                                 {byPlace.map(([l, n]) => <span key={l} className="px-2.5 py-1 rounded-full text-xs font-medium bg-stone-100 dark:bg-slate-800">{l} <b className="text-violet-700 dark:text-violet-300">{n}</b></span>)}
                             </div>
-                        </section>
+                        </Collapsible>
                     )}
                 </>
             )}

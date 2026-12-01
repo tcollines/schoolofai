@@ -17,9 +17,12 @@ const FrontDeskMore: React.FC<{
     onAdminDashboard?: () => void;
     onChooseDashboard?: () => void;
     onSignOut?: () => void;
-}> = ({ data, onRegister, onAdminDashboard, onChooseDashboard, onSignOut }) => {
+    /** The screen is opened from a menu (sidebar or phone Menu): no list of buttons, no Back, no account buttons. Visitors is the default page. */
+    menuless?: boolean;
+}> = ({ data, onRegister, onAdminDashboard, onChooseDashboard, onSignOut, menuless = false }) => {
     const [params, setParams] = useSearchParams();
-    const sub = params.get('sub') as Sub | null;
+    const rawSub = params.get('sub') as Sub | null;
+    const sub: Sub | null = menuless && !(rawSub === 'visitors' || rawSub === 'enrolments' || rawSub === 'courses') ? 'visitors' : rawSub;
     const open = (s: Sub | null) => { const next = new URLSearchParams(params); if (s) next.set('sub', s); else next.delete('sub'); setParams(next, { replace: true }); window.scrollTo({ top: 0 }); };
     const titles: Record<Sub, string> = { visitors: 'Visitors', enrolments: 'Enrolments', courses: 'Courses' };
 
@@ -27,7 +30,7 @@ const FrontDeskMore: React.FC<{
         return (
             <div className="space-y-4">
                 <div className="flex items-center gap-3">
-                    <button onClick={() => open(null)} className="min-h-[48px] px-4 rounded-[12px] border border-stone-300 dark:border-slate-600 text-sm font-bold">Back</button>
+                    {!menuless && <button onClick={() => open(null)} className="min-h-[48px] px-4 rounded-[12px] border border-stone-300 dark:border-slate-600 text-sm font-bold">Back</button>}
                     <h2 className="m-0 text-xl font-extrabold">{titles[sub]}</h2>
                 </div>
                 {sub === 'visitors' && <FrontDeskVisitors data={data} onRegister={onRegister} />}

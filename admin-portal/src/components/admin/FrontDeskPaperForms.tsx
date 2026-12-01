@@ -5,6 +5,7 @@ import {
     AgentOption, PaperStudent, agentLabel, importPaperForms, listAgents, newId, parsePasted,
 } from '../../lib/paperForms';
 import type { FrontDeskData } from './frontDeskData';
+import { PagedList } from './Pagination';
 
 const card = 'bg-white dark:bg-night-2 rounded-[22px]';
 const input = 'w-full min-h-[56px] rounded-[12px] border border-stone-200 dark:border-slate-700 bg-white dark:bg-night-2 px-3 text-base';
@@ -249,19 +250,18 @@ const FrontDeskPaperForms: React.FC<{ data: FrontDeskData }> = ({ data }) => {
             <section className="space-y-2" aria-label="Students ready to save">
                 <h2 className="m-0 text-base font-extrabold">{students.length} {students.length === 1 ? 'student' : 'students'} ready</h2>
                 {students.length === 0 && <p className="m-0 py-4 text-center text-stone-500 dark:text-slate-400">Nobody added yet.</p>}
-                <ul className="m-0 p-0 list-none space-y-2">
-                    {students.map(s => (
-                        <li key={s.id} className={`flex items-start gap-2 rounded-[14px] border p-3 bg-white dark:bg-night-2 ${editId === s.id ? 'border-violet-500' : 'border-stone-200 dark:border-slate-700'}`}>
+                <PagedList items={students} className="m-0 p-0 list-none space-y-2">
+                    {s => (
+                        <div key={s.id} className={`flex items-start gap-2 rounded-[14px] border p-3 bg-white dark:bg-night-2 ${editId === s.id ? 'border-violet-500' : 'border-stone-200 dark:border-slate-700'}`}>
                             <div className="min-w-0 flex-1">
                                 <p className="m-0 font-bold text-base break-words">{s.name}</p>
-                                <p className="m-0 text-sm text-stone-500 dark:text-slate-400 break-all">{[s.phone, s.email].filter(Boolean).join(' · ')}</p>
-                                {(s.location || defaultLocation) && <p className="m-0 text-sm text-stone-500 dark:text-slate-400">{s.location || defaultLocation}</p>}
+                                <p className="m-0 text-sm text-stone-500 dark:text-slate-400 break-all">{[s.phone, s.email, s.location || defaultLocation].filter(Boolean).join(' · ')}</p>
                             </div>
                             <button onClick={() => edit(s)} aria-label={`Edit ${s.name}`} className="shrink-0 min-w-[48px] min-h-[48px] rounded-[12px] border border-stone-200 dark:border-slate-700 inline-flex items-center justify-center"><Pencil size={17} /></button>
                             <button onClick={() => remove(s.id)} aria-label={`Remove ${s.name}`} className="shrink-0 min-w-[48px] min-h-[48px] rounded-[12px] border border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 inline-flex items-center justify-center"><Trash2 size={17} /></button>
-                        </li>
-                    ))}
-                </ul>
+                        </div>
+                    )}
+                </PagedList>
             </section>
 
             {error && <p role="alert" className="m-0 rounded-[12px] bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 p-3 text-sm text-red-700 dark:text-red-300">{error}</p>}

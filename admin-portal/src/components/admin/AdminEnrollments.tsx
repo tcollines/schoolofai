@@ -4,6 +4,7 @@ import { UserRole } from '../../types';
 import { Trash2, Check, Edit2, X, ChevronDown, Search, Copy, Eye } from 'lucide-react';
 import { supabaseClient } from '../../lib/supabaseClient';
 import Pagination, { usePaged } from './Pagination';
+import { DetailGrid, RecordRow } from './Compact';
 import { formatAmount, getCurrencyPreference, CurrencyType } from '../../lib/currency';
 
 const AdminEnrollments: React.FC = () => {
@@ -243,29 +244,17 @@ const AdminEnrollments: React.FC = () => {
                 </div>
             </div>
             
-            <div ref={paged.topRef} className={`overflow-x-auto transition-all duration-150 ${activeDropdownId ? 'pb-44' : 'pb-4'}`}>
-                <table className="w-full text-left border-collapse">
-                    <thead className="bg-stone-50 dark:bg-night/60 transition-colors">
-                        <tr className="text-stone-500 dark:text-slate-400 text-xs uppercase tracking-wider font-semibold">
-                            <th className="py-4 px-6 border-b border-stone-150 dark:border-slate-800">Name</th>
-                            <th className="py-4 px-6 border-b border-stone-150 dark:border-slate-800">Email</th>
-                            <th className="py-4 px-6 border-b border-stone-150 dark:border-slate-800">Subscription Plan</th>
-                            <th className="py-4 px-6 border-b border-stone-150 dark:border-slate-800 text-right">Wallet Balance</th>
-                            <th className="py-4 px-6 border-b border-stone-150 dark:border-slate-800 text-center">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-stone-100 dark:divide-slate-800/80">
-                        {filteredUsers.length === 0 ? (
-                            <tr>
-                                <td colSpan={5} className="py-12 text-center text-stone-400 dark:text-slate-500 text-sm font-medium">
-                                    No students found matching "{searchQuery}"
-                                </td>
-                            </tr>
-                        ) : (
-                            paged.rows.map(u => (
-                                <tr key={u.id} className="student-row hover:bg-stone-50/50 dark:hover:bg-slate-850/30 transition-colors">
-                                    <td className="py-4 px-6 font-bold text-stone-900 dark:text-white flex items-center gap-3">
-                                        <div className="avatar-container w-8 h-8 rounded-full overflow-hidden bg-violet-100 dark:bg-violet-950 text-violet-700 dark:text-violet-300 shrink-0 flex items-center justify-center text-xs font-bold border border-violet-200 dark:border-violet-850">
+            <div ref={paged.topRef} className={`px-3 sm:px-4 transition-all duration-150 ${activeDropdownId ? 'pb-44' : 'pb-4'}`}>
+                {filteredUsers.length === 0 ? (
+                    <p className="py-12 text-center text-stone-400 dark:text-slate-500 text-sm font-medium">No students found matching "{searchQuery}"</p>
+                ) : (
+                    <div className="grid gap-2.5 lg:grid-cols-2">
+                        {paged.rows.map(u => (
+                            <RecordRow
+                                key={u.id}
+                                title={
+                                    <span className="inline-flex items-center gap-2.5 min-w-0">
+                                        <span className="avatar-container w-8 h-8 rounded-full overflow-hidden bg-violet-100 dark:bg-violet-950 text-violet-700 dark:text-violet-300 shrink-0 flex items-center justify-center text-xs font-bold border border-violet-200 dark:border-violet-850">
                                             {u.avatar ? (
                                                 <img 
                                                     src={u.avatar} 
@@ -279,29 +268,33 @@ const AdminEnrollments: React.FC = () => {
                                             ) : (
                                                 <span>{(u.name || '').split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase()}</span>
                                             )}
-                                        </div>
-                                        {u.name}
-                                    </td>
-                                    <td className="py-4 px-6 text-stone-650 dark:text-slate-300 text-sm">{u.email}</td>
-                                    <td className="py-4 px-6">
-                                        <span className={`px-3 py-1 rounded-full text-xs font-bold inline-block ${
-                                            u.role === UserRole.INDIVIDUAL ? 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700' :
-                                            u.role === UserRole.PLUS ? 'bg-brand-soft text-brand dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200 dark:border-blue-900/50' :
-                                            u.role === UserRole.PRO ? 'bg-violet-100 text-violet-700 dark:bg-violet-950/40 dark:text-violet-300 border border-violet-200 dark:border-violet-900/50' :
-                                            u.role === UserRole.PREMIUM ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200 dark:border-amber-900/50' :
-                                            u.role === UserRole.SPONSORED ? 'bg-brand-soft text-brand dark:bg-indigo-950/40 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-900/50' :
-                                            'bg-mint-soft text-mint dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900/50'
-                                        }`}>
-                                            {u.role === UserRole.INDIVIDUAL ? 'BASIC' : u.role}
-                                        {u.role === UserRole.SPONSORED && u.companyName && (
-                                            <div className="text-[10px] text-indigo-650 dark:text-indigo-400 font-semibold mt-1">
-                                                Co: {u.companyName}
-                                            </div>
-                                        )}
                                         </span>
-
+                                        <span className="truncate">{u.name}</span>
+                                    </span>
+                                }
+                                chip={
+                                    <span className={`shrink-0 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                                        u.role === UserRole.INDIVIDUAL ? 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300' :
+                                        u.role === UserRole.PLUS ? 'bg-brand-soft text-brand dark:bg-blue-950/40 dark:text-blue-300' :
+                                        u.role === UserRole.PRO ? 'bg-violet-100 text-violet-700 dark:bg-violet-950/40 dark:text-violet-300' :
+                                        u.role === UserRole.PREMIUM ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300' :
+                                        u.role === UserRole.SPONSORED ? 'bg-brand-soft text-brand dark:bg-indigo-950/40 dark:text-indigo-300' :
+                                        'bg-mint-soft text-mint dark:bg-emerald-950/40 dark:text-emerald-300'
+                                    }`}>
+                                        {u.role === UserRole.INDIVIDUAL ? 'BASIC' : u.role}
+                                    </span>
+                                }
+                                sub={u.pending_role ? <span className="font-semibold text-yellow-700 dark:text-yellow-400">Pending upgrade: {u.pending_role}. Open View more to verify.</span> : undefined}
+                                more={
+                                    <div className="space-y-3">
+                                        <DetailGrid items={[
+                                            { label: 'Email', value: u.email },
+                                            { label: 'Subscription plan', value: u.role === UserRole.INDIVIDUAL ? 'BASIC' : u.role },
+                                            { label: 'Company', value: u.role === UserRole.SPONSORED ? u.companyName : null },
+                                            { label: 'Wallet balance', value: formatAmount(u.walletBalance || 0) },
+                                        ]} />
                                          {u.pending_role && (
-                                             <div className="mt-2 text-xs bg-yellow-50 dark:bg-yellow-950/20 text-yellow-800 dark:text-yellow-400 p-2.5 rounded-[14px] border border-yellow-100 dark:border-yellow-900/30 flex flex-col gap-1.5 items-start max-w-[190px]">
+                                             <div className="mt-2 text-xs bg-yellow-50 dark:bg-yellow-950/20 text-yellow-800 dark:text-yellow-400 p-2.5 rounded-[14px] border border-yellow-100 dark:border-yellow-900/30 flex flex-col gap-1.5 items-start max-w-full">
                                                  <span className="font-bold">Pending: {u.pending_role}</span>
                                                  {u.pending_role === 'SPONSORED' && u.companyName && (
                                                      <span className="text-[10px] font-semibold text-brand bg-brand-soft dark:bg-indigo-950/30 px-1.5 py-0.5 rounded">
@@ -330,11 +323,7 @@ const AdminEnrollments: React.FC = () => {
                                                  </div>
                                              </div>
                                         )}
-                                    </td>
-                                     <td className="py-4 px-6 text-right font-semibold text-stone-900 dark:text-white">
-                                         {formatAmount(u.walletBalance || 0)}
-                                     </td>
-                                    <td className="py-4 px-6 text-center">
+
                                         <div className="flex items-center justify-center">
                                             <div className="relative">
                                                 <button
@@ -491,12 +480,13 @@ const AdminEnrollments: React.FC = () => {
                                                 )}
                                             </div>
                                         </div>
-                                    </td>
-                                </tr>
-                            ))
-                        )}
-                    </tbody>
-                </table>
+
+                                    </div>
+                                }
+                            />
+                        ))}
+                    </div>
+                )}
             </div>
             <div className="px-4 pb-4"><Pagination paged={paged} /></div>
             {selectedUpgradeUser && (

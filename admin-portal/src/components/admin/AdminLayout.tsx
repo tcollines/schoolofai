@@ -1,14 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { Routes, Route, useNavigate, useLocation, Navigate } from 'react-router-dom';
-import { LogOut, Sun, Moon, LayoutGrid, CalendarDays, BarChart3, Handshake, Mail, Wallet, ConciergeBell } from 'lucide-react';
+import { LogOut, Sun, Moon } from 'lucide-react';
 import { getCurrencyPreference, setCurrencyPreference, CurrencyType } from '../../lib/currency';
-import { ADMIN_PRIMARY, INSTRUCTOR_PRIMARY, groupOf, PAGE_TITLES } from './adminNav';
+import { ADMIN_NAV, ADMIN_PRIMARY, INSTRUCTOR_PRIMARY, activeLeafId, groupOf, leafPath, PAGE_TITLES } from './adminNav';
+import NavMenu, { type MenuLeaf } from './NavMenu';
+import MenuDrawer from './MenuDrawer';
 import AdminBottomNav, { BOTTOM_NAV_SPACE } from './AdminBottomNav';
 import FrontDeskShell from './FrontDeskShell';
 import WorkspaceShell from './workspaces/WorkspaceShell';
 import RequisitionsHub from './requisitions/RequisitionsHub';
 import AdminToday from './AdminToday';
-import AdminMore from './AdminMore';
+import AdminMore, { AccountSection } from './AdminMore';
 import AdminWeek from './AdminWeek';
 import PeopleHub from './PeopleHub';
 import LearningHub from './LearningHub';
@@ -80,6 +82,7 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ onExit, isInstructor, isAdmin
     const [userEmail, setUserEmail] = useState('');
     const [userAvatar, setUserAvatar] = useState('');
     const [showProfileDropdown, setShowProfileDropdown] = useState(false);
+    const [menuOpen, setMenuOpen] = useState(false);
 
     useEffect(() => {
         const loadUserData = async () => {
@@ -248,15 +251,9 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ onExit, isInstructor, isAdmin
     }
 
     const primary = isInstructor ? INSTRUCTOR_PRIMARY : ADMIN_PRIMARY;
-    // Desktop sidebar: the five main places, then the less-used pages grouped under a heading.
-    const sidebarMore = [
-        { id: 'week', label: 'My week', icon: CalendarDays },
-        { id: 'analytics', label: 'Traffic and clicks', icon: BarChart3 },
-        { id: 'partners', label: 'Partners', icon: Handshake },
-        { id: 'mails', label: 'Mails', icon: Mail },
-        { id: 'wallet', label: 'Wallet and ledger', icon: Wallet },
-    ];
-    const bottomActive = isInstructor ? activeTab : groupOf(activeTab);
+    const tabParam = new URLSearchParams(location.search).get('tab');
+    const bottomActive = isInstructor ? activeTab : groupOf(activeTab, tabParam);
+    const activeLeaf = isInstructor ? '' : activeLeafId(activeTab, tabParam);
 
     const renderContent = () => {
         return (
@@ -264,7 +261,7 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ onExit, isInstructor, isAdmin
                 <Route path="/" element={<Navigate to={isInstructor ? "courses" : "today"} replace />} />
                 {!isInstructor && <Route path="today" element={<AdminToday firstName={userName ? userName.split(' ')[0] : undefined} />} />}
                 {!isInstructor && <Route path="week" element={<AdminWeek />} />}
-                {!isInstructor && <Route path="more" element={<AdminMore onSwitchDashboard={handleSwitchDashboard} onStudentSite={handleBackToStudentPortal} onSignOut={handleExitConsole} />} />}
+                {!isInstructor && <Route path="more" element={<AdminMore onStudentSite={handleBackToStudentPortal} onSignOut={handleExitConsole} onNavigate={goLeaf} activeId={activeLeaf} />} />}
                 {!isInstructor && <Route path="desk" element={<FrontDeskShell firstName={userName ? userName.split(' ')[0] : undefined} onAdminDashboard={() => go('today')} onChooseDashboard={handleSwitchDashboard} onSignOut={handleExitConsole} />} />}
                 {!isInstructor && <Route path="workspace" element={<WorkspaceShell />} />}
                 {!isInstructor && <Route path="requisitions" element={<RequisitionsHub />} />}
@@ -302,9 +299,14 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ onExit, isInstructor, isAdmin
         if (isAdminSubdomain) navigate(isInstructor ? `/instructor/${id}` : `/${id}`);
         else navigate(isInstructor ? `/instructor/${id}` : `/admin/${id}`);
     };
+    const goLeaf = (l: MenuLeaf) => {
+        const target = ADMIN_NAV.flatMap(g => g.items).find(i => i.id === l.id);
+        if (target) { setMenuOpen(false); go(leafPath(target)); }
+    };
     const activeLabel = PAGE_TITLES[activeTab] || '';
+    // Phone bottom bar: the four main places, and Menu, which opens the full grouped list
     const bottomItems = primary.map(p => ({
-        id: p.id, label: p.label, icon: <p.icon size={22} />, onSelect: () => go(p.id),
+        id: p.id, label: p.label, icon: <p.icon size={22} />, onSelect: () => (p.id === 'menu' ? setMenuOpen(true) : go(p.id)),
     }));
 
     // The Front desk dashboard is its own simple screen: no admin sidebar, top bar or bottom bar
@@ -324,27 +326,11 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ onExit, isInstructor, isAdmin
                     </div>
                 </div>
 
-                <nav className="flex-1 px-3 pb-4 flex flex-col gap-0.5">
-                    {primary.map((item) => {
-                        const on = bottomActive === item.id;
-                        return (
-                            <button
-                                key={item.id}
-                                onClick={() => go(item.id)}
-                                aria-current={on ? 'page' : undefined}
-                                className={`press relative w-full flex items-center gap-3 px-3 min-h-[44px] rounded-[11px] text-[14px] text-left transition-colors ${on ? 'bg-night-3 text-white font-extrabold' : 'text-[#B9B2CC] font-semibold hover:bg-night-2 hover:text-white'}`}
-                            >
-                                {on && <span aria-hidden="true" className="absolute -left-3 top-2.5 bottom-2.5 w-1 rounded-full bg-lime-200" />}
-                                <item.icon size={18} className={on ? 'text-lime-200' : ''} />
-                                {item.label}
-                            </button>
-                        );
-                    })}
-                    {!isInstructor && (
-                        <>
-                            <p className="m-0 mt-4 mb-1 px-3 text-[11px] font-extrabold tracking-[0.12em] uppercase text-[#8F87A8]">Also</p>
-                            {sidebarMore.map((item) => {
-                                const on = activeTab === item.id;
+                <div className="flex-1 px-3 pb-4">
+                    {isInstructor ? (
+                        <nav className="flex flex-col gap-0.5">
+                            {primary.map((item) => {
+                                const on = bottomActive === item.id;
                                 return (
                                     <button
                                         key={item.id}
@@ -352,14 +338,17 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ onExit, isInstructor, isAdmin
                                         aria-current={on ? 'page' : undefined}
                                         className={`press relative w-full flex items-center gap-3 px-3 min-h-[44px] rounded-[11px] text-[14px] text-left transition-colors ${on ? 'bg-night-3 text-white font-extrabold' : 'text-[#B9B2CC] font-semibold hover:bg-night-2 hover:text-white'}`}
                                     >
+                                        {on && <span aria-hidden="true" className="absolute -left-3 top-2.5 bottom-2.5 w-1 rounded-full bg-lime-200" />}
                                         <item.icon size={18} className={on ? 'text-lime-200' : ''} />
                                         {item.label}
                                     </button>
                                 );
                             })}
-                        </>
+                        </nav>
+                    ) : (
+                        <NavMenu groups={ADMIN_NAV} activeId={activeLeaf} onSelect={goLeaf} variant="dark" ariaLabel="Admin navigation" />
                     )}
-                </nav>
+                </div>
 
                 <div className="mx-3 mb-4 pt-3 border-t border-night-3 flex items-center gap-2.5 px-2">
                     {userAvatar && (userAvatar.startsWith('http') || userAvatar.startsWith('data:')) ? (
@@ -422,6 +411,12 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ onExit, isInstructor, isAdmin
                 </div>
             </main>
             <AdminBottomNav items={bottomItems} activeId={bottomActive} ariaLabel={isInstructor ? 'Instructor' : 'Admin'} />
+            {!isInstructor && (
+                <MenuDrawer open={menuOpen} onClose={() => setMenuOpen(false)} title="Menu">
+                    <NavMenu groups={ADMIN_NAV} activeId={activeLeaf} onSelect={goLeaf} variant="light" ariaLabel="All pages" />
+                    <div className="mt-4"><AccountSection onStudentSite={handleBackToStudentPortal} onSignOut={handleExitConsole} onAfter={() => setMenuOpen(false)} /></div>
+                </MenuDrawer>
+            )}
         </div>
     );
 };

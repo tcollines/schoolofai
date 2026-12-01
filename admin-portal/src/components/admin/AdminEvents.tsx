@@ -3,6 +3,7 @@ import { Calendar, Plus, Trash2, MapPin, Video, Users, Clock, Send, X, Edit, Cop
 import { useAdmin } from '../../hooks/useAdmin';
 import { supabaseClient } from '../../lib/supabaseClient';
 import Pagination, { usePaged } from './Pagination';
+import { RecordRow } from './Compact';
 
 interface EventItem {
     id: string;
@@ -451,116 +452,72 @@ const AdminEvents: React.FC = () => {
             </div>
 
             <div ref={eventsPaged.topRef}>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="space-y-2">
                 {events.length === 0 ? (
                     <div className="col-span-full bg-white dark:bg-night-2 p-12 text-center text-stone-500 dark:text-slate-400 rounded-[22px]">
                         No upcoming events scheduled. Click "Add Event" to schedule one.
                     </div>
                 ) : (
                     eventsPaged.rows.map(event => (
-                        <div key={event.id} className="bg-white dark:bg-night-2 p-6 rounded-[22px] flex flex-col justify-between transition-colors relative group">
-                            <div className="absolute top-4 right-4 flex gap-1 z-10">
-                                <button
-                                    onClick={() => openReuseModal(event)}
-                                    className="text-stone-400 hover:text-mint p-1.5 hover:bg-mint-soft dark:hover:bg-green-950/20 rounded-[12px] transition-colors cursor-pointer border-0 bg-transparent"
-                                    title="Reuse Event (Duplicate)"
-                                >
-                                    <Copy size={16} />
-                                </button>
-                                <button
-                                    onClick={() => openEditModal(event)}
-                                    className="text-stone-400 hover:text-violet-600 p-1.5 hover:bg-violet-50 dark:hover:bg-violet-950/20 rounded-[12px] transition-colors cursor-pointer border-0 bg-transparent"
-                                    title="Edit Event"
-                                >
-                                    <Edit size={16} />
-                                </button>
-                                <button
-                                    onClick={() => handleDelete(event.id)}
-                                    className="text-stone-400 hover:text-red-500 p-1.5 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-[12px] transition-colors cursor-pointer border-0 bg-transparent"
-                                    title="Delete Event"
-                                >
-                                    <Trash2 size={16} />
-                                </button>
-                            </div>
-
-                            <div>
-                                <div className="flex items-center gap-2 mb-3">
-                                    <span className="px-2.5 py-1 bg-violet-50 dark:bg-violet-950/30 text-violet-600 dark:text-violet-400 rounded-full text-xs font-bold uppercase tracking-wider">
-                                        {event.type}
-                                    </span>
-                                    <span className={`px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${
-                                        event.medium === 'Online' 
-                                            ? 'bg-mint-soft dark:bg-green-950/30 text-mint dark:text-green-400' 
-                                            : 'bg-brand-soft dark:bg-blue-950/30 text-brand dark:text-blue-400'
-                                    }`}>
-                                        {event.medium || 'Online'}
-                                    </span>
-                                    {isEventExpired(event) && (
-                                        <span className="px-2.5 py-1 bg-red-55/90 dark:bg-red-950/30 text-red-600 dark:text-red-400 rounded-full text-xs font-bold uppercase tracking-wider">
-                                            Expired
+                        <RecordRow
+                            key={event.id}
+                            title={event.title}
+                            sub={`${event.date} @ ${event.time} · ${event.type}`}
+                            chip={(
+                                <>
+                                    <span className={`shrink-0 px-1.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${event.medium === 'Online' ? 'bg-mint-soft dark:bg-green-950/30 text-mint dark:text-green-400' : 'bg-brand-soft dark:bg-blue-950/30 text-brand dark:text-blue-400'}`}>{event.medium || 'Online'}</span>
+                                    {isEventExpired(event) && <span className="shrink-0 px-1.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-red-50 dark:bg-red-950/30 text-red-600 dark:text-red-400">Expired</span>}
+                                </>
+                            )}
+                            action={(
+                                <div className="flex gap-1">
+                                    <button onClick={() => openReuseModal(event)} className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center text-stone-400 hover:text-mint hover:bg-mint-soft dark:hover:bg-green-950/20 rounded-[12px] cursor-pointer border-0 bg-transparent" title="Reuse Event (Duplicate)"><Copy size={16} /></button>
+                                    <button onClick={() => openEditModal(event)} className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center text-stone-400 hover:text-violet-600 hover:bg-violet-50 dark:hover:bg-violet-950/20 rounded-[12px] cursor-pointer border-0 bg-transparent" title="Edit Event"><Edit size={16} /></button>
+                                    <button onClick={() => handleDelete(event.id)} className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center text-stone-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-[12px] cursor-pointer border-0 bg-transparent" title="Delete Event"><Trash2 size={16} /></button>
+                                </div>
+                            )}
+                            more={(
+                                <div className="space-y-3 text-sm">
+                                    <p className="m-0 text-stone-500 dark:text-slate-400">{event.description}</p>
+                                    <div className="space-y-2 text-xs text-stone-600 dark:text-slate-350">
+                                        <div className="flex items-center gap-2"><Clock size={14} className="text-violet-500 shrink-0" /><span>{event.date} @ {event.time}</span></div>
+                                        <div className="flex items-center gap-2"><Users size={14} className="text-violet-500 shrink-0" /><span>Speaker: <strong className="text-stone-800 dark:text-stone-200">{event.speaker}</strong></span></div>
+                                        <div className="flex items-center gap-2">
+                                            {event.medium === 'Online' ? (
+                                                <>
+                                                    <Video size={14} className="text-green-500 shrink-0" />
+                                                    <a href={event.meetLink} target="_blank" rel="noopener noreferrer" className="text-mint dark:text-green-400 hover:underline break-all">{event.meetLink}</a>
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <MapPin size={14} className="text-blue-500 shrink-0" />
+                                                    <span className="text-stone-800 dark:text-stone-200">{event.location}</span>
+                                                </>
+                                            )}
+                                        </div>
+                                    </div>
+                                    <div className="flex justify-between items-center gap-2 text-xs text-stone-400 dark:text-slate-500">
+                                        <span>Target Course: <strong className="text-stone-600 dark:text-slate-300 capitalize">{event.courseId === 'global' ? 'Global' : courses.find(c => c.id === event.courseId)?.title || 'Course specific'}</strong></span>
+                                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                            event.visibility === 'instructor'
+                                                ? 'bg-rose-50 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400 border border-rose-100 dark:border-rose-900/50'
+                                                : event.visibility === 'pro'
+                                                    ? 'bg-amber-50 dark:bg-amber-950/30 text-amber-600 dark:text-amber-400 border border-amber-100 dark:border-amber-900/50'
+                                                    : 'bg-violet-50 dark:bg-violet-950/30 text-violet-600 dark:text-violet-400 border border-violet-100 dark:border-violet-900/50'
+                                        }`}>
+                                            {event.visibility === 'instructor' ? 'Instructor Only' : event.visibility === 'pro' ? 'Pro Only' : 'Basic (All)'}
                                         </span>
-                                    )}
-                                </div>
-
-                                <h3 className="font-bold text-stone-900 dark:text-white text-lg group-hover:text-violet-600 dark:group-hover:text-violet-400 transition-colors mb-2 text-left">
-                                    {event.title}
-                                </h3>
-
-                                <p className="text-stone-500 dark:text-slate-400 text-sm line-clamp-3 mb-4 text-left">
-                                    {event.description}
-                                </p>
-
-                                <div className="space-y-2.5 text-xs text-stone-600 dark:text-slate-350 border-t border-stone-50 dark:border-slate-800/50 pt-4">
-                                    <div className="flex items-center gap-2">
-                                        <Clock size={14} className="text-violet-500 shrink-0" />
-                                        <span>{event.date} @ {event.time}</span>
                                     </div>
-                                    <div className="flex items-center gap-2">
-                                        <Users size={14} className="text-violet-500 shrink-0" />
-                                        <span>Speaker: <strong className="text-stone-800 dark:text-stone-200">{event.speaker}</strong></span>
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                        {event.medium === 'Online' ? (
-                                            <>
-                                                <Video size={14} className="text-green-500 shrink-0" />
-                                                <a href={event.meetLink} target="_blank" rel="noopener noreferrer" className="text-mint dark:text-green-400 hover:underline line-clamp-1">
-                                                    {event.meetLink}
-                                                </a>
-                                            </>
-                                        ) : (
-                                            <>
-                                                <MapPin size={14} className="text-blue-500 shrink-0" />
-                                                <span className="line-clamp-1 text-stone-800 dark:text-stone-200">{event.location}</span>
-                                            </>
-                                        )}
-                                    </div>
-                                </div>
-                            </div>
-
-                             <div className="mt-4 pt-4 border-t border-stone-50 dark:border-slate-800/50 flex flex-col gap-2 text-xs">
-                                 <div className="flex justify-between items-center text-stone-400 dark:text-slate-500">
-                                     <span>
-                                         Target Course: <strong className="text-stone-600 dark:text-slate-300 capitalize">{event.courseId === 'global' ? 'Global' : courses.find(c => c.id === event.courseId)?.title || 'Course specific'}</strong>
-                                     </span>
-                                     <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                                         event.visibility === 'instructor' 
-                                             ? 'bg-rose-50 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400 border border-rose-100 dark:border-rose-900/50' 
-                                             : event.visibility === 'pro'
-                                                 ? 'bg-amber-50 dark:bg-amber-950/30 text-amber-600 dark:text-amber-400 border border-amber-100 dark:border-amber-900/50'
-                                                 : 'bg-violet-50 dark:bg-violet-950/30 text-violet-600 dark:text-violet-400 border border-violet-100 dark:border-violet-900/50'
-                                     }`}>
-                                         {event.visibility === 'instructor' ? 'Instructor Only' : event.visibility === 'pro' ? 'Pro Only' : 'Basic (All)'}
-                                     </span>
-                                 </div>
-                                {event.type === 'Lesson' && (
+                                    {event.type === 'Lesson' && (
                                     <div className="text-[10px] bg-slate-50 dark:bg-slate-800/60 p-2.5 rounded-[14px] border border-stone-100 dark:border-slate-800 space-y-1 text-left">
                                         <p><GraduationCap className="inline-block w-4 h-4 mr-1 align-middle" /> <strong className="text-stone-700 dark:text-slate-200">Course:</strong> {courses.find(c => c.id === event.courseId)?.title || 'Unknown Course'}</p>
                                         <p><BookOpen className="inline-block w-4 h-4 mr-1 align-middle" /> <strong className="text-stone-700 dark:text-slate-200">Unit:</strong> {courses.find(c => c.id === event.courseId)?.sections?.find(s => s.id === event.sectionId)?.title || 'Unknown Unit'}</p>
                                         <p><FileText className="inline-block w-4 h-4 mr-1 align-middle" /> <strong className="text-stone-700 dark:text-slate-200">Module:</strong> {courses.find(c => c.id === event.courseId)?.sections?.find(s => s.id === event.sectionId)?.lessons?.find(l => l.id === event.moduleId)?.title || 'Unknown Module'}</p>
                                     </div>
                                 )}
-                            </div>
-                        </div>
+                                </div>
+                            )}
+                        />
                     ))
                 )}
             </div>

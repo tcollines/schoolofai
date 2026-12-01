@@ -14,14 +14,14 @@ import AdminInstructors from './AdminInstructors';
 const TABS: HubTab[] = [
     { id: 'all', label: 'All courses' },
     { id: 'stats', label: 'Course stats' },
-    { id: 'hq', label: 'Front desk' },
+    { id: 'hq', label: 'HQ attendance' },
     { id: 'free', label: 'Fundamentals of AI' },
     { id: 'live', label: 'Live classes' },
-    { id: 'courses', label: 'Courses' },
     { id: 'cohorts', label: 'Cohorts' },
     { id: 'exams', label: 'Exams' },
     { id: 'events', label: 'Events' },
     { id: 'instructors', label: 'Instructors' },
+    { id: 'courses', label: 'Course setup' },
 ];
 
 const LearningHub: React.FC = () => {

@@ -5,6 +5,7 @@ import { ALL_ITEMS, COURSE, MODULES } from '../../content/aiFundamentals';
 import { AlertTriangle, Award, Check, Copy, Download, Eye, Loader2, MousePointerClick, RefreshCw, Search, Star, Trophy, UserPlus, Users, Zap } from 'lucide-react';
 import AdminAuthPrompt from './AdminAuthPrompt';
 import Pagination, { usePaged } from './Pagination';
+import { Collapsible, DetailGrid, RecordRow } from './Compact';
 import AdminLearnQA from './AdminLearnQA';
 import AdminLiveInstallStats from './AdminLiveInstallStats';
 import AdminRegistrationPipeline, { HqControl } from './AdminRegistrationPipeline';
@@ -41,22 +42,44 @@ const quizTitle = (id: string) => (id === 'final' ? 'Final assessment' : itemTit
 const Leaderboard: React.FC<{ rows: Stats['leaderboard'] }> = ({ rows }) => {
     const paged = usePaged(rows);
     return (
-        <div ref={paged.topRef}>
-                <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
-                        <thead><tr className="text-left text-[10px] font-extrabold tracking-[0.08em] uppercase text-[#6B6680] bg-[#FAF9FE] dark:bg-night-3/40"><th className="py-2">#</th><th>Staff</th><th className="text-right">Clicks</th><th className="text-right">Signed up</th><th className="text-right">Opened course</th><th className="text-right">Started lessons</th><th className="text-right">Certified</th><th className="text-right">Pts</th></tr></thead>
-                        <tbody>
-                            {paged.rows.map((l, i) => (
-                                <tr key={l.id} className="border-t border-stone-100 dark:border-slate-800">
-                                    <td className="py-2 font-semibold">{paged.from + i}</td>
-                                    <td><span className="font-medium">{l.display_name}</span><span className="block text-xs text-stone-500">{l.staff_code}</span></td>
-                                    <td className="text-right">{l.clicks}</td><td className="text-right font-semibold">{l.registered ?? l.signups}</td><td className="text-right">{l.signups}</td><td className="text-right">{l.started}</td><td className="text-right">{l.completed}</td>
-                                    <td className="text-right font-bold text-violet-600">{l.points}</td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
+        <div ref={paged.topRef} className="space-y-2">
+            {paged.rows.map((l, i) => (
+                <RecordRow
+                    key={l.id}
+                    title={`${paged.from + i}. ${l.display_name}`}
+                    sub={l.staff_code}
+                    value={l.points}
+                    valueLabel="Points"
+                    more={<DetailGrid items={[
+                        { label: 'Clicks', value: l.clicks },
+                        { label: 'Signed up', value: l.registered ?? l.signups },
+                        { label: 'Opened course', value: l.signups },
+                        { label: 'Started lessons', value: l.started },
+                        { label: 'Certified', value: l.completed },
+                    ]} />}
+                />
+            ))}
+            <Pagination paged={paged} />
+        </div>
+    );
+};
+
+/** Quiz results as clean rows: pass rate on the row, the rest behind View more. */
+const QuizRows: React.FC<{ rows: Stats['quizzes'] }> = ({ rows }) => {
+    const paged = usePaged(rows);
+    return (
+        <div ref={paged.topRef} className="space-y-2">
+            {paged.rows.map(q => (
+                <RecordRow
+                    key={q.quiz}
+                    title={quizTitle(q.quiz)}
+                    sub={`${q.learners} learners`}
+                    value={`${q.pass_rate}%`}
+                    valueLabel="Pass rate"
+                    chip={q.pass_rate < 50 ? <span className="shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-red-100 text-red-700">Low</span> : undefined}
+                    more={<DetailGrid items={[{ label: 'Learners', value: q.learners }, { label: 'Attempts', value: q.attempts }, { label: 'Pass rate', value: `${q.pass_rate}%` }, { label: 'Average score', value: `${q.avg_score}%` }]} />}
+                />
+            ))}
             <Pagination paged={paged} />
         </div>
     );
@@ -70,7 +93,6 @@ const AdminFreeCourse: React.FC = () => {
     const [copied, setCopied] = useState<string | null>(null);
     const [learners, setLearners] = useState<Learner[]>([]);
     const [search, setSearch] = useState('');
-    const [more, setMore] = useState(false);
 
     // People numbers come from the same source as Today, Dashboard, People and Course stats
     const [searchParams, setSearchParams] = useSearchParams();
@@ -251,6 +273,7 @@ const AdminFreeCourse: React.FC = () => {
 
             {peopleError && <p role="alert" className="m-0 text-sm text-red-600">{peopleError}</p>}
             {people && (
+                <Collapsible title="People by stage" summary={`Registered ${m.registered} · Has an account ${m.hasAccount} · Studying ${m.studying} · Completed ${m.completed} · Paid ${m.paid}`}>
                 <div className="space-y-3">
                     <div className="grid grid-cols-2 md:grid-cols-3 gap-3">{routeTiles.map(renderTile)}</div>
                     <div>
@@ -260,17 +283,18 @@ const AdminFreeCourse: React.FC = () => {
                     <div className="grid grid-cols-2 md:grid-cols-3 gap-3">{otherTiles.map(renderTile)}</div>
                     <p className="text-xs text-stone-500 dark:text-slate-400">Registered = {GLOSSARY.online.label} + {GLOSSARY.call.label}. {GLOSSARY.account.definition} Has an account = {GLOSSARY.notStarted.label} + {GLOSSARY.studying.label} + {GLOSSARY.live.label} + {GLOSSARY.completed.label}. {GLOSSARY.studying.definition}</p>
                 </div>
+                </Collapsible>
             )}
 
             <div id="free-people-explorer">
                 <AdminRegistrationPipeline course={COURSE.slug} data={pipelineData} hq={hqControl} />
             </div>
 
-            {more && loading && !stats && <div className="flex items-center gap-2 text-stone-500"><Loader2 className="animate-spin" size={18} /> Loading statistics...</div>}
+            {loading && !stats && <div className="flex items-center gap-2 text-stone-500"><Loader2 className="animate-spin" size={18} /> Loading statistics...</div>}
 
             {error?.kind === 'auth' && <AdminAuthPrompt onSignedIn={() => void load()} />}
 
-            {more && error && error.kind !== 'auth' && (
+            {error && error.kind !== 'auth' && (
                 <div className="rounded-[22px] border border-amber-300 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-900 p-5 flex gap-3">
                     <AlertTriangle className="text-amber-600 shrink-0" />
                     <div className="text-sm">
@@ -280,17 +304,10 @@ const AdminFreeCourse: React.FC = () => {
                 </div>
             )}
 
-            <button onClick={() => setMore(m => !m)} aria-expanded={more} className="w-full text-left px-4 py-3 rounded-[22px] bg-white dark:bg-night-2 text-sm font-semibold flex justify-between">
-                <span>Course activity: link clicks, ratings, live classes and app installs, staff results, quizzes, lesson drop-off</span><span>{more ? 'Hide' : 'Show'}</span>
-            </button>
-
-            {more && stats && (
-                <>
-                    <div>
-                        <h2 className="m-0 text-lg font-extrabold">Course activity</h2>
-                        <p className="m-0 text-xs text-stone-500 dark:text-slate-400">What happens inside the online course. These use the course's own records, so a few labels differ from the people numbers above on purpose.</p>
-                    </div>
-                    {/* KPIs */}
+            {stats && (
+                <div className="space-y-3">
+                    <Collapsible title="Activity" summary={`Link clicks ${stats.clicks} · Opened the course ${stats.enrolled} · Opened a lesson ${stats.started} · Certificates ${stats.completed}`}>
+                        <p className="m-0 mb-3 text-xs text-stone-500 dark:text-slate-400">What happens inside the online course. These use the course's own records, so a few labels differ from the people numbers above on purpose.</p>
                     <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
                         {[
                             { label: 'Link clicks', value: stats.clicks, icon: MousePointerClick, sub: 'staff links' },
@@ -308,27 +325,9 @@ const AdminFreeCourse: React.FC = () => {
                         ))}
                     </div>
 
-                    <AdminLiveInstallStats course={COURSE.slug} learners={learners} enrolled={stats.enrolled} />
 
-                    {/* Funnel + signups */}
-                    <div className="grid xl:grid-cols-2 gap-6">
-                        <div className={`${card} p-5`}>
-                            <h2 className="m-0 text-[16px] font-extrabold">Online lessons: people who reached each module</h2>
-                            <p className="text-xs text-stone-500 dark:text-slate-400 mb-3">Starts from everyone with an account. A person counts at a module once they have completed at least one item in it. The last bar is everyone who completed the course.</p>
-                            <div className="h-80">
-                                <ResponsiveContainer width="100%" height="100%">
-                                    <BarChart data={funnel} layout="vertical" margin={{ left: 10, right: 20 }}>
-                                        <CartesianGrid strokeDasharray="3 3" horizontal={false} />
-                                        <XAxis type="number" allowDecimals={false} />
-                                        <YAxis type="category" dataKey="step" width={90} tick={{ fontSize: 12 }} />
-                                        <Tooltip />
-                                        <Bar dataKey="value" fill="#7c3aed" radius={[0, 6, 6, 0]} />
-                                    </BarChart>
-                                </ResponsiveContainer>
-                            </div>
-                        </div>
-
-                        <div className={`${card} p-5`}>
+                        <div className="mt-5">
+                        <div>
                             <h2 className="m-0 text-[16px] font-extrabold">Opened the course, last 30 days</h2>
                             <p className="text-xs text-stone-500 dark:text-slate-400">People who opened the online course each day (Kampala days).</p>
                             <div className="h-80 mt-3">
@@ -343,44 +342,9 @@ const AdminFreeCourse: React.FC = () => {
                                 </ResponsiveContainer>
                             </div>
                         </div>
-                    </div>
-
-                    {/* Staff */}
-                    <div className="grid xl:grid-cols-2 gap-6">
-                        <div className={`${card} p-5`}>
-                            <h2 className="m-0 text-[16px] font-extrabold flex items-center gap-2"><Trophy size={18} className="text-amber-500" /> Staff leaderboard</h2>
-                            <p className="text-xs text-stone-500 dark:text-slate-400 mb-3">Ranked by total people signed up. Points: signed up 1, opened the course 1, started lessons 2, certified 5.</p>
-                            {stats.leaderboard.length === 0 ? <p className="text-sm text-stone-500">No attributed registrations yet. Share the staff links below.</p> : (
-                                <Leaderboard rows={stats.leaderboard} />
-                            )}
                         </div>
-
-                        <div className={`${card} p-5`}>
-                            <h2 className="m-0 text-[16px] font-extrabold">Staff referral links</h2>
-                            <p className="text-xs text-stone-500 dark:text-slate-400 mb-3">Each link leads to the free course. Students never see the staff code.</p>
-                            <ul className="divide-y divide-stone-100 dark:divide-slate-800 max-h-72 overflow-y-auto">
-                                {staff.filter(s => s.active).map(s => {
-                                    const link = `${origin}/r/${s.slug}`;
-                                    return (
-                                        <li key={s.id} className="py-2.5 flex items-center gap-3">
-                                            <div className="min-w-0 flex-1">
-                                                <p className="text-sm font-medium truncate">{s.display_name}</p>
-                                                <p className="text-xs text-stone-500 truncate">{link}</p>
-                                            </div>
-                                            <button onClick={() => copy(link, s.id)} className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[12px] text-xs font-medium border border-stone-200 dark:border-slate-700 hover:bg-stone-50 dark:hover:bg-slate-800">
-                                                {copied === s.id ? <><Check size={14} /> Copied</> : <><Copy size={14} /> Copy</>}
-                                            </button>
-                                        </li>
-                                    );
-                                })}
-                                {staff.length === 0 && <li className="py-3 text-sm text-stone-500">No staff members found.</li>}
-                            </ul>
-                        </div>
-                    </div>
-
-                    {/* Source + quizzes */}
-                    <div className="grid xl:grid-cols-2 gap-6">
-                        <div className={`${card} p-5`}>
+                        <div className="mt-5">
+                        <div>
                             <h2 className="m-0 text-[16px] font-extrabold">Where learners who opened the course came from</h2>
                             <table className="w-full text-sm mt-3">
                                 <tbody>
@@ -396,30 +360,30 @@ const AdminFreeCourse: React.FC = () => {
                             </table>
                         </div>
 
-                        <div className={`${card} p-5`}>
-                            <h2 className="m-0 text-[16px] font-extrabold">Quiz performance</h2>
-                            <p className="text-xs text-stone-500 dark:text-slate-400 mb-3">A pass rate under 50% can mean a confusing lesson or a badly worded question.</p>
-                            <div className="overflow-x-auto">
-                                <table className="w-full text-sm">
-                                    <thead><tr className="text-left text-[10px] font-extrabold tracking-[0.08em] uppercase text-[#6B6680] bg-[#FAF9FE] dark:bg-night-3/40"><th className="py-2">Quiz</th><th className="text-right">Learners</th><th className="text-right">Attempts</th><th className="text-right">Pass</th><th className="text-right">Avg</th></tr></thead>
-                                    <tbody>
-                                        {stats.quizzes.map(q => (
-                                            <tr key={q.quiz} className="border-t border-stone-100 dark:border-slate-800">
-                                                <td className="py-2">{quizTitle(q.quiz)}</td>
-                                                <td className="text-right">{q.learners}</td><td className="text-right">{q.attempts}</td>
-                                                <td className={`text-right font-semibold ${q.pass_rate < 50 ? 'text-red-600' : ''}`}>{q.pass_rate}%</td>
-                                                <td className="text-right">{q.avg_score}%</td>
-                                            </tr>
-                                        ))}
-                                        {stats.quizzes.length === 0 && <tr><td colSpan={5} className="py-3 text-stone-500">No quiz attempts yet.</td></tr>}
-                                    </tbody>
-                                </table>
+
+                        </div>
+                    </Collapsible>
+
+                    <Collapsible title="Modules and lessons" summary={`${MODULES.filter(x => x.number > 0).length} modules · where people drop off`}>
+                        <div>
+                            <h2 className="m-0 text-[16px] font-extrabold">Online lessons: people who reached each module</h2>
+                            <p className="text-xs text-stone-500 dark:text-slate-400 mb-3">Starts from everyone with an account. A person counts at a module once they have completed at least one item in it. The last bar is everyone who completed the course.</p>
+                            <div className="h-80">
+                                <ResponsiveContainer width="100%" height="100%">
+                                    <BarChart data={funnel} layout="vertical" margin={{ left: 10, right: 20 }}>
+                                        <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+                                        <XAxis type="number" allowDecimals={false} />
+                                        <YAxis type="category" dataKey="step" width={90} tick={{ fontSize: 12 }} />
+                                        <Tooltip />
+                                        <Bar dataKey="value" fill="#7c3aed" radius={[0, 6, 6, 0]} />
+                                    </BarChart>
+                                </ResponsiveContainer>
                             </div>
                         </div>
-                    </div>
 
-                    {/* Lesson drop-off */}
-                    <div className={`${card} p-5`}>
+
+                        <div className="mt-5">
+                    <div>
                         <h2 className="m-0 text-[16px] font-extrabold flex items-center gap-2"><Eye size={18} /> Lesson completion (where people drop off)</h2>
                         <div className="mt-3 space-y-1.5">
                             {MODULES.map(m => (
@@ -440,9 +404,52 @@ const AdminFreeCourse: React.FC = () => {
                         </div>
                     </div>
 
-                    {/* Q&A and lesson ratings */}
-                    <AdminLearnQA />
-                </>
+
+                        </div>
+                    </Collapsible>
+
+                    <Collapsible title="Quiz performance" summary={`${stats.quizzes.length} quizzes`}>
+                        <p className="m-0 mb-3 text-xs text-stone-500 dark:text-slate-400">A pass rate under 50% can mean a confusing lesson or a badly worded question.</p>
+                        {stats.quizzes.length === 0 ? <p className="text-sm text-stone-500">No quiz attempts yet.</p> : <QuizRows rows={stats.quizzes} />}
+                    </Collapsible>
+
+                    <Collapsible title="Staff leaderboard" summary={`${stats.leaderboard.length} staff ranked by people signed up`}>
+                        <p className="m-0 mb-3 text-xs text-stone-500 dark:text-slate-400">Ranked by total people signed up. Points: signed up 1, opened the course 1, started lessons 2, certified 5.</p>
+                        {stats.leaderboard.length === 0 ? <p className="text-sm text-stone-500">No attributed registrations yet. Share the staff links below.</p> : <Leaderboard rows={stats.leaderboard} />}
+                    </Collapsible>
+
+                    <Collapsible title="Staff referral links" summary={`${staff.filter(x => x.active).length} active links`}>
+                        <div>
+                            <h2 className="m-0 text-[16px] font-extrabold">Staff referral links</h2>
+                            <p className="text-xs text-stone-500 dark:text-slate-400 mb-3">Each link leads to the free course. Students never see the staff code.</p>
+                            <ul className="divide-y divide-stone-100 dark:divide-slate-800 max-h-72 overflow-y-auto">
+                                {staff.filter(s => s.active).map(s => {
+                                    const link = `${origin}/r/${s.slug}`;
+                                    return (
+                                        <li key={s.id} className="py-2.5 flex items-center gap-3">
+                                            <div className="min-w-0 flex-1">
+                                                <p className="text-sm font-medium truncate">{s.display_name}</p>
+                                                <p className="text-xs text-stone-500 truncate">{link}</p>
+                                            </div>
+                                            <button onClick={() => copy(link, s.id)} className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[12px] text-xs font-medium border border-stone-200 dark:border-slate-700 hover:bg-stone-50 dark:hover:bg-slate-800">
+                                                {copied === s.id ? <><Check size={14} /> Copied</> : <><Copy size={14} /> Copy</>}
+                                            </button>
+                                        </li>
+                                    );
+                                })}
+                                {staff.length === 0 && <li className="py-3 text-sm text-stone-500">No staff members found.</li>}
+                            </ul>
+                        </div>
+                    </Collapsible>
+
+                    <Collapsible title="Live classes and app installs" summary="Joined live, installed the app">
+                        <AdminLiveInstallStats course={COURSE.slug} learners={learners} enrolled={stats.enrolled} />
+                    </Collapsible>
+
+                    <Collapsible title="Questions and ratings" summary={`Average rating ${stats.avg_rating ?? '-'} · ${stats.ratings} ratings`}>
+                        <AdminLearnQA />
+                    </Collapsible>
+                </div>
             )}
         </div>
     );

@@ -5,6 +5,7 @@ import { HqEnrolment, SheetRow, SheetStatus, enrolmentRef, marksFor, samePerson,
 import type { FrontDeskData } from './frontDeskData';
 import { card, chip, errorBox, input, label, shortDate, today } from './frontDeskUi';
 import { Pagination, usePaged } from './Pagination';
+import { RecordRow } from './Compact';
 
 type Filter = 'all' | 'none' | 'present' | 'absent';
 const FILTERS: { id: Filter; label: string }[] = [
@@ -168,30 +169,43 @@ const FrontDeskSheet: React.FC<{ data: FrontDeskData }> = ({ data }) => {
                 {enrolled.length === 0 && <p className="m-0 py-4 text-center text-stone-500 dark:text-slate-400">Nobody is enrolled in this course yet. Add someone below, or register people first.</p>}
 
                 <div ref={paged.topRef} />
-                <ul className="m-0 p-0 list-none space-y-3">
+                <ul className="m-0 p-0 list-none space-y-2">
                     {paged.rows.map(({ en, marks, status, row }) => {
                         const working = busy.has(`${en.person_key}:${lesson}`);
                         const missedEarlier = status === 'absent' && !!row && row.attended_on !== date;
+                        const statusLabel = status === 'present' ? 'Present' : status === 'absent' ? 'Absent' : status === 'excused' ? 'Excused' : 'Not marked';
+                        const statusTone = status === 'present' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300' : status === 'absent' ? 'bg-red-100 text-red-800 dark:bg-red-950/50 dark:text-red-300' : status === 'excused' ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300' : 'bg-stone-100 dark:bg-slate-800 text-stone-500';
+                        const present = BUTTONS[0];
                         return (
-                            <li key={en.id} className="rounded-[16px] border border-stone-200 dark:border-slate-700 p-3 space-y-2">
-                                <div className="flex items-start justify-between gap-2">
-                                    <div className="min-w-0">
-                                        <p className="m-0 text-base font-bold break-words">{en.person_name || '(no name)'}</p>
-                                        <p className="m-0 text-xs text-stone-500 dark:text-slate-400 break-all">{[en.phone ? `+${en.phone}` : '', en.email || ''].filter(Boolean).join(' · ')}</p>
-                                    </div>
-                                    {missedEarlier && <span className="shrink-0 text-[11px] font-bold px-2 py-1 rounded-full bg-red-100 text-red-800 dark:bg-red-950/50 dark:text-red-300">Missed earlier ({shortDate(row?.attended_on)})</span>}
-                                </div>
-                                <div className="flex items-center gap-1" aria-label="Lessons so far">
-                                    {Array.from({ length: lessonCount }, (_, i) => i + 1).map(n => <span key={n} title={`Lesson ${n}: ${marks.get(n)?.status || 'not marked'}`} className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-[11px] font-bold ${dot(marks.get(n)?.status)} ${n === lesson ? 'ring-2 ring-violet-500' : ''}`}>{n}</span>)}
-                                </div>
-                                <div className="grid grid-cols-3 gap-2" role="group" aria-label={`Mark ${en.person_name || 'person'}`}>
-                                    {BUTTONS.map(b => (
-                                        <button key={b.id} type="button" disabled={working} aria-pressed={status === b.id} onClick={() => void mark(en, status === b.id ? 'clear' : b.id)}
-                                            className={`min-h-[56px] rounded-[14px] border text-base font-extrabold disabled:opacity-60 ${status === b.id ? b.on : 'bg-white dark:bg-night-2 border-stone-300 dark:border-slate-600 text-stone-800 dark:text-slate-100'}`}>
-                                            {working && status === b.id ? <Loader2 size={16} className="animate-spin inline" /> : b.label}
+                            <li key={en.id}>
+                                <RecordRow
+                                    title={<span className="break-words whitespace-normal">{en.person_name || '(no name)'}</span>}
+                                    chip={<span className={`shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-full ${statusTone}`}>{statusLabel}</span>}
+                                    sub={missedEarlier ? `Missed earlier (${shortDate(row?.attended_on)})` : undefined}
+                                    action={
+                                        <button type="button" disabled={working} aria-pressed={status === 'present'} onClick={() => void mark(en, status === 'present' ? 'clear' : 'present')}
+                                            className={`min-h-[56px] min-w-[104px] rounded-[14px] border text-base font-extrabold disabled:opacity-60 ${status === 'present' ? present.on : 'bg-white dark:bg-night-2 border-stone-300 dark:border-slate-600 text-stone-800 dark:text-slate-100'}`}>
+                                            {working ? <Loader2 size={16} className="animate-spin inline" /> : present.label}
                                         </button>
-                                    ))}
-                                </div>
+                                    }
+                                    more={
+                                        <div className="space-y-3">
+                                            <p className="m-0 text-xs text-stone-500 dark:text-slate-400 break-all">{[en.phone ? `+${en.phone}` : '', en.email || ''].filter(Boolean).join(' · ')}</p>
+                                            <div className="flex items-center gap-1" aria-label="Lessons so far">
+                                                <span className="mr-1 text-xs text-stone-500">Lessons</span>
+                                                {Array.from({ length: lessonCount }, (_, i) => i + 1).map(n => <span key={n} title={`Lesson ${n}: ${marks.get(n)?.status || 'not marked'}`} className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-[11px] font-bold ${dot(marks.get(n)?.status)} ${n === lesson ? 'ring-2 ring-violet-500' : ''}`}>{n}</span>)}
+                                            </div>
+                                            <div className="grid grid-cols-2 gap-2" role="group" aria-label={`Mark ${en.person_name || 'person'}`}>
+                                                {BUTTONS.slice(1).map(b => (
+                                                    <button key={b.id} type="button" disabled={working} aria-pressed={status === b.id} onClick={() => void mark(en, status === b.id ? 'clear' : b.id)}
+                                                        className={`min-h-[56px] rounded-[14px] border text-base font-extrabold disabled:opacity-60 ${status === b.id ? b.on : 'bg-white dark:bg-night-2 border-stone-300 dark:border-slate-600 text-stone-800 dark:text-slate-100'}`}>
+                                                        {b.label}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    }
+                                />
                             </li>
                         );
                     })}

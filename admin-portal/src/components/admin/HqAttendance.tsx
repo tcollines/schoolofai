@@ -8,6 +8,7 @@ import FrontDeskClass from './FrontDeskClass';
 import FrontDeskCalls from './FrontDeskCalls';
 import FrontDeskMore from './FrontDeskMore';
 import type { Prefill } from './FrontDeskWalkIn';
+import { Collapsible } from './Compact';
 
 export type { FrontDeskData };
 
@@ -37,13 +38,15 @@ const HqAttendance: React.FC = () => {
         <div className="space-y-5">
             <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
-                    <h1 className="m-0 text-2xl font-extrabold">Front desk</h1>
-                    <p className="m-0 mt-1 text-sm text-stone-500 dark:text-slate-400">Register people, run the class, follow people up, and keep the courses.</p>
+                    <h1 className="m-0 text-2xl font-extrabold">HQ attendance</h1>
+                    <p className="m-0 mt-1 text-sm text-stone-500 dark:text-slate-400">Register people, run the class, follow people up, and keep the courses. The same screens as the Front desk.</p>
                 </div>
                 <button onClick={() => void data.reload()} aria-label="Refresh" className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-[12px] border border-stone-200 dark:border-slate-700"><RefreshCw size={16} className={data.loading ? 'animate-spin' : ''} /></button>
             </div>
 
-            <FrontDeskTiles stats={stats} />
+            <Collapsible title="Today at HQ" summary={`Called today ${stats.calledToday} · Call backs due ${stats.callBacksDue} · Walk-ins today ${stats.walkInsToday} · At HQ today ${stats.atHqToday}`}>
+                <FrontDeskTiles stats={stats} />
+            </Collapsible>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2" role="tablist" aria-label="Front desk">
                 {MODES.map(m => (

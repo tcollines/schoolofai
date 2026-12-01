@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import AdminAuthPrompt, { MissingDbNotice } from './AdminAuthPrompt';
 import Pagination, { usePaged } from './Pagination';
+import { DetailGrid, RecordRow } from './Compact';
 
 interface Session {
     id: string;
@@ -72,33 +73,22 @@ const SOURCE_LABELS: Record<string, string> = {
 const AttendeesTable: React.FC<{ attendees: SessionAttendance['attendees'] }> = ({ attendees }) => {
     const paged = usePaged(attendees);
     return (
-        <div ref={paged.topRef}>
-            <div className="overflow-x-auto rounded-[12px] bg-white dark:bg-night-2">
-                <table className="w-full text-xs">
-                    <thead>
-                        <tr className="text-left uppercase text-stone-500 border-b border-stone-100 dark:border-slate-800">
-                            <th className="py-2 px-3">Learner</th>
-                            <th className="py-2 px-3">Contact</th>
-                            <th className="py-2 px-3">Joined Via</th>
-                            <th className="py-2 px-3 text-right">Time (EAT)</th>
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-stone-100 dark:divide-slate-800">
-                        {paged.rows.map(a => (
-                            <tr key={a.user_id}>
-                                <td className="py-2 px-3 font-medium">{a.name}</td>
-                                <td className="py-2 px-3 text-stone-500">{[a.email, a.phone].filter(Boolean).join(' · ')}</td>
-                                <td className="py-2 px-3">
-                                    <span className="px-2 py-0.5 rounded-full bg-violet-100 text-violet-800 dark:bg-violet-950/60 dark:text-violet-300 font-semibold">
-                                        {SOURCE_LABELS[a.source] || a.source}
-                                    </span>
-                                </td>
-                                <td className="py-2 px-3 text-right font-mono text-stone-500">{fmtTime(a.joined_at)}</td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
+        <div ref={paged.topRef} className="space-y-2">
+            {paged.rows.map(a => (
+                <RecordRow
+                    key={a.user_id}
+                    title={a.name}
+                    sub={SOURCE_LABELS[a.source] || a.source}
+                    value={fmtTime(a.joined_at)}
+                    valueLabel="Time (EAT)"
+                    more={<DetailGrid cols={1} items={[
+                        { label: 'Email', value: a.email },
+                        { label: 'Phone', value: a.phone },
+                        { label: 'Joined via', value: SOURCE_LABELS[a.source] || a.source },
+                        { label: 'Time (EAT)', value: fmtTime(a.joined_at) },
+                    ]} />}
+                />
+            ))}
             <Pagination paged={paged} />
         </div>
     );
@@ -308,7 +298,7 @@ const AdminLiveSessions: React.FC = () => {
                         <p className="text-sm text-stone-500 dark:text-slate-400 mt-0.5">
                             {fmt(s.starts_at)} EAT{s.host_name ? ` · ${s.host_name}` : ''}{s.module_id ? ` · ${MODULES.find(m => m.id === s.module_id)?.title || s.module_id}` : ''}
                         </p>
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-500 dark:text-slate-400 mt-1">
+                        {isOpen && <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-500 dark:text-slate-400 mt-1">
                             <span>{(() => {
                                 const r = remStatus[s.id];
                                 if (!r) return 'Reminders: none sent yet';
@@ -319,7 +309,7 @@ const AdminLiveSessions: React.FC = () => {
                                     Channels: {Object.entries(att.by_source).map(([src, n]) => `${SOURCE_LABELS[src] || src} ${n}`).join(' · ')}
                                 </span>
                             )}
-                        </div>
+                        </div>}
                     </div>
 
                     <div className="flex flex-wrap items-center gap-1.5">

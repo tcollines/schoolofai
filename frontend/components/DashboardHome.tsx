@@ -9,6 +9,7 @@ import { ALL_ITEMS, COURSE, moduleOfItem } from '../src/content/aiFundamentals';
 import { ProgressMap, loadAttempts, loadProgress } from '../src/lib/learnApi';
 import { hasFullAccess, lockReason } from '../src/lib/courseAccess';
 import { Bar, Card, Ring, Segmented, SectionTitle, Tag, cx } from './ui/welile';
+import { Collapsible } from './ui/Compact';
 
 interface DashboardHomeProps {
     courses: Course[];
@@ -294,9 +295,8 @@ const DashboardHome: React.FC<DashboardHomeProps> = ({ courses, userId }) => {
                     ))}
                 </div>
 
-                <Card aria-labelledby="stats">
-                    <h2 id="stats" className="m-0 text-[18px] font-bold">Your statistics</h2>
-                    <div className="flex items-center gap-3 mt-3">
+                <Collapsible title="Your statistics" summary="Lessons this week and quiz scores">
+                    <div className="flex items-center gap-3 mt-1">
                         <div role="tablist" aria-label="Statistic" className="flex gap-4 flex-1">
                             {(['time', 'scores'] as const).map(k => (
                                 <button key={k} type="button" role="tab" aria-selected={statTab === k} onClick={() => setStatTab(k)}
@@ -333,7 +333,7 @@ const DashboardHome: React.FC<DashboardHomeProps> = ({ courses, userId }) => {
                             <p className="m-0 text-[12px] text-stone-600 dark:text-slate-400">Module quizzes need 70%. The final test needs 80%.</p>
                         </div>
                     )}
-                </Card>
+                </Collapsible>
 
                 {upcoming.length > 0 && (
                     <Card aria-labelledby="live">

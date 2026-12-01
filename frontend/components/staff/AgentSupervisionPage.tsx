@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import {
-    AlertTriangle, CalendarDays, ClipboardCheck, Home, ListFilter, Loader2, LogOut, MoreHorizontal, RefreshCw, UserPlus, Users
+    AlertTriangle, CalendarDays, ClipboardCheck, ListFilter, Loader2, LogOut, MoreHorizontal, RefreshCw, UserPlus, Users
 } from 'lucide-react';
 import { supabase } from '../../src/lib/supabaseClient';
 import { clearPortalRolesCache, fetchMyPortalRoles, PortalRoles } from '../../src/lib/roles';
@@ -9,8 +9,7 @@ import { createFieldOnlyAgent, generateTempPassword } from '../../src/lib/staffA
 import { BTN_PRIMARY, INK, Logo, MUTED, PAPER, ThemeButton } from '../learn/learnUi';
 import { AgentClient, AgentSummary, DailyRegSummary, getTodayEatYmd, RecentReg } from './supervision/shared';
 import { SupervisionContext, SupervisionValue } from './supervision/SupervisionContext';
-import OverviewPage from './supervision/OverviewPage';
-import OfficersPage from './supervision/OfficersPage';
+import AgentsPage from './supervision/AgentsPage';
 import CreateAgentPage from './supervision/CreateAgentPage';
 import RegistrationsPage from './supervision/RegistrationsPage';
 import MorePage from './supervision/MorePage';
@@ -18,16 +17,17 @@ import StaffCalendar from './StaffCalendar';
 import BottomNav from '../ui/BottomNav';
 import DashboardSwitcher from '../ui/DashboardSwitcher';
 
-// Agent Supervision is four pages: /supervision (overview), /supervision/officers, /supervision/create-agent and
-// /supervision/registrations. This file is the shell: access check, header, navigation, data loading and the state
-// the pages share (so the selected officer and filters stay put as you move between pages).
+// Agent Supervision pages: /supervision (Agents: the numbers, the agents and the daily summary), /supervision/create-agent,
+// /supervision/registrations and /supervision/week. (The old /supervision/officers address still works and opens Agents.)
+// This file is the shell: access check, header, left sidebar (desktop) or bottom bar and Menu (phones), data loading and
+// the state the pages share (so the selected agent and filters stay put as you move between pages).
 const NAV = [
-    { to: '/supervision', end: true, label: 'Today', Icon: Home },
-    { to: '/supervision/officers', end: false, label: 'Agents', Icon: Users },
+    { to: '/supervision', end: true, label: 'Agents', Icon: Users },
     { to: '/supervision/create-agent', end: false, label: 'Add agent', Icon: UserPlus },
     { to: '/supervision/registrations', end: false, label: 'Registrations', Icon: ListFilter },
+    { to: '/supervision/week', end: false, label: 'My week', Icon: CalendarDays },
 ] as const;
-const MORE_PATHS = ['/supervision/more', '/supervision/week'];
+const MORE_PATHS = ['/supervision/more'];
 
 const AgentSupervisionPage: React.FC<{ session: any }> = ({ session }) => {
     const navigate = useNavigate();
@@ -294,35 +294,6 @@ const AgentSupervisionPage: React.FC<{ session: any }> = ({ session }) => {
                         <p className={`text-xs ${MUTED}`}>{roles.name}</p>
                     </div>
 
-                    <nav className="hidden md:flex items-center gap-1 ml-4" aria-label="Supervision pages">
-                        {NAV.map(({ to, end, label, Icon }) => (
-                            <NavLink
-                                key={to}
-                                to={to}
-                                end={end}
-                                className={({ isActive }) => `inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold transition-colors ${
-                                    isActive
-                                        ? 'bg-indigo-100 dark:bg-indigo-950/70 text-indigo-900 dark:text-indigo-200'
-                                        : 'text-stone-600 dark:text-slate-300 hover:bg-stone-100 dark:hover:bg-slate-800'
-                                }`}
-                            >
-                                <Icon size={15} />
-                                {label}
-                            </NavLink>
-                        ))}
-                        <NavLink
-                            to="/supervision/week"
-                            className={({ isActive }) => `inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold transition-colors ${
-                                isActive
-                                    ? 'bg-indigo-100 dark:bg-indigo-950/70 text-indigo-900 dark:text-indigo-200'
-                                    : 'text-stone-600 dark:text-slate-300 hover:bg-stone-100 dark:hover:bg-slate-800'
-                            }`}
-                        >
-                            <CalendarDays size={15} />
-                            My week
-                        </NavLink>
-                    </nav>
-
                     <div className="flex-1" />
 
                     <button
@@ -347,7 +318,27 @@ const AgentSupervisionPage: React.FC<{ session: any }> = ({ session }) => {
                 </div>
             </header>
 
-            <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 md:flex md:items-start md:gap-6">
+            <aside className="hidden md:block w-52 shrink-0 sticky top-24 self-start" aria-label="Supervision pages">
+                <nav className="flex flex-col gap-1">
+                    {NAV.map(({ to, end, label, Icon }) => (
+                        <NavLink
+                            key={to}
+                            to={to}
+                            end={end}
+                            className={({ isActive }) => `inline-flex items-center gap-2.5 px-3.5 min-h-[48px] rounded-xl text-sm font-semibold transition-colors no-underline ${
+                                isActive
+                                    ? 'bg-indigo-100 dark:bg-indigo-950/70 text-indigo-900 dark:text-indigo-200'
+                                    : 'text-stone-600 dark:text-slate-300 hover:bg-stone-100 dark:hover:bg-slate-800'
+                            }`}
+                        >
+                            <Icon size={18} />
+                            {label}
+                        </NavLink>
+                    ))}
+                </nav>
+            </aside>
+            <main className="flex-1 min-w-0 space-y-6">
                 {error && (
                     <div role="alert" className="rounded-xl border border-red-200 bg-red-50 dark:bg-red-950/30 p-3.5 text-sm text-red-700 dark:text-red-300">
                         {error}
@@ -356,8 +347,8 @@ const AgentSupervisionPage: React.FC<{ session: any }> = ({ session }) => {
 
                 <SupervisionContext.Provider value={supervision}>
                     <Routes>
-                        <Route index element={<OverviewPage />} />
-                        <Route path="officers" element={<OfficersPage />} />
+                        <Route index element={<AgentsPage />} />
+                        <Route path="officers" element={<Navigate to="/supervision" replace />} />
                         <Route path="create-agent" element={<CreateAgentPage />} />
                         <Route path="registrations" element={<RegistrationsPage />} />
                         <Route path="more" element={<MorePage loading={loading} onRefresh={() => void loadAll()} onSignOut={handleSignOut} />} />
@@ -366,6 +357,7 @@ const AgentSupervisionPage: React.FC<{ session: any }> = ({ session }) => {
                     </Routes>
                 </SupervisionContext.Provider>
             </main>
+            </div>
 
             {/* Phone bottom bar */}
             <BottomNav
@@ -379,7 +371,7 @@ const AgentSupervisionPage: React.FC<{ session: any }> = ({ session }) => {
                 })()}
                 items={[
                     ...NAV.map(({ to, label, Icon }) => ({ id: to, label, icon: <Icon size={22} />, onSelect: () => navigate(to) })),
-                    { id: 'more', label: 'More', icon: <MoreHorizontal size={22} />, onSelect: () => navigate('/supervision/more') },
+                    { id: 'more', label: 'Menu', icon: <MoreHorizontal size={22} />, onSelect: () => navigate('/supervision/more') },
                 ]}
             />
         </div>

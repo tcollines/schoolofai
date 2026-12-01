@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { AlertTriangle, Check, CheckCircle2, Copy, KeyRound, Loader2, MessageCircle, UserPlus } from 'lucide-react';
 import { BTN_PRIMARY, CARD, MUTED } from '../../learn/learnUi';
 import { fieldAgentCredentialsMessage, generateTempPassword, whatsappShare } from '../../../src/lib/staffApi';
@@ -6,12 +7,11 @@ import { INPUT } from './shared';
 import { useSupervision } from './SupervisionContext';
 import MakeStudentAgent from './MakeStudentAgent';
 
-/** Page 3: create a non-student field agent, and activate or deactivate existing agents. */
+/** Add agent: make a student an agent, or create a field-only agent. (Switching agents on or off is on the Agents page.) */
 const CreateAgentPage: React.FC = () => {
     const {
         handleCreateFieldAgent, createdAgent, copyText, copiedKey, newName, setNewName, newEmail, setNewEmail,
         newPhone, setNewPhone, newRole, setNewRole, newPassword, setNewPassword, createError, creating,
-        sortedAgents, togglingId, handleToggleActive,
     } = useSupervision();
 
     return (
@@ -116,43 +116,10 @@ const CreateAgentPage: React.FC = () => {
                 </button>
             </form>
 
-            {/* Existing Agents Roster + Activate/Deactivate */}
-            <div className={`${CARD} rounded-2xl p-6 space-y-4`}>
-                <div>
-                    <h2 className="font-serif text-xl font-bold">Manage Field Officers</h2>
-                    <p className={`text-xs mt-1 ${MUTED}`}>
-                        All active and inactive agents across Welile School of AI.
-                    </p>
-                </div>
-                <ul className="divide-y divide-stone-100 dark:divide-slate-800 max-h-[520px] overflow-y-auto">
-                    {sortedAgents.map(a => (
-                        <li key={a.id} className={`py-3 flex items-center justify-between gap-3 ${a.active ? '' : 'opacity-55'}`}>
-                            <div className="min-w-0">
-                                <div className="flex flex-wrap items-center gap-1.5">
-                                    <p className="font-semibold text-sm truncate">{a.name}</p>
-                                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                                        a.agent_type === 'field_only'
-                                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
-                                            : 'bg-violet-100 text-violet-800 dark:bg-violet-950/60 dark:text-violet-300'
-                                    }`}>
-                                        {a.agent_type === 'field_only' ? 'Field-Only' : 'Student Agent'}
-                                    </span>
-                                </div>
-                                <p className={`text-xs truncate ${MUTED}`}>
-                                    {[a.email, a.staff_code, `${a.registered} registered`].filter(Boolean).join(' · ')}
-                                </p>
-                            </div>
-                            <button
-                                type="button"
-                                disabled={togglingId === a.id}
-                                onClick={() => void handleToggleActive(a)}
-                                className="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold border border-stone-300 dark:border-slate-700 hover:bg-stone-100 dark:hover:bg-slate-800"
-                            >
-                                {togglingId === a.id ? '...' : a.active ? 'Deactivate' : 'Activate'}
-                            </button>
-                        </li>
-                    ))}
-                </ul>
+            {/* The agent list lives on the Agents page (it also has Switch off / Switch on for each agent) */}
+            <div className={`${CARD} rounded-2xl p-5`}>
+                <p className="m-0 text-sm font-semibold">Need to switch an agent on or off, or see an agent's students?</p>
+                <Link to="/supervision" className="mt-3 inline-flex items-center justify-center min-h-[48px] px-5 rounded-xl text-sm font-bold bg-indigo-600 text-white no-underline">Go to Agents</Link>
             </div>
         </div>
     );

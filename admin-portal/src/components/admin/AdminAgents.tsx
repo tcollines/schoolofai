@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pagination, usePaged } from './Pagination';
+import { DetailGrid, RecordRow } from './Compact';
 import { Link } from 'react-router-dom';
 import {
     Activity, Award, BookOpen, CalendarDays, Check, ChevronDown, ChevronUp, Clock, Copy,
@@ -599,143 +600,46 @@ const AdminAgents: React.FC = () => {
                     </div>
                 ) : (
                     <>
-                        <div ref={pagedReg.topRef} className="overflow-x-auto">
-                            <table className="w-full text-sm min-w-[780px]">
-                                <thead>
-                                    <tr className="text-left text-xs uppercase tracking-wider text-gray-500 dark:text-slate-400 bg-gray-50/70 dark:bg-slate-800/40">
-                                        <th className="py-3 px-4">Date</th>
-                                        <th className="py-3 px-3">Field Officer</th>
-                                        <th className="py-3 px-3">People Registered</th>
-                                        <th className="py-3 px-3">Account Status</th>
-                                        <th className="py-3 px-3 hidden md:table-cell">Locations Covered</th>
-                                        <th className="py-3 px-4 text-right hidden lg:table-cell">Field Window (EAT)</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
-                                    {pagedReg.rows.map(row => {
-                                        const isToday = row.reg_date === todayYmd;
-                                        const firstT = formatEatTime(row.first_reg_at);
-                                        const lastT = formatEatTime(row.last_reg_at);
-                                        const barPct = Math.max(8, Math.round((row.total_registered / maxSummaryCount) * 100));
-                                        return (
-                                            <tr
-                                                key={`${row.reg_date}-${row.staff_id}`}
-                                                onClick={() => {
-                                                    if (selectedAgentId !== row.staff_id) toggleSelectAgent(row.staff_id);
-                                                }}
-                                                title="Click to inspect this field officer's full student roster below"
-                                                className="cursor-pointer hover:bg-violet-50/50 dark:hover:bg-slate-800/40 transition-colors"
+                        <div ref={pagedReg.topRef} className="flex flex-col gap-2 p-3">
+                            <p className="m-0 text-xs font-semibold text-gray-700 dark:text-slate-200">
+                                Total ({filteredRegSummary.length} {filteredRegSummary.length === 1 ? 'record' : 'records'}): <b>{summaryTotals.total.toLocaleString()} {summaryTotals.total === 1 ? 'person' : 'people'}</b>
+                                {' · '}<span className="text-emerald-700 dark:text-emerald-400">{summaryTotals.opened} opened</span>
+                                {' · '}<span className="text-amber-700 dark:text-amber-400">{summaryTotals.waiting} waiting</span>
+                                {' · '}<span className="text-gray-500">({summaryTotals.total > 0 ? Math.round((summaryTotals.opened / summaryTotals.total) * 100) : 0}%)</span>
+                            </p>
+                            {pagedReg.rows.map(row => {
+                                const isToday = row.reg_date === todayYmd;
+                                const firstT = formatEatTime(row.first_reg_at);
+                                const lastT = formatEatTime(row.last_reg_at);
+                                return (
+                                    <RecordRow
+                                        key={`${row.reg_date}-${row.staff_id}`}
+                                        title={row.field_officer}
+                                        sub={`${formatSummaryDate(row.reg_date)}${isToday ? ' · Today' : ''}`}
+                                        chip={row.agent_type === 'field_only' ? <span className="shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">Field-Only</span> : undefined}
+                                        value={row.total_registered}
+                                        valueLabel={row.total_registered === 1 ? 'Person' : 'People'}
+                                        action={
+                                            <button
+                                                type="button"
+                                                onClick={() => { if (selectedAgentId !== row.staff_id) toggleSelectAgent(row.staff_id); }}
+                                                title="See this field officer's full student roster below"
+                                                className="min-h-[44px] px-3 rounded-[12px] text-xs font-semibold border border-stone-200 dark:border-slate-700 hover:bg-stone-100 dark:hover:bg-slate-800"
                                             >
-                                                <td className="py-3 px-4 whitespace-nowrap">
-                                                    <div className="flex items-center gap-2">
-                                                        <span className="font-semibold text-gray-900 dark:text-white">
-                                                            {formatSummaryDate(row.reg_date)}
-                                                        </span>
-                                                        {isToday && (
-                                                            <span className="text-[10px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
-                                                                Today
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                </td>
-
-                                                <td className="py-3 px-3">
-                                                    <div className="flex items-center gap-2.5">
-                                                        <div className="w-8 h-8 rounded-full bg-violet-100 dark:bg-violet-950/60 text-violet-700 dark:text-violet-300 flex items-center justify-center font-bold text-xs shrink-0">
-                                                            {row.field_officer.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()}
-                                                        </div>
-                                                        <div className="min-w-0">
-                                                            <div className="flex items-center gap-1.5 flex-wrap">
-                                                                <p className="font-semibold text-gray-900 dark:text-white truncate">{row.field_officer}</p>
-                                                                {row.agent_type === 'field_only' && (
-                                                                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
-                                                                        Field-Only
-                                                                    </span>
-                                                                )}
-                                                            </div>
-                                                            <p className="text-xs text-gray-500 dark:text-slate-400 truncate">
-                                                                {[row.staff_code, row.role].filter(Boolean).join(' · ') || 'Field Officer'}
-                                                            </p>
-                                                        </div>
-                                                    </div>
-                                                </td>
-
-                                                <td className="py-3 px-3 min-w-[175px]">
-                                                    <div className="flex items-baseline gap-2">
-                                                        <span className="text-lg font-extrabold text-gray-900 dark:text-white">
-                                                            {row.total_registered}
-                                                        </span>
-                                                        <span className="text-xs text-gray-500 dark:text-slate-400">
-                                                            {row.total_registered === 1 ? 'person' : 'people'}
-                                                            {row.link_signups > 0 ? ` (${row.field_registered} field · ${row.link_signups} link)` : ''}
-                                                        </span>
-                                                    </div>
-                                                    <div className="h-1.5 w-36 rounded-full bg-gray-100 dark:bg-slate-800 mt-1 overflow-hidden">
-                                                        <div className="h-full rounded-full bg-violet-600" style={{ width: `${barPct}%` }} />
-                                                    </div>
-                                                </td>
-
-                                                <td className="py-3 px-3 whitespace-nowrap">
-                                                    <div className="flex flex-wrap items-center gap-1.5">
-                                                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
-                                                            {row.accounts_opened} opened
-                                                        </span>
-                                                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
-                                                            {row.waiting_signup} waiting
-                                                        </span>
-                                                        <span className="text-[11px] text-gray-500 dark:text-slate-400 font-medium">
-                                                            ({row.conversion_pct}%)
-                                                        </span>
-                                                    </div>
-                                                </td>
-
-                                                <td className="py-3 px-3 hidden md:table-cell">
-                                                    {row.top_locations && row.top_locations.length > 0 ? (
-                                                        <div className="flex flex-wrap gap-1 max-w-[240px]">
-                                                            {row.top_locations.map(loc => (
-                                                                <span
-                                                                    key={loc.location}
-                                                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-slate-300"
-                                                                >
-                                                                    {loc.location} <b className="text-violet-700 dark:text-violet-300">{loc.count}</b>
-                                                                </span>
-                                                            ))}
-                                                        </div>
-                                                    ) : (
-                                                        <span className="text-xs text-gray-400">—</span>
-                                                    )}
-                                                </td>
-
-                                                <td className="py-3 px-4 text-right whitespace-nowrap hidden lg:table-cell text-xs font-mono text-gray-500 dark:text-slate-400">
-                                                    {firstT === lastT ? `${firstT} EAT` : `${firstT} – ${lastT} EAT`}
-                                                </td>
-                                            </tr>
-                                        );
-                                    })}
-                                </tbody>
-                                <tfoot>
-                                    <tr className="bg-gray-50/90 dark:bg-slate-800/60 border-t-2 border-gray-200 dark:border-slate-700 font-semibold text-xs">
-                                        <td className="py-3 px-4 text-gray-700 dark:text-slate-200" colSpan={2}>
-                                            Total ({filteredRegSummary.length} {filteredRegSummary.length === 1 ? 'record' : 'records'})
-                                        </td>
-                                        <td className="py-3 px-3 text-gray-900 dark:text-white text-sm font-extrabold">
-                                            {summaryTotals.total.toLocaleString()} {summaryTotals.total === 1 ? 'person' : 'people'}
-                                        </td>
-                                        <td className="py-3 px-3">
-                                            <span className="text-emerald-700 dark:text-emerald-400">{summaryTotals.opened} opened</span>
-                                            {' · '}
-                                            <span className="text-amber-700 dark:text-amber-400">{summaryTotals.waiting} waiting</span>
-                                            {' · '}
-                                            <span className="text-gray-500">
-                                                ({summaryTotals.total > 0 ? Math.round((summaryTotals.opened / summaryTotals.total) * 100) : 0}%)
-                                            </span>
-                                        </td>
-                                        <td className="py-3 px-3 hidden md:table-cell text-gray-500 dark:text-slate-400" colSpan={2}>
-                                            Click any row to view that officer&apos;s full student list
-                                        </td>
-                                    </tr>
-                                </tfoot>
-                            </table>
+                                                Students
+                                            </button>
+                                        }
+                                        more={<DetailGrid items={[
+                                            { label: 'Date', value: formatSummaryDate(row.reg_date) },
+                                            { label: 'Officer', value: [row.staff_code, row.role].filter(Boolean).join(' · ') || 'Field Officer' },
+                                            { label: 'People registered', value: `${row.total_registered}${row.link_signups > 0 ? ` (${row.field_registered} field · ${row.link_signups} link)` : ''}` },
+                                            { label: 'Accounts', value: `${row.accounts_opened} opened · ${row.waiting_signup} waiting (${row.conversion_pct}%)` },
+                                            { label: 'Locations covered', value: row.top_locations && row.top_locations.length > 0 ? row.top_locations.map(loc => `${loc.location} ${loc.count}`).join(', ') : '—' },
+                                            { label: 'Field window (EAT)', value: firstT === lastT ? `${firstT} EAT` : `${firstT} – ${lastT} EAT` },
+                                        ]} />}
+                                    />
+                                );
+                            })}
                         </div>
                         <div className="px-3 pb-3"><Pagination paged={pagedReg} /></div>
                     </>
@@ -819,147 +723,72 @@ const AdminAgents: React.FC = () => {
                         No agents match the current filter.
                     </div>
                 ) : (
-                    <><div ref={pagedAgents.topRef} className="overflow-x-auto">
-                        <table className="w-full text-sm">
-                            <thead>
-                                <tr className="text-left text-xs uppercase tracking-wider text-stone-500 dark:text-slate-400 bg-panel dark:bg-night-3/50">
-                                    <th className="py-3 px-4">Agent</th>
-                                    <th className="py-3 px-3 text-right">Registered</th>
-                                    <th className="py-3 px-3 text-right">Waiting</th>
-                                    <th className="py-3 px-3 text-right">Accounts</th>
-                                    <th className="py-3 px-3 text-right">Studying</th>
-                                    <th className="py-3 px-3 text-right">Live / Done</th>
-                                    <th className="py-3 px-3 hidden md:table-cell">14d Trend</th>
-                                    <th className="py-3 px-3 hidden lg:table-cell">Last Activity</th>
-                                    <th className="py-3 px-3 text-right">Link</th>
-                                    <th className="py-3 px-4 text-right">Details</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-stone-100 dark:divide-slate-800">
-                                {pagedAgents.rows.map(a => {
-                                    const isSelected = selectedAgentId === a.id;
-                                    const waitingCount = a.waiting ?? Math.max(0, a.registered - a.accounts);
-                                    const totalStudents = a.total_students ?? Math.max(a.registered, a.accounts);
-                                    const convPct = totalStudents > 0 ? Math.round((a.accounts / totalStudents) * 100) : 0;
-                                    return (
-                                        <tr
-                                            key={a.id}
+                    <><div ref={pagedAgents.topRef} className="flex flex-col gap-2 p-3">
+                        {pagedAgents.rows.map(a => {
+                            const isSelected = selectedAgentId === a.id;
+                            const waitingCount = a.waiting ?? Math.max(0, a.registered - a.accounts);
+                            const totalStudents = a.total_students ?? Math.max(a.registered, a.accounts);
+                            const convPct = totalStudents > 0 ? Math.round((a.accounts / totalStudents) * 100) : 0;
+                            return (
+                                <RecordRow
+                                    key={a.id}
+                                    className={a.active ? '' : 'opacity-60'}
+                                    title={a.name}
+                                    sub={`${a.recorded} studying · ${a.registered_today ? `+${a.registered_today} today` : `${a.accounts} accounts`}`}
+                                    chip={!a.active ? <span className="shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-stone-200 dark:bg-slate-700 text-stone-600 dark:text-slate-300">Inactive</span> : undefined}
+                                    value={a.registered}
+                                    valueLabel="Registered"
+                                    action={
+                                        <button
+                                            type="button"
                                             onClick={() => toggleSelectAgent(a.id)}
-                                            className={`cursor-pointer transition-colors ${
-                                                isSelected
-                                                    ? 'bg-brand-soft dark:bg-night-3'
-                                                    : 'hover:bg-stone-50 dark:hover:bg-slate-800/40'
-                                            } ${a.active ? '' : 'opacity-60'}`}
+                                            className={`min-h-[44px] inline-flex items-center gap-1 px-3 rounded-[12px] text-xs font-semibold border transition-colors ${isSelected ? 'bg-brand text-white border-violet-600' : 'border-stone-200 dark:border-slate-700 hover:bg-stone-100 dark:hover:bg-slate-800'}`}
                                         >
-                                            <td className="py-3.5 px-4">
-                                                <div className="flex items-center gap-2.5 min-w-[180px]">
-                                                    <div className={`w-9 h-9 rounded-full flex items-center justify-center font-bold text-xs shrink-0 ${
-                                                        a.registered > 0
-                                                            ? 'bg-violet-100 text-violet-700 dark:bg-violet-950/60 dark:text-violet-300'
-                                                            : 'bg-stone-100 text-stone-600 dark:bg-slate-800 dark:text-slate-400'
-                                                    }`}>
-                                                        {a.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()}
-                                                    </div>
-                                                    <div className="min-w-0">
-                                                        <div className="flex items-center gap-1.5">
-                                                            <p className="font-semibold text-stone-900 dark:text-white truncate">{a.name}</p>
-                                                            {!a.active && (
-                                                                <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-stone-200 dark:bg-slate-700 text-stone-600 dark:text-slate-300">
-                                                                    Inactive
-                                                                </span>
-                                                            )}
-                                                        </div>
-                                                        <p className="text-xs text-stone-500 dark:text-slate-400 truncate">
-                                                            {[a.email, a.staff_code, a.role].filter(Boolean).join(' · ')}
-                                                        </p>
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td className="py-3.5 px-3 text-right whitespace-nowrap">
-                                                <span className="text-base font-extrabold text-stone-900 dark:text-white">{a.registered}</span>
-                                                {(a.registered_today || 0) > 0 && (
-                                                    <span className="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-mint-soft text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
-                                                        +{a.registered_today} today
-                                                    </span>
-                                                )}
-                                            </td>
-                                            <td className="py-3.5 px-3 text-right whitespace-nowrap">
-                                                <span className={`font-semibold ${waitingCount > 0 ? 'text-amber-700 dark:text-amber-400' : 'text-stone-400'}`}>
-                                                    {waitingCount}
-                                                </span>
-                                            </td>
-                                            <td className="py-3.5 px-3 text-right whitespace-nowrap">
-                                                <span className="font-bold text-stone-900 dark:text-white">{a.accounts}</span>
-                                                {totalStudents > 0 && (
-                                                    <span className="block text-[11px] text-stone-500 dark:text-slate-400">{convPct}%</span>
-                                                )}
-                                            </td>
-                                            <td className="py-3.5 px-3 text-right whitespace-nowrap">
-                                                <span className="font-semibold text-violet-700 dark:text-violet-300">{a.recorded}</span>
-                                            </td>
-                                            <td className="py-3.5 px-3 text-right whitespace-nowrap">
-                                                <span className="text-xs text-stone-600 dark:text-slate-300">
-                                                    {a.live} live · <b className="text-mint dark:text-emerald-400">{a.completed}</b> cert
-                                                </span>
-                                            </td>
-                                            <td className="py-3.5 px-3 hidden md:table-cell">
+                                            {isSelected ? <>Hide <ChevronUp size={13} /></> : <>Students <ChevronDown size={13} /></>}
+                                        </button>
+                                    }
+                                    more={
+                                        <div className="space-y-3">
+                                            <DetailGrid items={[
+                                                { label: 'Registered', value: a.registered },
+                                                { label: 'Registered today', value: a.registered_today || 0 },
+                                                { label: 'Waiting', value: waitingCount },
+                                                { label: 'Accounts', value: totalStudents > 0 ? `${a.accounts} (${convPct}%)` : a.accounts },
+                                                { label: 'Studying', value: a.recorded },
+                                                { label: 'Live / done', value: `${a.live} live · ${a.completed} cert` },
+                                                { label: 'Last activity', value: <span className="inline-flex items-center gap-1"><Clock size={12} />{timeAgo(a.last_activity_at)}</span> },
+                                                { label: 'Contact', value: [a.email, a.staff_code, a.role].filter(Boolean).join(' · ') },
+                                            ]} />
+                                            <div>
+                                                <p className="m-0 mb-1 text-[11px] font-bold uppercase tracking-wide text-stone-500 dark:text-slate-400">14-day trend</p>
                                                 <MiniSparkline data={a.daily_registered || a.daily || []} />
-                                            </td>
-                                            <td className="py-3.5 px-3 hidden lg:table-cell whitespace-nowrap text-xs text-stone-500 dark:text-slate-400">
-                                                <span className="inline-flex items-center gap-1">
-                                                    <Clock size={12} />
-                                                    {timeAgo(a.last_activity_at)}
-                                                </span>
-                                            </td>
-                                            <td className="py-3.5 px-3 text-right whitespace-nowrap">
-                                                {a.slug ? (
-                                                    <div className="inline-flex flex-col items-end gap-1">
-                                                        <button
-                                                            type="button"
-                                                            onClick={e => { e.stopPropagation(); void copyText(`${origin}/join/${a.slug}`, `row-${a.id}`); }}
-                                                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[12px] text-xs font-semibold bg-brand text-white hover:bg-brand-mid"
-                                                        >
-                                                            {copiedKey === `row-${a.id}` ? <><Check size={13} /> Copied</> : <><Copy size={13} /> Copy link</>}
-                                                        </button>
-                                                        <button
-                                                            type="button"
-                                                            onClick={e => {
-                                                                e.stopPropagation();
-                                                                if (selectedAgentId !== a.id) toggleSelectAgent(a.id);
-                                                                setTimeout(() => document.getElementById('agent-links-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
-                                                            }}
-                                                            className="text-[11px] font-semibold underline text-stone-600 dark:text-slate-300"
-                                                        >
-                                                            All links
-                                                        </button>
-                                                    </div>
-                                                ) : <span className="text-[11px] text-stone-400">No link yet</span>}
-                                            </td>
-                                            <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                                                <button
-                                                    type="button"
-                                                    onClick={e => {
-                                                        e.stopPropagation();
-                                                        toggleSelectAgent(a.id);
-                                                    }}
-                                                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[12px] text-xs font-semibold border transition-colors ${
-                                                        isSelected
-                                                            ? 'bg-brand text-white border-violet-600'
-                                                            : 'border-stone-200 dark:border-slate-700 hover:bg-stone-100 dark:hover:bg-slate-800'
-                                                    }`}
-                                                >
-                                                    {isSelected ? (
-                                                        <>Hide <ChevronUp size={13} /></>
-                                                    ) : (
-                                                        <>Students <ChevronDown size={13} /></>
-                                                    )}
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    );
-                                })}
-                            </tbody>
-                        </table>
+                                            </div>
+                                            {a.slug ? (
+                                                <div className="flex flex-wrap items-center gap-3">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => { void copyText(`${origin}/join/${a.slug}`, `row-${a.id}`); }}
+                                                        className="inline-flex items-center gap-1 min-h-[44px] px-3 rounded-[12px] text-sm font-semibold bg-brand text-white hover:bg-brand-mid"
+                                                    >
+                                                        {copiedKey === `row-${a.id}` ? <><Check size={14} /> Copied</> : <><Copy size={14} /> Copy link</>}
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            if (selectedAgentId !== a.id) toggleSelectAgent(a.id);
+                                                            setTimeout(() => document.getElementById('agent-links-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
+                                                        }}
+                                                        className="min-h-[44px] text-sm font-semibold underline text-stone-600 dark:text-slate-300"
+                                                    >
+                                                        All links
+                                                    </button>
+                                                </div>
+                                            ) : <span className="text-[12px] text-stone-400">No link yet</span>}
+                                        </div>
+                                    }
+                                />
+                            );
+                        })}
                     </div>
                     <Pagination paged={pagedAgents} />
                     </>
@@ -1186,50 +1015,24 @@ const AdminAgents: React.FC = () => {
                                 {clients.length === 0 ? 'No students registered by this agent in this period.' : 'No students match your search.'}
                             </p>
                         ) : (
-                            <><div ref={pagedClients.topRef} className="overflow-x-auto rounded-[14px] border border-stone-100 dark:border-slate-800">
-                                <table className="w-full text-sm">
-                                    <thead>
-                                        <tr className="text-left text-xs uppercase text-stone-500 dark:text-slate-400 bg-panel dark:bg-night-3/50">
-                                            <th className="py-2.5 px-3">Date</th>
-                                            <th className="py-2.5 px-3">Student</th>
-                                            <th className="py-2.5 px-3">Contact</th>
-                                            <th className="py-2.5 px-3">Location</th>
-                                            <th className="py-2.5 px-3 hidden sm:table-cell">Programme</th>
-                                            <th className="py-2.5 px-3 hidden md:table-cell">Registered By</th>
-                                            <th className="py-2.5 px-3 text-right">Stage</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-stone-100 dark:divide-slate-800">
-                                        {pagedClients.rows.map((c, idx) => (
-                                            <tr key={`${c.phone || c.email || c.name}-${idx}`} className="hover:bg-stone-50/60 dark:hover:bg-slate-800/30">
-                                                <td className="py-2.5 px-3 whitespace-nowrap text-xs text-stone-500 dark:text-slate-400">
-                                                    {formatEatDate(c.joined)}
-                                                </td>
-                                                <td className="py-2.5 px-3 font-medium text-stone-900 dark:text-white">
-                                                    {c.name || '(no name)'}
-                                                </td>
-                                                <td className="py-2.5 px-3 text-xs text-stone-600 dark:text-slate-300">
-                                                    {c.phone && <div className="font-mono">{c.phone}</div>}
-                                                    {c.email && <div className="text-stone-500 dark:text-slate-400 truncate max-w-[200px]">{c.email}</div>}
-                                                </td>
-                                                <td className="py-2.5 px-3 text-xs text-stone-600 dark:text-slate-300">
-                                                    {c.location || '—'}
-                                                </td>
-                                                <td className="py-2.5 px-3 text-xs text-stone-600 dark:text-slate-300 hidden sm:table-cell">
-                                                    {canonicalCourse(c.course) || COURSE_NAME}
-                                                </td>
-                                                <td className="py-2.5 px-3 text-xs font-medium text-stone-700 dark:text-slate-200 hidden md:table-cell">
-                                                    {c.registered_by || selectedAgent.name}
-                                                </td>
-                                                <td className="py-2.5 px-3 text-right whitespace-nowrap">
-                                                    <span className={`inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full ${STAGE_STYLES[c.stage] || 'bg-stone-100 text-stone-800'}`}>
-                                                        {c.stage}
-                                                    </span>
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
+                            <><div ref={pagedClients.topRef} className="flex flex-col gap-2">
+                                {pagedClients.rows.map((c, idx) => (
+                                    <RecordRow
+                                        key={`${c.phone || c.email || c.name}-${idx}`}
+                                        title={c.name || '(no name)'}
+                                        sub={`${formatEatDate(c.joined)}${c.location ? ` · ${c.location}` : ''}`}
+                                        chip={<span className={`shrink-0 inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full ${STAGE_STYLES[c.stage] || 'bg-stone-100 text-stone-800'}`}>{c.stage}</span>}
+                                        more={<DetailGrid items={[
+                                            { label: 'Date', value: formatEatDate(c.joined) },
+                                            { label: 'Phone', value: c.phone ? <span className="font-mono">{c.phone}</span> : '' },
+                                            { label: 'Email', value: c.email },
+                                            { label: 'Location', value: c.location || '—' },
+                                            { label: 'Programme', value: canonicalCourse(c.course) || COURSE_NAME },
+                                            { label: 'Registered by', value: c.registered_by || selectedAgent.name },
+                                            { label: 'Stage', value: c.stage },
+                                        ]} />}
+                                    />
+                                ))}
                             </div>
                             <Pagination paged={pagedClients} />
                             </>

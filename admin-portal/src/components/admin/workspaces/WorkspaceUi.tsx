@@ -49,3 +49,31 @@ export const NewRequestButton: React.FC<HomeProps> = ({ go }) => (
 export const Notice: React.FC<{ children: React.ReactNode }> = ({ children }) => (
     <p role="status" className="m-0 mt-3 text-sm text-amber-700 dark:text-amber-400">{children}</p>
 );
+
+/** One compact strip of numbers (the same canonical labels everywhere). Replaces rows of separate tiles. */
+export const StatsStrip: React.FC<{ items: { label: string; value: React.ReactNode }[]; onClick?: () => void }> = ({ items, onClick }) => {
+    const body = (
+        <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
+            {items.map(i => (
+                <div key={i.label} className="text-center min-w-0">
+                    <p className="m-0 text-[22px] leading-none font-extrabold tabular-nums">{i.value}</p>
+                    <p className="m-0 mt-1 text-[10px] font-bold uppercase tracking-wide text-[#6B6680] dark:text-slate-400 leading-tight">{i.label}</p>
+                </div>
+            ))}
+        </div>
+    );
+    const cls = 'w-full rounded-[18px] bg-white dark:bg-night-2 px-3 py-4 border-0 text-left';
+    return onClick ? <button type="button" onClick={onClick} className={`press ${cls} cursor-pointer text-ink dark:text-white`}>{body}</button> : <div className={`${cls} text-ink dark:text-white`}>{body}</div>;
+};
+
+/** One row of request counts that opens the Requests tab (replaces repeated tiles and badges). */
+export const RequestsRow: React.FC<{ items: { label: string; value: number; to: string }[]; go: (path: string) => void }> = ({ items, go }) => (
+    <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
+        {items.map(i => (
+            <button key={i.label} type="button" onClick={() => go(i.to)} className="press min-h-[72px] rounded-[18px] bg-white dark:bg-night-2 px-3 py-3 border-0 cursor-pointer text-center text-ink dark:text-white">
+                <span className="block text-[26px] leading-none font-extrabold tabular-nums">{i.value}</span>
+                <span className="block mt-1 text-[12px] font-semibold text-[#6B6680] dark:text-slate-400">{i.label}</span>
+            </button>
+        ))}
+    </div>
+);

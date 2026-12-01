@@ -119,7 +119,7 @@ const RequisitionCard: React.FC<Props> = ({ req, role, meId, onChanged }) => {
     const events = req.events || [];
 
     return (
-        <article className={`${card} p-4 border border-stone-100 dark:border-slate-800`}>
+        <article className={`${card} p-3.5 border border-stone-100 dark:border-slate-800`}>
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                     <p className="m-0 text-xs font-bold text-stone-500 dark:text-slate-400">{req.number}</p>
@@ -131,25 +131,11 @@ const RequisitionCard: React.FC<Props> = ({ req, role, meId, onChanged }) => {
                 <p className="m-0 shrink-0 text-right text-base font-extrabold text-brand">{formatUgx(req.amount_ugx)}</p>
             </div>
 
-            <div className="mt-3 flex flex-wrap items-center gap-2">
+            <div className="mt-2 flex flex-wrap items-center gap-2">
                 <span className={`inline-block rounded-full px-3 py-1 text-xs font-bold ${TONE_CLASS[stage.tone]}`}>{stage.label}</span>
             </div>
-            <p className="m-0 mt-2 text-sm text-stone-600 dark:text-slate-300">{stage.next}</p>
-
-            {/* progress strip */}
-            <ol className="m-0 mt-3 p-0 list-none grid grid-cols-4 gap-1" aria-label="Progress">
-                {STEPS.map((s, i) => (
-                    <li key={s} className="flex flex-col items-center gap-1 text-center">
-                        <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${dotClass[dots[i]]}`}>
-                            {dots[i] === 'done' ? '✓' : dots[i] === 'stopped' || dots[i] === 'cancelled' ? '✕' : i + 1}
-                        </span>
-                        <span className="text-[11px] font-semibold text-stone-600 dark:text-slate-300">{s}</span>
-                    </li>
-                ))}
-            </ol>
-
             {/* actions */}
-            {!mode && (canReview || canApprove || canPay || canCancel) && (
+            {!mode && (canReview || canApprove || canPay) && (
                 <div className="mt-4 flex flex-wrap gap-2">
                     {canReview && (<>
                         <button type="button" className={btnGo} onClick={() => start('accept')}>Accept</button>
@@ -160,7 +146,6 @@ const RequisitionCard: React.FC<Props> = ({ req, role, meId, onChanged }) => {
                         <button type="button" className={btnNo} onClick={() => start('reject')}>Decline</button>
                     </>)}
                     {canPay && <button type="button" className={btnGo} onClick={() => start('paid')}>I have paid</button>}
-                    {canCancel && <button type="button" className={btnPlain} onClick={() => start('cancel')}>Cancel my request</button>}
                 </div>
             )}
 
@@ -202,14 +187,29 @@ const RequisitionCard: React.FC<Props> = ({ req, role, meId, onChanged }) => {
             <button
                 type="button"
                 onClick={() => setOpen(o => !o)}
-                className="mt-4 flex min-h-[48px] w-full items-center justify-center gap-1 rounded-[12px] text-sm font-bold text-brand"
+                className="mt-2 flex min-h-[44px] w-full items-center justify-center gap-1 rounded-[12px] text-sm font-bold text-brand"
                 aria-expanded={open}
             >
-                {open ? 'Hide details' : 'View details'} {open ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                {open ? 'View less' : 'View more'} {open ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
             </button>
 
             {open && (
                 <div className="mt-1 border-t border-stone-100 dark:border-slate-800 pt-3">
+            <p className="m-0 mt-0 text-sm text-stone-600 dark:text-slate-300">{stage.next}</p>
+
+            {/* progress strip */}
+            <ol className="m-0 mt-3 mb-3 p-0 list-none grid grid-cols-4 gap-1" aria-label="Progress">
+                {STEPS.map((s, i) => (
+                    <li key={s} className="flex flex-col items-center gap-1 text-center">
+                        <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${dotClass[dots[i]]}`}>
+                            {dots[i] === 'done' ? '✓' : dots[i] === 'stopped' || dots[i] === 'cancelled' ? '✕' : i + 1}
+                        </span>
+                        <span className="text-[11px] font-semibold text-stone-600 dark:text-slate-300">{s}</span>
+                    </li>
+                ))}
+            </ol>
+
+                    {canCancel && !mode && <button type="button" className={`${btnPlain} mt-3 w-full`} onClick={() => start('cancel')}>Cancel my request</button>}
                     <p className={label}>Why it is needed</p>
                     <p className="m-0 whitespace-pre-wrap text-sm break-words">{req.why}</p>
 

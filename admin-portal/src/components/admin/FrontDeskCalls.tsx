@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Loader2, MessageCircle, Phone, Search } from 'lucide-react';
 import { Pagination, usePaged } from './Pagination';
+import { RecordRow } from './Compact';
 import { PersonRow, isOnline, kampalaDay } from '../../lib/peopleMetrics';
 import { LESSONS, indexPhysical } from '../../lib/physicalAttendance';
 import {
@@ -24,20 +25,79 @@ const wa = (p: string) => (p.startsWith('0') ? '256' + p.slice(1) : p.replace(/\
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Africa/Kampala' });
 const today = () => kampalaDay(Date.now());
 
-/** The call list: people who need a call first, then everyone else to follow up. Log each call in two taps. */
-const FrontDeskCalls: React.FC<{ data: FrontDeskData }> = ({ data }) => {
-    const { rows, marks, calls, setCalls, loading, callLast } = data;
-    // The dashboard's one-tap "Log call" arrives here with ?open=<person key>, so the log panel is already open for that person
-    const [sp] = useSearchParams();
-    const [filter, setFilter] = useState<Filter>(sp.get('open') ? 'all' : 'never');
-    const [q, setQ] = useState(sp.get('q') || '');
-    const [openKey, setOpenKey] = useState<string | null>(sp.get('open'));
+/** The log-call form for one person (outcome, next step, note, call-back date). It lives inside the row's "View more". */
+const CallLogPanel: React.FC<{ person: PersonRow; data: FrontDeskData }> = ({ person: p, data }) => {
+    const { calls, setCalls } = data;
     const [outcome, setOutcome] = useState<CallOutcome | null>(null);
     const [next, setNext] = useState<NextStep | null>(null);
     const [note, setNote] = useState('');
     const [followUp, setFollowUp] = useState('');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
+
+    const save = async () => {
+        if (!outcome || busy) return;
+        if (outcome === 'reached' && !next) { setError('Pick what they want to do next.'); return; }
+        const ref = { key: p.key, name: p.name, email: p.email, phone: p.phone };
+        const step = outcome === 'reached' ? next : null;
+        setBusy(true);
+        setError(null);
+        const previous: CallRow[] = calls;
+        setCalls(prev => applyLocalCall(prev, ref, outcome, step, note.trim() || null, followUp || null, null));
+        const res = await logCall(ref, outcome, step, note, followUp || null);
+        setBusy(false);
+        if (!res.ok) { setCalls(previous); setError(res.error || 'Could not save the call'); return; }
+        setOutcome(null); setNext(null); setNote(''); setFollowUp('');
+        // Reload so the call shows who made it and the follow-up status is up to date everywhere
+        void data.reload();
+    };
+
+    const bigBtn = (on: boolean) => `min-h-[56px] px-3 rounded-[14px] border text-base font-bold ${on ? 'bg-brand border-violet-600 text-white' : 'bg-white dark:bg-night-2 border-stone-300 dark:border-slate-600 text-stone-800 dark:text-slate-100'}`;
+    return (
+        <div className="space-y-3 rounded-[14px] border border-stone-200 dark:border-slate-700 p-3">
+            <div>
+                <p className="m-0 mb-2 text-xs font-bold uppercase tracking-wide text-stone-500 dark:text-slate-400">1. How did the call go?</p>
+                <div className="grid grid-cols-2 gap-2" role="group" aria-label="Call outcome">
+                    {OUTCOMES.map(o => <button key={o.id} type="button" aria-pressed={outcome === o.id} onClick={() => { setOutcome(o.id); if (o.id !== 'reached') setNext(null); }} className={bigBtn(outcome === o.id)}>{o.label}</button>)}
+                </div>
+            </div>
+            {outcome === 'reached' && (
+                <div>
+                    <p className="m-0 mb-2 text-xs font-bold uppercase tracking-wide text-stone-500 dark:text-slate-400">2. What do they want to do next?</p>
+                    <div className="grid grid-cols-2 gap-2" role="group" aria-label="Next step">
+                        {NEXT_STEPS.map(n => <button key={n.id} type="button" aria-pressed={next === n.id} onClick={() => setNext(n.id)} className={bigBtn(next === n.id)}>{n.label}</button>)}
+                    </div>
+                </div>
+            )}
+            {outcome && (
+                <>
+                    <label className="block">
+                        <span className="block mb-1 text-xs font-bold uppercase tracking-wide text-stone-500 dark:text-slate-400">Note (optional)</span>
+                        <textarea value={note} onChange={e => setNote(e.target.value)} rows={2} className="w-full rounded-[12px] border border-stone-200 dark:border-slate-700 bg-white dark:bg-night-2 px-3 py-2 text-base" />
+                    </label>
+                    <label className="block">
+                        <span className="block mb-1 text-xs font-bold uppercase tracking-wide text-stone-500 dark:text-slate-400">Call back on (optional)</span>
+                        <input type="date" value={followUp} min={today()} onChange={e => setFollowUp(e.target.value)} className="min-h-[48px] rounded-[12px] border border-stone-200 dark:border-slate-700 bg-white dark:bg-night-2 px-3 text-base" />
+                    </label>
+                </>
+            )}
+            {error && <p role="alert" className="m-0 rounded-[12px] bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 p-3 text-sm text-red-700 dark:text-red-300">{error}</p>}
+            <button type="button" disabled={!outcome || busy || (outcome === 'reached' && !next)} onClick={() => void save()}
+                className="w-full min-h-[56px] rounded-[14px] bg-emerald-600 text-white text-base font-extrabold inline-flex items-center justify-center gap-2 disabled:opacity-50">
+                {busy ? <><Loader2 size={16} className="animate-spin" /> Saving...</> : 'Save call'}
+            </button>
+        </div>
+    );
+};
+
+/** The call list: people who need a call first, then everyone else to follow up. Log each call in two taps. */
+const FrontDeskCalls: React.FC<{ data: FrontDeskData }> = ({ data }) => {
+    const { rows, loading, callLast } = data;
+    const { marks, calls } = data;
+    // The dashboard's one-tap "Log call" arrives here with ?open=<person key>, so the log panel is already open for that person
+    const [sp] = useSearchParams();
+    const [filter, setFilter] = useState<Filter>(sp.get('open') ? 'all' : 'never');
+    const [q, setQ] = useState(sp.get('q') || '');
 
     const lessonsFor = useMemo(() => indexPhysical(marks), [marks]);
     const callIndex = useMemo(() => indexCalls(calls), [calls]);
@@ -98,29 +158,7 @@ const FrontDeskCalls: React.FC<{ data: FrontDeskData }> = ({ data }) => {
         return { never, due, interested, converted, all: rows.length } as Record<Filter, number>;
     }, [rows, callIndex, lessonsFor]);
 
-    const open = (p: PersonRow) => {
-        if (openKey === p.key) { setOpenKey(null); return; }
-        setOpenKey(p.key); setOutcome(null); setNext(null); setNote(''); setFollowUp(''); setError(null);
-    };
-
-    const save = async (p: PersonRow) => {
-        if (!outcome || busy) return;
-        if (outcome === 'reached' && !next) { setError('Pick what they want to do next.'); return; }
-        const ref = { key: p.key, name: p.name, email: p.email, phone: p.phone };
-        const step = outcome === 'reached' ? next : null;
-        setBusy(true);
-        setError(null);
-        const previous: CallRow[] = calls;
-        setCalls(prev => applyLocalCall(prev, ref, outcome, step, note.trim() || null, followUp || null, null));
-        const res = await logCall(ref, outcome, step, note, followUp || null);
-        setBusy(false);
-        if (!res.ok) { setCalls(previous); setError(res.error || 'Could not save the call'); return; }
-        setOpenKey(null);
-        // Reload so the call shows who made it and the follow-up status is up to date everywhere
-        void data.reload();
-    };
-
-    const bigBtn = (on: boolean) => `min-h-[56px] px-3 rounded-[14px] border text-base font-bold ${on ? 'bg-brand border-violet-600 text-white' : 'bg-white dark:bg-night-2 border-stone-300 dark:border-slate-600 text-stone-800 dark:text-slate-100'}`;
+    const openKey = sp.get('open');
 
     return (
         <section className={`${card} p-4 sm:p-5 space-y-3`}>
@@ -143,76 +181,45 @@ const FrontDeskCalls: React.FC<{ data: FrontDeskData }> = ({ data }) => {
 
             <div ref={paged.topRef} />
             <ul className="m-0 p-0 list-none space-y-2">
-                {paged.rows.map(({ p, last, hq, due, needsCall }) => {
-                    const isOpen = openKey === p.key;
-                    return (
-                        <li key={p.key} className={`rounded-[14px] border ${due ? 'border-amber-400 bg-amber-50/60 dark:bg-amber-950/20' : 'border-stone-200 dark:border-slate-700'}`}>
-                            <div className="flex items-start gap-3 min-h-[64px] p-3">
-                                <div className="min-w-0 flex-1">
-                                    <div className="flex flex-wrap items-center gap-1.5">
-                                        <p className="m-0 font-bold text-base break-words">{p.name || '(no name)'}</p>
-                                        {needsCall && <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">No email</span>}
-                                        {due && <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500 text-white">Call back due</span>}
-                                    </div>
-                                    <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
+                {paged.rows.map(({ p, last, hq, due, needsCall }) => (
+                    <li key={p.key}>
+                        <RecordRow
+                            className={due ? '!border-amber-400 !bg-amber-50/60 dark:!bg-amber-950/20' : ''}
+                            defaultOpen={openKey === p.key}
+                            title={<span className="break-words whitespace-normal">{p.name || '(no name)'}</span>}
+                            chip={<>
+                                {needsCall && <span className="shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">No email</span>}
+                                {due && <span className="shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500 text-white">Call back due</span>}
+                            </>}
+                            sub={last ? `Last call: ${outcomeLabel(last.outcome)} · ${day(last.called_at)}` : 'Never called'}
+                            action={p.phone
+                                ? <a href={`tel:+${wa(p.phone)}`} className="min-h-[52px] min-w-[88px] rounded-[14px] bg-emerald-600 text-white text-base font-extrabold inline-flex items-center justify-center gap-1.5 no-underline"><Phone size={16} /> Call</a>
+                                : <span className="text-xs text-stone-500">No phone</span>}
+                            more={
+                                <div className="space-y-3">
+                                    <div className="flex flex-wrap items-center gap-2 text-sm">
                                         {p.phone
                                             ? <>
-                                                <a href={`tel:+${wa(p.phone)}`} className="inline-flex items-center gap-1 min-h-[44px] font-mono font-semibold text-violet-700 dark:text-violet-300 no-underline"><Phone size={14} /> +{wa(p.phone)}</a>
+                                                <span className="font-mono font-semibold text-violet-700 dark:text-violet-300">+{wa(p.phone)}</span>
                                                 <a href={startStudyingUrl(p.phone, p.name)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 min-h-[44px] px-2 font-semibold text-emerald-700 dark:text-emerald-400 no-underline"><MessageCircle size={14} /> WhatsApp</a>
                                             </>
                                             : <span className="text-xs text-stone-500">No phone number</span>}
                                     </div>
-                                    <p className="m-0 text-xs text-stone-500 dark:text-slate-400">
-                                        {last
-                                            ? <>Last call: <b>{outcomeLabel(last.outcome)}</b>{last.next_step ? ` · ${nextStepLabel(last.next_step)}` : ''} · {day(last.called_at)}{last.caller_name ? ` · ${last.caller_name}` : ''}{last.follow_up_on ? ` · call back ${day(last.follow_up_on)}` : ''}</>
-                                            : 'Never called'}
-                                    </p>
-                                    <div className="mt-1 flex items-center gap-1" aria-label={`Attended at HQ: ${hq.length ? hq.map(n => `lesson ${n}`).join(', ') : 'none yet'}`}>
+                                    {last && (
+                                        <p className="m-0 text-sm text-stone-600 dark:text-slate-300">
+                                            Last call: <b>{outcomeLabel(last.outcome)}</b>{last.next_step ? ` · ${nextStepLabel(last.next_step)}` : ''} · {day(last.called_at)}{last.caller_name ? ` · ${last.caller_name}` : ''}{last.follow_up_on ? ` · call back ${day(last.follow_up_on)}` : ''}
+                                        </p>
+                                    )}
+                                    <div className="flex items-center gap-1" aria-label={`Attended at HQ: ${hq.length ? hq.map(n => `lesson ${n}`).join(', ') : 'none yet'}`}>
+                                        <span className="mr-1 text-xs text-stone-500">At HQ</span>
                                         {LESSONS.map(l => <span key={l.no} className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-[11px] font-bold ${hq.includes(l.no) ? 'bg-emerald-600 text-white' : 'bg-stone-100 dark:bg-slate-800 text-stone-400'}`}>{l.no}</span>)}
                                     </div>
+                                    <CallLogPanel person={p} data={data} />
                                 </div>
-                                <button type="button" onClick={() => open(p)} aria-expanded={isOpen}
-                                    className={`shrink-0 min-w-[96px] min-h-[56px] px-3 rounded-[14px] border text-base font-extrabold ${isOpen ? 'bg-stone-100 dark:bg-slate-800 border-stone-300 dark:border-slate-600' : 'bg-brand border-violet-600 text-white'}`}>{isOpen ? 'Close' : 'Log call'}</button>
-                            </div>
-
-                            {isOpen && (
-                                <div className="border-t border-stone-200 dark:border-slate-700 p-3 space-y-3">
-                                    <div>
-                                        <p className="m-0 mb-2 text-xs font-bold uppercase tracking-wide text-stone-500 dark:text-slate-400">1. How did the call go?</p>
-                                        <div className="grid grid-cols-2 gap-2" role="group" aria-label="Call outcome">
-                                            {OUTCOMES.map(o => <button key={o.id} type="button" aria-pressed={outcome === o.id} onClick={() => { setOutcome(o.id); if (o.id !== 'reached') setNext(null); }} className={bigBtn(outcome === o.id)}>{o.label}</button>)}
-                                        </div>
-                                    </div>
-                                    {outcome === 'reached' && (
-                                        <div>
-                                            <p className="m-0 mb-2 text-xs font-bold uppercase tracking-wide text-stone-500 dark:text-slate-400">2. What do they want to do next?</p>
-                                            <div className="grid grid-cols-2 gap-2" role="group" aria-label="Next step">
-                                                {NEXT_STEPS.map(n => <button key={n.id} type="button" aria-pressed={next === n.id} onClick={() => setNext(n.id)} className={bigBtn(next === n.id)}>{n.label}</button>)}
-                                            </div>
-                                        </div>
-                                    )}
-                                    {outcome && (
-                                        <>
-                                            <label className="block">
-                                                <span className="block mb-1 text-xs font-bold uppercase tracking-wide text-stone-500 dark:text-slate-400">Note (optional)</span>
-                                                <textarea value={note} onChange={e => setNote(e.target.value)} rows={2} className="w-full rounded-[12px] border border-stone-200 dark:border-slate-700 bg-white dark:bg-night-2 px-3 py-2 text-base" />
-                                            </label>
-                                            <label className="block">
-                                                <span className="block mb-1 text-xs font-bold uppercase tracking-wide text-stone-500 dark:text-slate-400">Call back on (optional)</span>
-                                                <input type="date" value={followUp} min={today()} onChange={e => setFollowUp(e.target.value)} className="min-h-[48px] rounded-[12px] border border-stone-200 dark:border-slate-700 bg-white dark:bg-night-2 px-3 text-base" />
-                                            </label>
-                                        </>
-                                    )}
-                                    {error && <p role="alert" className="m-0 rounded-[12px] bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 p-3 text-sm text-red-700 dark:text-red-300">{error}</p>}
-                                    <button type="button" disabled={!outcome || busy || (outcome === 'reached' && !next)} onClick={() => void save(p)}
-                                        className="w-full min-h-[56px] rounded-[14px] bg-emerald-600 text-white text-base font-extrabold inline-flex items-center justify-center gap-2 disabled:opacity-50">
-                                        {busy ? <><Loader2 size={16} className="animate-spin" /> Saving...</> : 'Save call'}
-                                    </button>
-                                </div>
-                            )}
-                        </li>
-                    );
-                })}
+                            }
+                        />
+                    </li>
+                ))}
             </ul>
             {rows.length > 0 && items.length === 0 && <p className="m-0 py-6 text-center text-stone-500">No one matches. Try another filter, or clear the search.</p>}
             <Pagination paged={paged} />

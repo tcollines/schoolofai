@@ -11,6 +11,7 @@ import { COURSE_NAME, GLOSSARY, GROUP_ORDER, GroupId, HQ_GROUPS, inGroup, isOnli
 import type { LessonsFor } from '../../lib/physicalAttendance';
 import HqLessons from './HqLessons';
 import Pagination, { usePaged } from './Pagination';
+import { DetailGrid, RecordRow } from './Compact';
 
 type Stage = 'Registered' | 'Account opened' | 'In course' | 'Studying' | 'Joined live' | 'Passed final' | 'Completed';
 
@@ -350,246 +351,91 @@ const AdminRegistrationPipeline: React.FC<{ course: string; data?: PipelineData;
 
             {rows && (
                 <div ref={paged.topRef}>
-                  <div className="hidden md:block overflow-x-auto">
-                    <table className="w-full text-sm min-w-[860px]">
-                        <thead>
-                            <tr className="text-left text-xs uppercase text-stone-500 dark:text-slate-400 border-b border-stone-100 dark:border-slate-800">
-                                <th className="py-2.5 pr-3">Student</th>
-                                <th className="pr-3">Contact</th>
-                                <th className="pr-3">Stage & Progress</th>
-                                <th className="pr-3">Source / Agent</th>
-                                <th className="pr-3">Activity</th>
-                                <th className="pr-3">Follow-up</th>
-                                <th>Note</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {paged.rows.map(r => {
-                                const stageMeta = STAGES.find(s => s.id === r.stage);
-                                const pct = r.progress_pct ?? 0;
-                                const itemsDone = r.items_done ?? 0;
-                                const totalItems = r.total_items ?? 38;
-                                return (
-                                    <tr key={r.key} className="border-t border-stone-100 dark:border-slate-800 align-top hover:bg-stone-50/50 dark:hover:bg-slate-800/30">
-                                        <td className="py-3 pr-3">
-                                            <div className="flex items-center gap-1.5 flex-wrap">
-                                                <span className="font-semibold text-stone-900 dark:text-white">{r.name || '(no name)'}</span>
-                                                {r.app_installed && (
-                                                    <span title="Installed Welile app" className="inline-flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded bg-violet-100 text-violet-700 dark:bg-violet-950/60 dark:text-violet-300">
-                                                        <Smartphone size={10} /> App
-                                                    </span>
-                                                )}
-                                            </div>
-                                            {r.location && <span className="block text-xs text-stone-500 dark:text-slate-400">{r.location}</span>}
-                                            {(r.courses || []).length > 0 && (
-                                                <span className="mt-1 flex flex-wrap gap-1">
-                                                    {(r.courses || []).map(c => <span key={c} className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-stone-100 dark:bg-slate-800 text-stone-600 dark:text-slate-300">{c}{r.paid_enrolled && c !== COURSE_NAME && !c.toLowerCase().includes('general') ? ' · paid' : ''}</span>)}
-                                                </span>
-                                            )}
-                                        </td>
-
-                                        <td className="py-3 pr-3">
-                                            <div className="flex items-center gap-1.5">
-                                                {r.phone && <a href={`tel:+${wa(r.phone)}`} aria-label="Call" className="p-1.5 rounded-md border border-stone-200 dark:border-slate-700 hover:bg-stone-100 dark:hover:bg-slate-800"><Phone size={13} /></a>}
-                                                {r.phone && <a href={`https://wa.me/${wa(r.phone)}?text=${encodeURIComponent(`Hello ${(r.name || '').split(' ')[0]}, this is Welile School of AI. You registered for our free AI Fundamentals course. Can we help you get started?`)}`} target="_blank" rel="noreferrer" aria-label="WhatsApp" className="p-1.5 rounded-md border border-stone-200 dark:border-slate-700 hover:bg-stone-100 dark:hover:bg-slate-800"><MessageCircle size={13} /></a>}
-                                                {r.email && <a href={`mailto:${r.email}`} aria-label="Email" className="p-1.5 rounded-md border border-stone-200 dark:border-slate-700 hover:bg-stone-100 dark:hover:bg-slate-800"><Mail size={13} /></a>}
-                                            </div>
-                                            {r.phone && <span className="block text-xs font-mono text-stone-600 dark:text-slate-300 mt-1">+{r.phone}</span>}
-                                            {r.email && <span className="block text-xs text-stone-500 dark:text-slate-400 break-all max-w-[200px]">{r.email}</span>}
-                                        </td>
-
-                                        <td className="py-3 pr-3 min-w-[210px]">
-                                            <div className="flex flex-wrap items-center gap-1.5">
-                                                <span className={`text-xs font-semibold px-2 py-0.5 rounded-full whitespace-nowrap ${stageMeta?.badge || 'bg-stone-100 text-stone-700'}`}>
-                                                    {rowLabel(r)}
-                                                </span>
-                                                {(r.live_count || 0) > 0 && (
-                                                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-950/50 dark:text-sky-300">
-                                                        <Video size={11} /> {r.live_count} live
-                                                    </span>
-                                                )}
-                                            </div>
-
-                                            {r.has_account && (
-                                                <div className="mt-1.5 space-y-1">
-                                                    <div className="flex items-center gap-2">
-                                                        <div className="flex-1 h-1.5 rounded-full bg-stone-100 dark:bg-slate-800 overflow-hidden max-w-[120px]">
-                                                            <div
-                                                                className={`h-full rounded-full ${r.certificate_id ? 'bg-emerald-500' : 'bg-violet-500'}`}
-                                                                style={{ width: `${pct}%` }}
-                                                            />
-                                                        </div>
-                                                        <span className="text-[11px] font-semibold text-stone-600 dark:text-slate-300">
-                                                            {itemsDone}/{totalItems} ({pct}%)
-                                                        </span>
-                                                    </div>
-                                                    <div className="flex flex-wrap gap-x-2 gap-y-0.5 text-[11px] text-stone-500 dark:text-slate-400">
-                                                        {r.highest_module && <span>At {MODULE_LABELS[r.highest_module] || r.highest_module}</span>}
-                                                        {(r.quizzes_passed || 0) > 0 && <span>· {r.quizzes_passed}/6 quizzes</span>}
-                                                        {r.final_score != null && (
-                                                            <span className={r.final_passed ? 'text-mint dark:text-emerald-400 font-semibold' : ''}>
-                                                                · Final {r.final_score}%
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                </div>
-                                            )}
-
-                                            {r.certificate_id && (
-                                                <div className="mt-1.5 inline-flex items-center gap-1.5 px-2 py-1 rounded-[12px] bg-mint-soft dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 text-xs">
-                                                    <Award size={13} className="text-mint shrink-0" />
-                                                    <a
-                                                        href={`${origin}/verify/${encodeURIComponent(r.certificate_id)}`}
-                                                        target="_blank"
-                                                        rel="noreferrer"
-                                                        className="font-mono font-semibold text-emerald-800 dark:text-emerald-300 hover:underline inline-flex items-center gap-1"
-                                                    >
-                                                        {r.certificate_id}
-                                                        <ExternalLink size={10} />
-                                                    </a>
-                                                    {r.certificate_issued_at && (
-                                                        <span className="text-[10px] text-mint/80 dark:text-emerald-400/80">
-                                                            ({fmtDay(r.certificate_issued_at)})
-                                                        </span>
-                                                    )}
-                                                </div>
-                                            )}
-                                        </td>
-
-                                        <td className="py-3 pr-3 text-xs">
-                                            <span className="text-stone-700 dark:text-slate-300">{r.sources.join(', ')}</span>
-                                            {r.agent && <span className="block font-semibold text-violet-700 dark:text-violet-300 mt-0.5">{r.agent}</span>}
-                                        </td>
-
-                                        <td className="py-3 pr-3 whitespace-nowrap text-xs">
-                                            <span className="block text-stone-700 dark:text-slate-300">Reg: {fmtDay(r.registered_at)}</span>
-                                            {r.last_active && <span className="block text-stone-500 dark:text-slate-400 mt-0.5">Active: {fmtDay(r.last_active)}</span>}
-                                        </td>
-
-                                        <td className="py-3 pr-3">
-                                            {hq && (
-                                                <div className="mb-2">
-                                                    <HqLessons lessons={hq.lessonsFor({ key: r.key, name: r.name, email: r.email, phone: r.phone })} prominent={!isOnline(r)} onToggle={(n, on) => hq.toggle(r, n, on)} />
-                                                </div>
-                                            )}
-                                            <select
-                                                value={r.followup}
-                                                onChange={e => void save(r, e.target.value as StudentRow['followup'], notes[r.key] ?? r.note)}
-                                                className={`${field} text-sm`}
-                                                aria-label="Follow-up status"
-                                            >
-                                                {FOLLOW.map(([id, l]) => <option key={id} value={id}>{l}</option>)}
-                                            </select>
-                                        </td>
-
-                                        <td className="py-3">
-                                            <input
-                                                value={notes[r.key] ?? r.note ?? ''}
-                                                onChange={e => setNotes(n => ({ ...n, [r.key]: e.target.value }))}
-                                                onBlur={() => {
-                                                    if ((notes[r.key] ?? r.note ?? '') !== (r.note ?? '')) {
-                                                        void save(r, r.followup, notes[r.key] ?? null);
-                                                    }
-                                                }}
-                                                placeholder="Add a note"
-                                                className={`${field} text-xs w-36`}
-                                            />
-                                        </td>
-                                    </tr>
-                                );
-                            })}
-                            {shown.length === 0 && (
-                                <tr>
-                                    <td colSpan={7} className="py-8 text-center text-stone-500">
-                                        No people match this group or filter.
-                                    </td>
-                                </tr>
-                            )}
-                        </tbody>
-                    </table>
-                  </div>
-
-                  {/* Phone view: one card per person, same data and same actions */}
-                  <div className="md:hidden space-y-3">
+                  {/* One clean row per person: name, stage, follow-up and the call buttons. Everything else is under View more. */}
+                  <div className="grid gap-2.5 lg:grid-cols-2">
                     {paged.rows.map(r => {
                         const stageMeta = STAGES.find(s => s.id === r.stage);
                         const pct = r.progress_pct ?? 0;
                         const first = (r.name || '').split(' ')[0];
-                        const btn = 'inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 rounded-[12px] border border-stone-200 dark:border-slate-700 text-sm font-semibold';
+                        const ibtn = 'inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-[12px] border border-stone-200 dark:border-slate-700 text-ink dark:text-slate-100';
                         return (
-                            <div key={r.key} className="rounded-[16px] border border-stone-200 dark:border-slate-700 bg-white dark:bg-night-2 p-4">
-                                <div className="flex items-start justify-between gap-2">
-                                    <div className="min-w-0">
-                                        <p className="m-0 font-bold text-base text-stone-900 dark:text-white break-words">{r.name || '(no name)'}</p>
-                                        {r.location && <p className="m-0 text-xs text-stone-500 dark:text-slate-400">{r.location}</p>}
-                                    </div>
-                                    <span className={`shrink-0 text-xs font-semibold px-2.5 py-1 rounded-full ${stageMeta?.badge || 'bg-stone-100 text-stone-700'}`}>
-                                        {rowLabel(r)}
-                                    </span>
-                                </div>
-                                <div className="mt-2 flex flex-wrap gap-1.5">
-                                    {r.app_installed && <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded bg-violet-100 text-violet-700 dark:bg-violet-950/60 dark:text-violet-300"><Smartphone size={11} /> App</span>}
-                                    {(r.live_count || 0) > 0 && <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-950/50 dark:text-sky-300"><Video size={11} /> {r.live_count} live</span>}
-                                    {(r.courses || []).map(c => <span key={c} className="text-[11px] font-semibold px-2 py-0.5 rounded bg-stone-100 dark:bg-slate-800 text-stone-600 dark:text-slate-300">{c}{r.paid_enrolled && c !== COURSE_NAME && !c.toLowerCase().includes('general') ? ' · paid' : ''}</span>)}
-                                </div>
-                                {r.has_account && (
-                                    <div className="mt-3">
-                                        <div className="flex items-center gap-2">
-                                            <div className="flex-1 h-2 rounded-full bg-stone-100 dark:bg-slate-800 overflow-hidden">
-                                                <div className={`h-full rounded-full ${r.certificate_id ? 'bg-emerald-500' : 'bg-violet-500'}`} style={{ width: `${pct}%` }} />
-                                            </div>
-                                            <span className="text-xs font-semibold text-stone-600 dark:text-slate-300">{r.items_done ?? 0}/{r.total_items ?? 38} ({pct}%)</span>
-                                        </div>
-                                        <p className="m-0 mt-1 text-xs text-stone-500 dark:text-slate-400">
-                                            {r.highest_module && <>At {MODULE_LABELS[r.highest_module] || r.highest_module}</>}
-                                            {(r.quizzes_passed || 0) > 0 && <> · {r.quizzes_passed}/6 quizzes</>}
-                                            {r.final_score != null && <> · Final {r.final_score}%</>}
-                                        </p>
-                                    </div>
-                                )}
-                                {r.certificate_id && (
-                                    <a href={`${origin}/verify/${encodeURIComponent(r.certificate_id)}`} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-[12px] bg-mint-soft dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 text-xs font-mono font-semibold text-emerald-800 dark:text-emerald-300">
-                                        <Award size={14} className="shrink-0" /> {r.certificate_id}{r.certificate_issued_at ? ` (${fmtDay(r.certificate_issued_at)})` : ''} <ExternalLink size={11} />
-                                    </a>
-                                )}
-                                <div className="mt-3 text-xs text-stone-600 dark:text-slate-300 space-y-0.5">
-                                    {r.phone && <p className="m-0 font-mono">+{r.phone}</p>}
-                                    {r.email && <p className="m-0 break-all">{r.email}</p>}
-                                    <p className="m-0">{r.sources.join(', ')}{r.agent && <span className="font-semibold text-violet-700 dark:text-violet-300"> · {r.agent}</span>}</p>
-                                    <p className="m-0 text-stone-500 dark:text-slate-400">Registered {fmtDay(r.registered_at)}{r.last_active ? ` · Active ${fmtDay(r.last_active)}` : ''}</p>
-                                </div>
-                                <div className="mt-3 flex flex-wrap gap-2">
-                                    {r.phone && <a href={`tel:+${wa(r.phone)}`} className={btn}><Phone size={15} /> Call</a>}
-                                    {r.phone && <a href={`https://wa.me/${wa(r.phone)}?text=${encodeURIComponent(`Hello ${first}, this is Welile School of AI. You registered for our free AI Fundamentals course. Can we help you get started?`)}`} target="_blank" rel="noreferrer" className={btn}><MessageCircle size={15} /> WhatsApp</a>}
-                                    {r.email && <a href={`mailto:${r.email}`} className={btn}><Mail size={15} /> Email</a>}
-                                </div>
-                                <div className="mt-3 space-y-2">
-                                    {hq && <HqLessons lessons={hq.lessonsFor({ key: r.key, name: r.name, email: r.email, phone: r.phone })} prominent={!isOnline(r)} onToggle={(n, on) => hq.toggle(r, n, on)} />}
+                            <RecordRow
+                                key={r.key}
+                                title={r.name || '(no name)'}
+                                chip={<span className={`shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap ${stageMeta?.badge || 'bg-stone-100 text-stone-700'}`}>{rowLabel(r)}</span>}
+                                sub={
                                     <select
                                         value={r.followup}
                                         onChange={e => void save(r, e.target.value as StudentRow['followup'], notes[r.key] ?? r.note)}
-                                        className={`${field} text-sm w-full`}
+                                        className="rounded-[10px] bg-stone-50 dark:bg-slate-800 px-2 py-1 text-sm min-h-[36px] max-w-full"
                                         aria-label="Follow-up status"
                                     >
                                         {FOLLOW.map(([id, l]) => <option key={id} value={id}>{l}</option>)}
                                     </select>
-                                    <input
-                                        value={notes[r.key] ?? r.note ?? ''}
-                                        onChange={e => setNotes(n => ({ ...n, [r.key]: e.target.value }))}
-                                        onBlur={() => {
-                                            if ((notes[r.key] ?? r.note ?? '') !== (r.note ?? '')) {
-                                                void save(r, r.followup, notes[r.key] ?? null);
-                                            }
-                                        }}
-                                        placeholder="Add a note"
-                                        className={`${field} text-sm w-full`}
-                                    />
-                                </div>
-                            </div>
+                                }
+                                action={
+                                    <div className="flex items-center gap-1.5">
+                                        {r.phone && <a href={`tel:+${wa(r.phone)}`} aria-label="Call" className={ibtn}><Phone size={16} /></a>}
+                                        {r.phone && <a href={`https://wa.me/${wa(r.phone)}?text=${encodeURIComponent(`Hello ${first}, this is Welile School of AI. You registered for our free AI Fundamentals course. Can we help you get started?`)}`} target="_blank" rel="noreferrer" aria-label="WhatsApp" className={ibtn}><MessageCircle size={16} /></a>}
+                                        {!r.phone && r.email && <a href={`mailto:${r.email}`} aria-label="Email" className={ibtn}><Mail size={16} /></a>}
+                                    </div>
+                                }
+                                more={
+                                    <div className="space-y-3">
+                                        <DetailGrid items={[
+                                            { label: 'Phone', value: r.phone ? <a href={`tel:+${wa(r.phone)}`} className="font-mono text-brand no-underline">+{r.phone}</a> : null },
+                                            { label: 'Email', value: r.email ? <a href={`mailto:${r.email}`} className="text-brand no-underline break-all">{r.email}</a> : null },
+                                            { label: 'Place', value: r.location },
+                                            { label: 'Source', value: r.sources.join(', ') },
+                                            { label: 'Agent', value: r.agent },
+                                            { label: 'Registered', value: fmtDay(r.registered_at) },
+                                            { label: 'Last active', value: r.last_active ? fmtDay(r.last_active) : null },
+                                            { label: 'Courses', value: (r.courses || []).length ? (r.courses || []).map(c => `${c}${r.paid_enrolled && c !== COURSE_NAME && !c.toLowerCase().includes('general') ? ' (paid)' : ''}`).join(', ') : null },
+                                        ]} />
+                                        <div className="flex flex-wrap gap-1.5">
+                                            {r.app_installed && <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded bg-violet-100 text-violet-700 dark:bg-violet-950/60 dark:text-violet-300"><Smartphone size={11} /> App installed</span>}
+                                            {(r.live_count || 0) > 0 && <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-950/50 dark:text-sky-300"><Video size={11} /> {r.live_count} live</span>}
+                                        </div>
+                                        {r.has_account && (
+                                            <div>
+                                                <div className="flex items-center gap-2">
+                                                    <div className="flex-1 h-2 rounded-full bg-stone-100 dark:bg-slate-800 overflow-hidden">
+                                                        <div className={`h-full rounded-full ${r.certificate_id ? 'bg-emerald-500' : 'bg-violet-500'}`} style={{ width: `${pct}%` }} />
+                                                    </div>
+                                                    <span className="text-xs font-semibold text-stone-600 dark:text-slate-300">{r.items_done ?? 0}/{r.total_items ?? 38} ({pct}%)</span>
+                                                </div>
+                                                <p className="m-0 mt-1 text-xs text-stone-500 dark:text-slate-400">
+                                                    {r.highest_module && <>At {MODULE_LABELS[r.highest_module] || r.highest_module}</>}
+                                                    {(r.quizzes_passed || 0) > 0 && <> · {r.quizzes_passed}/6 quizzes</>}
+                                                    {r.final_score != null && <> · Final {r.final_score}%</>}
+                                                </p>
+                                            </div>
+                                        )}
+                                        {r.certificate_id && (
+                                            <a href={`${origin}/verify/${encodeURIComponent(r.certificate_id)}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-[12px] bg-mint-soft dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 text-xs font-mono font-semibold text-emerald-800 dark:text-emerald-300">
+                                                <Award size={14} className="shrink-0" /> {r.certificate_id}{r.certificate_issued_at ? ` (${fmtDay(r.certificate_issued_at)})` : ''} <ExternalLink size={11} />
+                                            </a>
+                                        )}
+                                        {hq && <HqLessons lessons={hq.lessonsFor({ key: r.key, name: r.name, email: r.email, phone: r.phone })} prominent={!isOnline(r)} onToggle={(n, on) => hq.toggle(r, n, on)} />}
+                                        <input
+                                            value={notes[r.key] ?? r.note ?? ''}
+                                            onChange={e => setNotes(n => ({ ...n, [r.key]: e.target.value }))}
+                                            onBlur={() => {
+                                                if ((notes[r.key] ?? r.note ?? '') !== (r.note ?? '')) {
+                                                    void save(r, r.followup, notes[r.key] ?? null);
+                                                }
+                                            }}
+                                            placeholder="Add a note"
+                                            aria-label="Note"
+                                            className={`${field} text-sm w-full`}
+                                        />
+                                    </div>
+                                }
+                            />
                         );
                     })}
-                    {shown.length === 0 && <p className="py-8 text-center text-stone-500">No people match this group or filter.</p>}
                   </div>
+                  {shown.length === 0 && <p className="py-8 text-center text-stone-500">No people match this group or filter.</p>}
                     <Pagination paged={paged} />
                 </div>
             )}

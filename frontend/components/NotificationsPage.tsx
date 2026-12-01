@@ -222,7 +222,7 @@ const NotificationsPage: React.FC = () => {
                     <p className="text-xs text-stone-500 dark:text-slate-500">You are all caught up for now!</p>
                 </div>
             ) : (
-                <PagedList items={filteredNotifications} className="space-y-4">
+                <PagedList size={5} items={filteredNotifications} className="space-y-4">
                     {(item) => {
                         const isExpanded = expandedNotificationId === item.id;
                         const action = getActionLink(item.type);
