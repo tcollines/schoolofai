@@ -63,9 +63,11 @@ const CoursesOverview: React.FC = () => {
                             <div key={c.name} className={`${card} p-4 flex flex-col gap-3`}>
                                 <div className="flex items-start justify-between gap-2">
                                     <h2 className="m-0 text-lg font-extrabold leading-tight">{c.name}</h2>
-                                    <span className={`shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-full ${free ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300' : 'bg-violet-100 text-violet-800 dark:bg-violet-900/40 dark:text-violet-300'}`}>
-                                        {free ? 'Free' : c.fee ? ugx(c.fee) : 'Paid course'}
-                                    </span>
+                                    {(free || c.fee) ? (
+                                        <span className={`shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-full ${free ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300' : 'bg-violet-100 text-violet-800 dark:bg-violet-900/40 dark:text-violet-300'}`}>
+                                            {free ? 'Free' : ugx(c.fee as number)}
+                                        </span>
+                                    ) : null}
                                 </div>
                                 <div className="grid grid-cols-4 gap-2 text-center">
                                     {[['Registered', m.registered], ['Studying', m.studying], ['Completed', m.completed], ['Paid', m.paid]].map(([label, n]) => (
