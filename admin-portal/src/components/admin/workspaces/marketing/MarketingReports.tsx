@@ -148,8 +148,8 @@ const MarketingReports: React.FC = () => {
                             <Avatar name={a.name} state={a.total > 0 ? 'active' : 'quiet'} />
                             <div className="min-w-0 flex-1">
                                 <p className="m-0 text-[17px] font-extrabold truncate">{a.name}</p>
-                                <p className="m-0 mt-0.5 text-[14px] text-[#6B6680] dark:text-slate-400 truncate">
-                                    {a.total === 0 ? 'No sign-ups' : `By agent ${a.portal} · By link ${a.link}${a.waiting ? ` · ${a.waiting} not started` : ''}`}
+                                <p className="m-0 mt-0.5 text-[14px] leading-snug text-[#6B6680] dark:text-slate-400">
+                                    {a.total === 0 ? 'No sign-ups' : `By agent ${a.portal} · By link ${a.link}${a.waiting ? ` · ${a.waiting} waiting` : ''}`}
                                 </p>
                             </div>
                             <div className="shrink-0 text-right">
