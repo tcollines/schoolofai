@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAdmin } from '../../hooks/useAdmin';
 import { Plus, Trash2, ClipboardList, CheckCircle, Calendar, Save, X, Edit } from 'lucide-react';
+import Pagination, { usePaged } from './Pagination';
 
 interface Assignment {
     id: string;
@@ -19,6 +20,7 @@ interface Assignment {
 const AdminAssignments: React.FC = () => {
     const { courses, loading } = useAdmin(true);
     const [assignments, setAssignments] = useState<Assignment[]>([]);
+    const assignmentsPaged = usePaged(assignments);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingAssignment, setEditingAssignment] = useState<Assignment | null>(null);
 
@@ -281,7 +283,7 @@ const AdminAssignments: React.FC = () => {
                 </div>
             ) : (
                 <div className="bg-white dark:bg-night-2 rounded-[26px] overflow-hidden transition-colors">
-                    <div className="overflow-x-auto">
+                    <div className="overflow-x-auto" ref={assignmentsPaged.topRef}>
                         <table className="w-full text-left border-collapse">
                             <thead>
                                 <tr className="border-b border-stone-100 dark:border-slate-800/80 text-xs font-bold text-stone-500 dark:text-slate-300 uppercase bg-stone-50 dark:bg-slate-800/60">
@@ -293,7 +295,7 @@ const AdminAssignments: React.FC = () => {
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-stone-100 dark:divide-slate-800/80 text-sm text-stone-750 dark:text-slate-300">
-                                {assignments.map((assignment) => (
+                                {assignmentsPaged.rows.map((assignment) => (
                                     <tr key={assignment.id} className="hover:bg-stone-50/20 dark:hover:bg-slate-800/30 transition-colors">
                                         <td className="px-6 py-4">
                                             <span className="font-bold text-stone-900 dark:text-white">{assignment.title}</span>
@@ -348,6 +350,7 @@ const AdminAssignments: React.FC = () => {
                             </tbody>
                         </table>
                     </div>
+                    <div className="px-4 pb-4"><Pagination paged={assignmentsPaged} /></div>
                 </div>
             )}
 

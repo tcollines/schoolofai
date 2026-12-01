@@ -5,6 +5,7 @@ import {
     LESSONS, applyLocalMark, indexPhysical, kampalaToday, setPhysicalLesson,
 } from '../../lib/physicalAttendance';
 import type { FrontDeskData } from './frontDeskData';
+import { Pagination, usePaged } from './Pagination';
 
 const card = 'bg-white dark:bg-night-2 rounded-[22px]';
 type Filter = 'call' | 'all' | 'notyet';
@@ -24,14 +25,11 @@ const FrontDeskAttendance: React.FC<{ data: FrontDeskData }> = ({ data }) => {
     const [date, setDate] = useState<string>(kampalaToday());
     const [filter, setFilter] = useState<Filter>('call');
     const [q, setQ] = useState('');
-    const [limit, setLimit] = useState(100);
     const [busy, setBusy] = useState<Set<string>>(new Set());
 
     const lessonsFor = useMemo(() => indexPhysical(marks), [marks]);
     const presentToday = useMemo(() => marks.filter(r => r.lesson_no === lesson && r.attended_on === date).length, [marks, lesson, date]);
     const presentTotal = useMemo(() => marks.filter(r => r.lesson_no === lesson).length, [marks, lesson]);
-
-    useEffect(() => { setLimit(100); }, [filter, q, lesson]);
 
     const list = useMemo(() => {
         const term = q.trim().toLowerCase();
@@ -48,6 +46,7 @@ const FrontDeskAttendance: React.FC<{ data: FrontDeskData }> = ({ data }) => {
             return true;
         });
     }, [rows, filter, q, lesson, lessonsFor]);
+    const paged = usePaged(list, { resetKey: `${filter}|${q}|${lesson}` });
 
     const toggle = async (p: PersonRow, attended: boolean) => {
         const person = { key: p.key, name: p.name, email: p.email, phone: p.phone };
@@ -126,8 +125,9 @@ const FrontDeskAttendance: React.FC<{ data: FrontDeskData }> = ({ data }) => {
                 {rows.length === 0 && loading && <div className="flex items-center gap-2 text-stone-500"><Loader2 className="animate-spin" size={18} /> Loading people...</div>}
                 {rows.length > 0 && <p className="m-0 text-xs text-stone-500 dark:text-slate-400">{list.length} {list.length === 1 ? 'person' : 'people'} shown</p>}
 
+                <div ref={paged.topRef} />
                 <ul className="m-0 p-0 list-none space-y-2">
-                    {list.slice(0, limit).map(p => {
+                    {paged.rows.map(p => {
                         const mine = lessonsFor({ key: p.key, email: p.email, phone: p.phone });
                         const here = mine.includes(lesson);
                         const working = busy.has(`${p.key}:${lesson}`);
@@ -156,9 +156,7 @@ const FrontDeskAttendance: React.FC<{ data: FrontDeskData }> = ({ data }) => {
                     })}
                 </ul>
                 {rows.length > 0 && list.length === 0 && <p className="m-0 py-6 text-center text-stone-500">No one matches. Try Everyone, or clear the search.</p>}
-                {list.length > limit && (
-                    <button onClick={() => setLimit(l => l + 100)} className="min-h-[44px] px-2 text-sm font-semibold text-violet-700 dark:text-violet-300 hover:underline">Show more ({list.length - limit} remaining)</button>
-                )}
+                <Pagination paged={paged} />
             </section>
         </div>
     );

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Pagination, usePaged } from './Pagination';
 import { Link } from 'react-router-dom';
 import {
     Activity, Award, BookOpen, CalendarDays, Check, ChevronDown, ChevronUp, Clock, Copy,
@@ -179,7 +180,6 @@ const AdminAgents: React.FC = () => {
     const [summaryOfficer, setSummaryOfficer] = useState<string>('all');
     const [summaryDate, setSummaryDate] = useState<string>('');
     const [summaryQuickRange, setSummaryQuickRange] = useState<'all' | 'today' | '7d'>('all');
-    const [showAllSummary, setShowAllSummary] = useState(false);
 
     // Filters & sorting
     const [days, setDays] = useState<number | null>(null);
@@ -332,6 +332,7 @@ const AdminAgents: React.FC = () => {
                 return b.registered - a.registered || b.accounts - a.accounts;
             });
     }, [agents, statusFilter, search, sortBy]);
+    const pagedAgents = usePaged(filteredAgents, { resetKey: `${search}|${statusFilter}|${sortBy}|${days}` });
 
     const selectedAgent = useMemo(
         () => agents.find(a => a.id === selectedAgentId) || null,
@@ -348,6 +349,7 @@ const AdminAgents: React.FC = () => {
             return hay.includes(q);
         });
     }, [clients, clientSearch, clientStage]);
+    const pagedClients = usePaged(filteredClients, { resetKey: `${selectedAgentId}|${clientSearch}|${clientStage}` });
 
     const stageCounts = useMemo(() => {
         const map: Record<string, number> = {};
@@ -419,6 +421,7 @@ const AdminAgents: React.FC = () => {
             return true;
         });
     }, [regSummary, summaryOfficer, summaryDate, summaryQuickRange, todayYmd]);
+    const pagedReg = usePaged(filteredRegSummary, { resetKey: `${summaryOfficer}|${summaryDate}|${summaryQuickRange}` });
 
     const summaryTotals = useMemo(() => {
         return filteredRegSummary.reduce(
@@ -596,7 +599,7 @@ const AdminAgents: React.FC = () => {
                     </div>
                 ) : (
                     <>
-                        <div className="overflow-x-auto">
+                        <div ref={pagedReg.topRef} className="overflow-x-auto">
                             <table className="w-full text-sm min-w-[780px]">
                                 <thead>
                                     <tr className="text-left text-xs uppercase tracking-wider text-gray-500 dark:text-slate-400 bg-gray-50/70 dark:bg-slate-800/40">
@@ -609,7 +612,7 @@ const AdminAgents: React.FC = () => {
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
-                                    {(showAllSummary ? filteredRegSummary : filteredRegSummary.slice(0, 20)).map(row => {
+                                    {pagedReg.rows.map(row => {
                                         const isToday = row.reg_date === todayYmd;
                                         const firstT = formatEatTime(row.first_reg_at);
                                         const lastT = formatEatTime(row.last_reg_at);
@@ -734,17 +737,7 @@ const AdminAgents: React.FC = () => {
                                 </tfoot>
                             </table>
                         </div>
-                        {filteredRegSummary.length > 20 && (
-                            <div className="px-5 py-3 border-t border-gray-100 dark:border-slate-800 text-center">
-                                <button
-                                    type="button"
-                                    onClick={() => setShowAllSummary(v => !v)}
-                                    className="text-xs font-semibold text-violet-700 dark:text-violet-300 hover:underline"
-                                >
-                                    {showAllSummary ? 'Show latest 20 entries' : `Show all ${filteredRegSummary.length} entries`}
-                                </button>
-                            </div>
-                        )}
+                        <div className="px-3 pb-3"><Pagination paged={pagedReg} /></div>
                     </>
                 )}
             </div>
@@ -826,7 +819,7 @@ const AdminAgents: React.FC = () => {
                         No agents match the current filter.
                     </div>
                 ) : (
-                    <div className="overflow-x-auto">
+                    <><div ref={pagedAgents.topRef} className="overflow-x-auto">
                         <table className="w-full text-sm">
                             <thead>
                                 <tr className="text-left text-xs uppercase tracking-wider text-stone-500 dark:text-slate-400 bg-panel dark:bg-night-3/50">
@@ -843,7 +836,7 @@ const AdminAgents: React.FC = () => {
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-stone-100 dark:divide-slate-800">
-                                {filteredAgents.map(a => {
+                                {pagedAgents.rows.map(a => {
                                     const isSelected = selectedAgentId === a.id;
                                     const waitingCount = a.waiting ?? Math.max(0, a.registered - a.accounts);
                                     const totalStudents = a.total_students ?? Math.max(a.registered, a.accounts);
@@ -968,6 +961,8 @@ const AdminAgents: React.FC = () => {
                             </tbody>
                         </table>
                     </div>
+                    <Pagination paged={pagedAgents} />
+                    </>
                 )}
             </div>
 
@@ -1191,7 +1186,7 @@ const AdminAgents: React.FC = () => {
                                 {clients.length === 0 ? 'No students registered by this agent in this period.' : 'No students match your search.'}
                             </p>
                         ) : (
-                            <div className="overflow-x-auto rounded-[14px] border border-stone-100 dark:border-slate-800">
+                            <><div ref={pagedClients.topRef} className="overflow-x-auto rounded-[14px] border border-stone-100 dark:border-slate-800">
                                 <table className="w-full text-sm">
                                     <thead>
                                         <tr className="text-left text-xs uppercase text-stone-500 dark:text-slate-400 bg-panel dark:bg-night-3/50">
@@ -1205,7 +1200,7 @@ const AdminAgents: React.FC = () => {
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-stone-100 dark:divide-slate-800">
-                                        {filteredClients.map((c, idx) => (
+                                        {pagedClients.rows.map((c, idx) => (
                                             <tr key={`${c.phone || c.email || c.name}-${idx}`} className="hover:bg-stone-50/60 dark:hover:bg-slate-800/30">
                                                 <td className="py-2.5 px-3 whitespace-nowrap text-xs text-stone-500 dark:text-slate-400">
                                                     {formatEatDate(c.joined)}
@@ -1236,6 +1231,8 @@ const AdminAgents: React.FC = () => {
                                     </tbody>
                                 </table>
                             </div>
+                            <Pagination paged={pagedClients} />
+                            </>
                         )}
                     </div>
                 </div>

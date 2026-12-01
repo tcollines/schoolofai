@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabaseClient } from '../../lib/supabaseClient';
 import { ALL_ITEMS, COURSE } from '../../content/aiFundamentals';
 import { Globe2, Lock, MessageCircle, Star, Trash2 } from 'lucide-react';
+import Pagination, { usePaged } from './Pagination';
 
 interface Answer { id: string; body: string; author_name: string | null; created_at: string }
 interface Question { id: string; user_id: string; item_id: string; asker_name: string | null; body: string; is_public: boolean; created_at: string; learn_answers: Answer[] }
@@ -43,6 +44,7 @@ const AdminLearnQA: React.FC = () => {
         () => questions.filter(q => filter === 'all' || q.learn_answers.length === 0),
         [questions, filter]
     );
+    const qaPaged = usePaged(shown, { resetKey: filter });
     const unanswered = questions.filter(q => q.learn_answers.length === 0).length;
 
     const answer = async (q: Question) => {
@@ -82,6 +84,7 @@ const AdminLearnQA: React.FC = () => {
             return { id: i.id, title: i.title, count: rows.length, avg: rows.reduce((s, r) => s + r.rating, 0) / rows.length, comments: rows.filter(r => r.comment) };
         }).sort((a, b) => a.avg - b.avg);
     }, [ratings]);
+    const lessonsPaged = usePaged(perLesson);
 
     return (
         <>
@@ -102,8 +105,9 @@ const AdminLearnQA: React.FC = () => {
                 ) : shown.length === 0 ? (
                     <p className="mt-3 text-sm text-stone-500">{filter === 'open' ? 'No unanswered questions.' : 'No questions yet.'}</p>
                 ) : (
+                    <div ref={qaPaged.topRef}>
                     <ul className="mt-4 space-y-4">
-                        {shown.map(q => (
+                        {qaPaged.rows.map(q => (
                             <li key={q.id} className="rounded-[14px] border border-stone-100 dark:border-slate-800 p-4">
                                 <p className="text-xs text-stone-500">{itemTitle(q.item_id)} · {q.asker_name || 'Learner'} · {when(q.created_at)}</p>
                                 <p className="mt-1.5 text-sm whitespace-pre-wrap">{q.body}</p>
@@ -132,6 +136,8 @@ const AdminLearnQA: React.FC = () => {
                             </li>
                         ))}
                     </ul>
+                    <Pagination paged={qaPaged} />
+                    </div>
                 )}
             </div>
 
@@ -140,8 +146,9 @@ const AdminLearnQA: React.FC = () => {
                 {perLesson.length === 0 ? (
                     <p className="mt-3 text-sm text-stone-500">No lesson ratings yet.</p>
                 ) : (
+                    <div ref={lessonsPaged.topRef}>
                     <ul className="mt-3 divide-y divide-stone-100 dark:divide-slate-800">
-                        {perLesson.map(l => (
+                        {lessonsPaged.rows.map(l => (
                             <li key={l.id} className="py-2.5 text-sm">
                                 <div className="flex items-center gap-3">
                                     <span className="flex-1 min-w-0 truncate">{l.title}</span>
@@ -159,6 +166,8 @@ const AdminLearnQA: React.FC = () => {
                             </li>
                         ))}
                     </ul>
+                    <Pagination paged={lessonsPaged} />
+                    </div>
                 )}
             </div>
         </>

@@ -3,6 +3,7 @@ import { useAdmin } from '../../hooks/useAdmin';
 import { UserRole } from '../../types';
 import { Trash2, Check, Edit2, X, ChevronDown, Search, Copy, Eye } from 'lucide-react';
 import { supabaseClient } from '../../lib/supabaseClient';
+import Pagination, { usePaged } from './Pagination';
 import { formatAmount, getCurrencyPreference, CurrencyType } from '../../lib/currency';
 
 const AdminEnrollments: React.FC = () => {
@@ -153,6 +154,8 @@ const AdminEnrollments: React.FC = () => {
             return sortOrder === 'asc' ? comparison : -comparison;
         });
 
+    const paged = usePaged(filteredUsers, { resetKey: `${searchQuery}|${planFilter}|${sortBy}|${sortOrder}` });
+
     if (loading) return <div className="p-8 text-center text-stone-500 dark:text-slate-400">Loading directory...</div>;
 
     return (
@@ -240,7 +243,7 @@ const AdminEnrollments: React.FC = () => {
                 </div>
             </div>
             
-            <div className={`overflow-x-auto transition-all duration-150 ${activeDropdownId ? 'pb-44' : 'pb-4'}`}>
+            <div ref={paged.topRef} className={`overflow-x-auto transition-all duration-150 ${activeDropdownId ? 'pb-44' : 'pb-4'}`}>
                 <table className="w-full text-left border-collapse">
                     <thead className="bg-stone-50 dark:bg-night/60 transition-colors">
                         <tr className="text-stone-500 dark:text-slate-400 text-xs uppercase tracking-wider font-semibold">
@@ -259,7 +262,7 @@ const AdminEnrollments: React.FC = () => {
                                 </td>
                             </tr>
                         ) : (
-                            filteredUsers.map(u => (
+                            paged.rows.map(u => (
                                 <tr key={u.id} className="student-row hover:bg-stone-50/50 dark:hover:bg-slate-850/30 transition-colors">
                                     <td className="py-4 px-6 font-bold text-stone-900 dark:text-white flex items-center gap-3">
                                         <div className="avatar-container w-8 h-8 rounded-full overflow-hidden bg-violet-100 dark:bg-violet-950 text-violet-700 dark:text-violet-300 shrink-0 flex items-center justify-center text-xs font-bold border border-violet-200 dark:border-violet-850">
@@ -495,6 +498,7 @@ const AdminEnrollments: React.FC = () => {
                     </tbody>
                 </table>
             </div>
+            <div className="px-4 pb-4"><Pagination paged={paged} /></div>
             {selectedUpgradeUser && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
                     <div className="fixed inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setSelectedUpgradeUser(null)} />

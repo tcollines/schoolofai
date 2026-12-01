@@ -7,6 +7,7 @@ import {
 } from '../../../../lib/marketingAgents';
 import { Avatar, BackBar, BigNumber, BigTile, CallButton, Card, CopyButton, Empty, ErrorBox, StateChip, WhatsAppButton } from './agentUi';
 import AgentDetail from './AgentDetail';
+import { PagedList } from '../../Pagination';
 import { useAgentsData } from './useAgentsData';
 
 type Screen = 'menu' | 'list' | 'add' | 'student' | 'followup' | 'links';
@@ -83,7 +84,8 @@ const MarketingAgents: React.FC = () => {
                 {error && <ErrorBox>{error}</ErrorBox>}
                 {loading && agents.length === 0 && <Empty>Loading...</Empty>}
                 {!loading && sorted.length === 0 && <Empty>No agents yet. Tap Back, then Add an agent.</Empty>}
-                {sorted.map(a => (
+                <PagedList items={sorted} className="flex flex-col gap-3">
+                {a => (
                     <button key={a.id} type="button" onClick={() => open('list', a.id)} className="press text-left rounded-[22px] bg-white dark:bg-night-2 p-4 border-0 cursor-pointer text-ink dark:text-white">
                         <div className="flex items-center gap-3">
                             <Avatar name={a.name} state={agentState(a)} />
@@ -98,7 +100,8 @@ const MarketingAgents: React.FC = () => {
                             <BigNumber value={a.registered || 0} label="All time" />
                         </div>
                     </button>
-                ))}
+                )}
+                </PagedList>
             </div>
         );
     }
@@ -107,14 +110,15 @@ const MarketingAgents: React.FC = () => {
     if (screen === 'student') return <StudentToAgent onBack={back} onDone={() => void reload(true)} />;
 
     if (screen === 'followup') {
-        const list = waitingRegs.slice(0, 60);
+        const list = waitingRegs;
         return (
             <div className="flex flex-col gap-3">
                 <BackBar title="Who to call" onBack={back} />
                 <p className="m-0 text-[15px] text-[#6B6680] dark:text-slate-400">These people were signed up by an agent but have not opened their account yet. Call or message them.</p>
                 {loading && regs.length === 0 && <Empty>Loading...</Empty>}
                 {!loading && list.length === 0 && <Empty>Nobody to call right now. Well done!</Empty>}
-                {list.map(r => (
+                <PagedList items={list} className="flex flex-col gap-3">
+                {r => (
                     <Card key={r.id}>
                         <p className="m-0 text-[18px] font-extrabold">{r.full_name}</p>
                         <p className="m-0 mt-0.5 text-[14px] text-[#6B6680] dark:text-slate-400">{timeLabel(r.created_at)} · by {r.field_officer}</p>
@@ -122,8 +126,8 @@ const MarketingAgents: React.FC = () => {
                             ? <div className="grid grid-cols-2 gap-3 mt-3"><CallButton phone={r.phone} /><WhatsAppButton phone={r.phone} text={`Hello ${r.full_name.split(' ')[0]}, you signed up for the free AI course at Welile School of AI. Can we help you start?`} /></div>
                             : <p className="m-0 mt-2 text-[14px] text-amber-700 dark:text-amber-400">No phone number saved.</p>}
                     </Card>
-                ))}
-                {waitingRegs.length > list.length && <p className="m-0 text-center text-[14px] text-[#6B6680] dark:text-slate-400">Showing the newest {list.length} of {waitingRegs.length}.</p>}
+                )}
+                </PagedList>
             </div>
         );
     }
@@ -135,7 +139,8 @@ const MarketingAgents: React.FC = () => {
             <BackBar title="Agent links" onBack={back} />
             {loading && agents.length === 0 && <Empty>Loading...</Empty>}
             {!loading && withLinks.length === 0 && <Empty>No agent links yet.</Empty>}
-            {withLinks.map(a => (
+            <PagedList items={withLinks} className="flex flex-col gap-3">
+            {a => (
                 <Card key={a.id}>
                     <div className="flex items-center gap-3 mb-3">
                         <Avatar name={a.name} state={agentState(a)} />
@@ -146,7 +151,8 @@ const MarketingAgents: React.FC = () => {
                         <WhatsAppButton phone={a.phone} text={linkMessage(a.name, agentLink(a.slug))} label="Send" />
                     </div>
                 </Card>
-            ))}
+            )}
+            </PagedList>
         </div>
     );
 };

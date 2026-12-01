@@ -3,6 +3,7 @@ import { Plus, Search, Building2, Mail, Phone, MapPin, Handshake, Download, Load
 import { canvasToPdfBlob, safeFileName, saveBlob } from '../../lib/pdfDownload';
 import { renderPartnerCertificate } from '../../lib/partnerCertificate';
 import { supabaseClient } from '../../lib/supabaseClient';
+import Pagination, { usePaged } from './Pagination';
 
 interface Partner {
     id: string;
@@ -116,6 +117,7 @@ const AdminPartners = () => {
     };
 
     const filteredPartners = partners.filter(p => p.name.toLowerCase().includes(searchTerm.toLowerCase()));
+    const partnersPaged = usePaged(filteredPartners, { resetKey: searchTerm });
 
     return (
         <div className="p-8">
@@ -150,8 +152,8 @@ const AdminPartners = () => {
                     <Loader2 className="w-8 h-8 animate-spin text-violet-600" />
                 </div>
             ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-                    {filteredPartners.map(partner => (
+                <div ref={partnersPaged.topRef}><div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                    {partnersPaged.rows.map(partner => (
                         <div key={partner.id} className="bg-white dark:bg-night-2 rounded-[26px] p-6 flex flex-col relative overflow-hidden">
                             <div className="absolute top-0 left-0 w-full h-2 bg-brand"></div>
                             <div className="flex items-start justify-between mb-4 mt-2">
@@ -206,6 +208,8 @@ const AdminPartners = () => {
                             <p>No partners found. Add a new partner to get started.</p>
                         </div>
                     )}
+                </div>
+                <Pagination paged={partnersPaged} />
                 </div>
             )}
 

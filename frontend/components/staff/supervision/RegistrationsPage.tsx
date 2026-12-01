@@ -3,12 +3,15 @@ import { Download, Search } from 'lucide-react';
 import { CARD, MUTED } from '../../learn/learnUi';
 import { downloadCsv, formatEatDateTime, INPUT } from './shared';
 import { useSupervision } from './SupervisionContext';
+import { Pagination, usePaged } from '../../ui/Pagination';
 
 /** Page 4: every registration made by field-only agents and student agents. */
 const RegistrationsPage: React.FC = () => {
     const {
         filteredRecentRegs, regSearch, setRegSearch, regOfficerFilter, setRegOfficerFilter, summaryOfficers, todayYmd,
     } = useSupervision();
+
+    const paged = usePaged(filteredRecentRegs);
 
     return (
         <section className={`${CARD} rounded-2xl p-5 space-y-4`}>
@@ -53,8 +56,9 @@ const RegistrationsPage: React.FC = () => {
                 </div>
             </div>
 
+            <div ref={paged.topRef} />
             <div className="md:hidden divide-y divide-stone-100 dark:divide-slate-800">
-                {filteredRecentRegs.slice(0, 150).map(r => (
+                {paged.rows.map(r => (
                     <div key={r.id} className="py-3 space-y-1">
                         <div className="flex items-start justify-between gap-2">
                             <p className="font-semibold text-[15px]">{r.full_name}</p>
@@ -83,7 +87,7 @@ const RegistrationsPage: React.FC = () => {
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-stone-100 dark:divide-slate-800">
-                        {filteredRecentRegs.slice(0, 150).map(r => (
+                        {paged.rows.map(r => (
                             <tr key={r.id}>
                                 <td className="py-2.5 px-3 text-xs text-stone-500 whitespace-nowrap font-mono">{formatEatDateTime(r.created_at)}</td>
                                 <td className="py-2.5 px-3 font-medium">{r.full_name}</td>
@@ -109,6 +113,7 @@ const RegistrationsPage: React.FC = () => {
                     </tbody>
                 </table>
             </div>
+            <Pagination paged={paged} />
         </section>
     );
 };

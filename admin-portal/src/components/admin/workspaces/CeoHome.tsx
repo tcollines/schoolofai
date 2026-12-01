@@ -3,6 +3,7 @@ import { BarChart3, BookOpen, Users } from 'lucide-react';
 import { supabaseClient } from '../../../lib/supabaseClient';
 import { GLOSSARY } from '../../../lib/peopleMetrics';
 import RequisitionCard from '../requisitions/RequisitionCard';
+import { PagedList } from '../Pagination';
 import { HomeProps, LinkCard, NewRequestButton, Notice, Section, Tile, TileGrid } from './WorkspaceUi';
 import { usePeopleSummary } from './usePeopleSummary';
 
@@ -30,9 +31,9 @@ const CeoHome: React.FC<HomeProps> = ({ go }) => {
                 {busy && waiting.length === 0 && <p className="m-0 text-sm text-[#6B6680] dark:text-slate-400">Loading...</p>}
                 {!busy && !err && waiting.length === 0 && <p className="m-0 text-base text-[#6B6680] dark:text-slate-400">Nothing is waiting for you. All clear.</p>}
                 {err && <Notice>{err}</Notice>}
-                <div className="flex flex-col gap-3">
-                    {waiting.map(r => <RequisitionCard key={r.id} req={r as never} role="ceo" onChanged={() => void reload()} />)}
-                </div>
+                <PagedList items={waiting} className="flex flex-col gap-3">
+                    {r => <RequisitionCard key={r.id} req={r as never} role="ceo" onChanged={() => void reload()} />}
+                </PagedList>
             </Section>
             <Section title="Key numbers">
                 <TileGrid>

@@ -6,6 +6,7 @@ import { useWorkspaceRole } from '../../../lib/workspace';
 import { ReqScope, Requisition, isDeclined, isOpen, listRequisitions, useRequisitionCounts } from '../../../lib/requisitions';
 import { card, chip, errorBox } from '../frontDeskUi';
 import RequisitionCard from './RequisitionCard';
+import { PagedList } from '../Pagination';
 import RequisitionForm from './RequisitionForm';
 
 type TabId = 'new' | 'mine' | 'review' | 'pay' | 'approve' | 'all';
@@ -138,9 +139,9 @@ const RequisitionsHub: React.FC<Props> = ({ initialTab, compact }) => {
                             )}
                         </div>
                     ) : (
-                        <div className="flex flex-col gap-3">
-                            {shown.map(r => <RequisitionCard key={r.id} req={r} role={role} meId={meId} onChanged={changed} />)}
-                        </div>
+                        <PagedList items={shown} resetKey={`${tab}|${filter}`} className="flex flex-col gap-3">
+                            {r => <RequisitionCard key={r.id} req={r} role={role} meId={meId} onChanged={changed} />}
+                        </PagedList>
                     )}
                 </>
             )}

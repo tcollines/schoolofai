@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { formatAmount, getCurrencyPreference, CurrencyType } from '../../lib/currency';
 import { broadcastLessonNotification } from './AdminCourseSetupWizard';
+import Pagination, { usePaged } from './Pagination';
 
 const DAYS_OF_WEEK = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const TIMEZONES = ['EAT (UTC+3)', 'UTC+0 (GMT)', 'CAT (UTC+2)', 'WAT (UTC+1)', 'EST (UTC-5)', 'PST (UTC-8)', 'IST (UTC+5:30)'];
@@ -133,6 +134,7 @@ const AdminCourses: React.FC<AdminCoursesProps> = ({ isInstructor = false }) => 
     const filteredCourses = isInstructor 
         ? courses.filter(c => c.instructorEmail?.trim().toLowerCase() === instructorEmail.trim().toLowerCase())
         : courses;
+    const coursesPaged = usePaged(filteredCourses);
 
     // Modals state
     const [scheduleModalCourse, setScheduleModalCourse] = useState<Course | null>(null);
@@ -386,6 +388,7 @@ const AdminCourses: React.FC<AdminCoursesProps> = ({ isInstructor = false }) => 
             </div>
 
             {/* Courses Grid */}
+            <div ref={coursesPaged.topRef}>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {filteredCourses.length === 0 && (
                     <div className="col-span-full py-16 text-center text-stone-400 dark:text-slate-500 bg-white dark:bg-night-2 rounded-[26px] border-dashed space-y-2">
@@ -399,7 +402,7 @@ const AdminCourses: React.FC<AdminCoursesProps> = ({ isInstructor = false }) => 
                     </div>
                 )}
 
-                {filteredCourses.map(c => {
+                {coursesPaged.rows.map(c => {
                     const daysText = c.lessonDays && c.lessonDays.length > 0 ? c.lessonDays.slice(0, 3).join(', ') : 'Live Days';
                     const hasLiveMeet = Boolean(c.meetingLink);
                     const liveLessonsList = extractLiveLessons(c);
@@ -622,6 +625,8 @@ const AdminCourses: React.FC<AdminCoursesProps> = ({ isInstructor = false }) => 
                         </div>
                     );
                 })}
+            </div>
+            <Pagination paged={coursesPaged} />
             </div>
 
             {/* Modal: Live Lessons & Auto-Generated Attendance Codes */}

@@ -10,6 +10,7 @@ import { CHANNELS, channelOf } from './peopleChannels';
 import { COURSE_NAME, GLOSSARY, GROUP_ORDER, GroupId, HQ_GROUPS, inGroup, isOnline, normalizeGroup, rowLabel } from '../../lib/peopleMetrics';
 import type { LessonsFor } from '../../lib/physicalAttendance';
 import HqLessons from './HqLessons';
+import Pagination, { usePaged } from './Pagination';
 
 type Stage = 'Registered' | 'Account opened' | 'In course' | 'Studying' | 'Joined live' | 'Passed final' | 'Completed';
 
@@ -122,14 +123,12 @@ const AdminRegistrationPipeline: React.FC<{ course: string; data?: PipelineData;
     const [agentFilter, setAgentFilter] = useState<string>(searchParams.get('agent') || 'all');
     const [channelFilter, setChannelFilter] = useState<string>(searchParams.get('channel') || 'all');
     const [onlyAppInstalled, setOnlyAppInstalled] = useState(false);
-    const [limit, setLimit] = useState(50);
     const [notes, setNotes] = useState<Record<string, string>>({});
 
     // Keep the agent and channel filters in step with the People page summary tables
     useEffect(() => {
         setAgentFilter(searchParams.get('agent') || 'all');
         setChannelFilter(searchParams.get('channel') || 'all');
-        setLimit(50);
     }, [searchParams]);
 
     // Sync the tab when a link from Today, Dashboard or the People tiles sets ?stage= or ?route=
@@ -137,13 +136,11 @@ const AdminRegistrationPipeline: React.FC<{ course: string; data?: PipelineData;
         const next: GroupId = normalizeGroup(searchParams.get('stage'), searchParams.get('route')) || 'all';
         if (next !== tab) {
             setTab(next);
-            setLimit(50);
         }
     }, [searchParams]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const selectTab = (next: GroupId) => {
         setTab(next);
-        setLimit(50);
         const nextParams = new URLSearchParams(searchParams);
         nextParams.delete('route');
         if (next === 'all') nextParams.delete('stage');
@@ -240,6 +237,8 @@ const AdminRegistrationPipeline: React.FC<{ course: string; data?: PipelineData;
         URL.revokeObjectURL(a.href);
     };
 
+    const paged = usePaged(shown, { resetKey: `${tab}|${q}|${moduleFilter}|${agentFilter}|${channelFilter}|${onlyAppInstalled}` });
+
     const origin = typeof window !== 'undefined' ? window.location.origin.replace('admin.', '') : '';
     const help = GLOSSARY[tab].definition;
 
@@ -290,7 +289,7 @@ const AdminRegistrationPipeline: React.FC<{ course: string; data?: PipelineData;
                     <Search size={14} className="absolute left-2.5 top-[15px] text-stone-400" />
                     <input
                         value={q}
-                        onChange={e => { setQ(e.target.value); setLimit(50); }}
+                        onChange={e => { setQ(e.target.value); }}
                         placeholder="Search name, email, phone, place, agent, cert ID..."
                         className={`${field} pl-8 w-full`}
                     />
@@ -300,7 +299,7 @@ const AdminRegistrationPipeline: React.FC<{ course: string; data?: PipelineData;
                     <Filter size={14} className="text-stone-400" />
                     <select
                         value={moduleFilter}
-                        onChange={e => { setModuleFilter(e.target.value); setLimit(50); }}
+                        onChange={e => { setModuleFilter(e.target.value); }}
                         aria-label="Filter by module reached"
                         className={`${field} text-sm`}
                     >
@@ -313,7 +312,7 @@ const AdminRegistrationPipeline: React.FC<{ course: string; data?: PipelineData;
 
                 <select
                     value={channelFilter}
-                    onChange={e => { setChannelFilter(e.target.value); setLimit(50); }}
+                    onChange={e => { setChannelFilter(e.target.value); }}
                     aria-label="Filter by how they registered"
                     className={`${field} text-sm`}
                 >
@@ -324,7 +323,7 @@ const AdminRegistrationPipeline: React.FC<{ course: string; data?: PipelineData;
                 {agentOptions.length > 0 && (
                     <select
                         value={agentFilter}
-                        onChange={e => { setAgentFilter(e.target.value); setLimit(50); }}
+                        onChange={e => { setAgentFilter(e.target.value); }}
                         aria-label="Filter by agent"
                         className={`${field} text-sm`}
                     >
@@ -338,7 +337,7 @@ const AdminRegistrationPipeline: React.FC<{ course: string; data?: PipelineData;
                     <input
                         type="checkbox"
                         checked={onlyAppInstalled}
-                        onChange={e => { setOnlyAppInstalled(e.target.checked); setLimit(50); }}
+                        onChange={e => { setOnlyAppInstalled(e.target.checked); }}
                         className="accent-violet-600"
                     />
                     <Smartphone size={13} className="text-violet-600" />
@@ -350,7 +349,7 @@ const AdminRegistrationPipeline: React.FC<{ course: string; data?: PipelineData;
             {!rows && !error && <div className="flex items-center gap-2 text-stone-500"><Loader2 className="animate-spin" size={18} /> Loading learners...</div>}
 
             {rows && (
-                <div>
+                <div ref={paged.topRef}>
                   <div className="hidden md:block overflow-x-auto">
                     <table className="w-full text-sm min-w-[860px]">
                         <thead>
@@ -365,7 +364,7 @@ const AdminRegistrationPipeline: React.FC<{ course: string; data?: PipelineData;
                             </tr>
                         </thead>
                         <tbody>
-                            {shown.slice(0, limit).map(r => {
+                            {paged.rows.map(r => {
                                 const stageMeta = STAGES.find(s => s.id === r.stage);
                                 const pct = r.progress_pct ?? 0;
                                 const itemsDone = r.items_done ?? 0;
@@ -512,7 +511,7 @@ const AdminRegistrationPipeline: React.FC<{ course: string; data?: PipelineData;
 
                   {/* Phone view: one card per person, same data and same actions */}
                   <div className="md:hidden space-y-3">
-                    {shown.slice(0, limit).map(r => {
+                    {paged.rows.map(r => {
                         const stageMeta = STAGES.find(s => s.id === r.stage);
                         const pct = r.progress_pct ?? 0;
                         const first = (r.name || '').split(' ')[0];
@@ -591,14 +590,7 @@ const AdminRegistrationPipeline: React.FC<{ course: string; data?: PipelineData;
                     })}
                     {shown.length === 0 && <p className="py-8 text-center text-stone-500">No people match this group or filter.</p>}
                   </div>
-                    {shown.length > limit && (
-                        <button
-                            onClick={() => setLimit(l => l + 60)}
-                            className="mt-3 min-h-[44px] px-2 text-sm font-semibold text-violet-700 dark:text-violet-300 hover:underline"
-                        >
-                            Show more ({shown.length - limit} remaining)
-                        </button>
-                    )}
+                    <Pagination paged={paged} />
                 </div>
             )}
         </section>

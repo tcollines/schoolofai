@@ -3,6 +3,7 @@ import { Loader2 } from 'lucide-react';
 import { HqEnrolment, enrolmentRef, fetchHqEnrolments, graduate, marksFor, readiness, ugx } from '../../lib/hqApi';
 import type { FrontDeskData } from './frontDeskData';
 import { card, errorBox, input, label, prettyDate, today } from './frontDeskUi';
+import { Pagination, usePaged } from './Pagination';
 
 interface Ask { en: HqEnrolment; undo: boolean; force: boolean; reason?: string }
 
@@ -21,6 +22,9 @@ const FrontDeskGraduation: React.FC<{ data: FrontDeskData }> = ({ data }) => {
     const ready = items.filter(x => x.r.ready);
     const notReady = items.filter(x => !x.r.ready && !x.r.graduated);
     const done = items.filter(x => x.r.graduated).sort((a, b) => ((b.en.graduated_on || '') > (a.en.graduated_on || '') ? 1 : -1));
+    const pagedReady = usePaged(ready, { resetKey: slug });
+    const pagedNot = usePaged(notReady, { resetKey: slug });
+    const pagedDone = usePaged(done, { resetKey: slug });
 
     const run = async () => {
         if (!ask) return;
@@ -52,8 +56,9 @@ const FrontDeskGraduation: React.FC<{ data: FrontDeskData }> = ({ data }) => {
             <section className="space-y-2">
                 <h2 className="m-0 text-lg font-extrabold">Ready to graduate <span className="text-emerald-600">{ready.length}</span></h2>
                 {ready.length === 0 && <p className="m-0 text-sm text-stone-500 dark:text-slate-400">No one is ready yet.</p>}
+                <div ref={pagedReady.topRef} />
                 <ul className="m-0 p-0 list-none space-y-2">
-                    {ready.map(({ en }) => (
+                    {pagedReady.rows.map(({ en }) => (
                         <li key={en.id} className={`${card} p-4 space-y-2 border border-emerald-200 dark:border-emerald-900`}>
                             <p className="m-0 text-base font-bold break-words">{en.person_name}</p>
                             <p className="m-0 text-sm text-stone-600 dark:text-slate-300">{course?.has_exam ? 'Exam passed. ' : ''}All lessons attended.</p>
@@ -62,12 +67,14 @@ const FrontDeskGraduation: React.FC<{ data: FrontDeskData }> = ({ data }) => {
                         </li>
                     ))}
                 </ul>
+                <Pagination paged={pagedReady} />
             </section>
 
             <section className="space-y-2">
                 <h2 className="m-0 text-lg font-extrabold">Not ready <span className="text-amber-600">{notReady.length}</span></h2>
+                <div ref={pagedNot.topRef} />
                 <ul className="m-0 p-0 list-none space-y-2">
-                    {notReady.map(({ en, r }) => (
+                    {pagedNot.rows.map(({ en, r }) => (
                         <li key={en.id} className={`${card} p-4 space-y-1 border border-stone-200 dark:border-slate-700`}>
                             <p className="m-0 text-base font-bold break-words">{en.person_name}</p>
                             <p className="m-0 text-sm text-amber-800 dark:text-amber-300">{r.reasons.join('. ')}</p>
@@ -76,12 +83,14 @@ const FrontDeskGraduation: React.FC<{ data: FrontDeskData }> = ({ data }) => {
                         </li>
                     ))}
                 </ul>
+                <Pagination paged={pagedNot} />
             </section>
 
             <section className="space-y-2">
                 <h2 className="m-0 text-lg font-extrabold">Graduated <span className="text-violet-600">{done.length}</span></h2>
+                <div ref={pagedDone.topRef} />
                 <ul className="m-0 p-0 list-none space-y-2">
-                    {done.map(({ en }) => (
+                    {pagedDone.rows.map(({ en }) => (
                         <li key={en.id} className={`${card} p-4 space-y-1 border border-stone-200 dark:border-slate-700`}>
                             <p className="m-0 text-base font-bold break-words">{en.person_name}</p>
                             <p className="m-0 text-sm text-stone-600 dark:text-slate-300">Graduated {prettyDate(en.graduated_on)}</p>
@@ -90,6 +99,7 @@ const FrontDeskGraduation: React.FC<{ data: FrontDeskData }> = ({ data }) => {
                         </li>
                     ))}
                 </ul>
+                <Pagination paged={pagedDone} />
             </section>
 
             {ask && (

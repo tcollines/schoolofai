@@ -4,6 +4,7 @@ import { applyLocalMark, buildPersonLookup } from '../../lib/physicalAttendance'
 import { HqEnrolment, SheetRow, SheetStatus, enrolmentRef, marksFor, samePerson, setHqAttendance } from '../../lib/hqApi';
 import type { FrontDeskData } from './frontDeskData';
 import { card, chip, errorBox, input, label, shortDate, today } from './frontDeskUi';
+import { Pagination, usePaged } from './Pagination';
 
 type Filter = 'all' | 'none' | 'present' | 'absent';
 const FILTERS: { id: Filter; label: string }[] = [
@@ -24,7 +25,6 @@ const FrontDeskSheet: React.FC<{ data: FrontDeskData }> = ({ data }) => {
     const [date, setDate] = useState(today());
     const [filter, setFilter] = useState<Filter>('all');
     const [q, setQ] = useState('');
-    const [limit, setLimit] = useState(100);
     const [busy, setBusy] = useState<Set<string>>(new Set());
     const [error, setError] = useState<string | null>(null);
     const [confirmAll, setConfirmAll] = useState(false);
@@ -37,7 +37,7 @@ const FrontDeskSheet: React.FC<{ data: FrontDeskData }> = ({ data }) => {
     }, [courses, slug]);
     const course = courses.find(c => c.slug === slug) || null;
     const lessonCount = course?.lessons_count || 0;
-    useEffect(() => { if (lesson > lessonCount && lessonCount > 0) setLesson(1); setLimit(100); }, [slug, lessonCount]); // eslint-disable-line react-hooks/exhaustive-deps
+    useEffect(() => { if (lesson > lessonCount && lessonCount > 0) setLesson(1); }, [slug, lessonCount]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const enrolled = useMemo(() => data.enrolments.filter(e => e.course_slug === slug && e.status === 'active'), [data.enrolments, slug]);
     const rowsAll = useMemo(() => enrolled.map(en => {
@@ -67,6 +67,7 @@ const FrontDeskSheet: React.FC<{ data: FrontDeskData }> = ({ data }) => {
             return true;
         });
     }, [rowsAll, filter, q]);
+    const paged = usePaged(list, { resetKey: `${slug}|${lesson}|${filter}|${q}` });
 
     // Put one mark on screen straight away; the caller puts it back if the save fails
     const applyLocal = (en: HqEnrolment, status: SheetStatus | 'clear') => {
@@ -166,8 +167,9 @@ const FrontDeskSheet: React.FC<{ data: FrontDeskData }> = ({ data }) => {
 
                 {enrolled.length === 0 && <p className="m-0 py-4 text-center text-stone-500 dark:text-slate-400">Nobody is enrolled in this course yet. Add someone below, or register people first.</p>}
 
+                <div ref={paged.topRef} />
                 <ul className="m-0 p-0 list-none space-y-3">
-                    {list.slice(0, limit).map(({ en, marks, status, row }) => {
+                    {paged.rows.map(({ en, marks, status, row }) => {
                         const working = busy.has(`${en.person_key}:${lesson}`);
                         const missedEarlier = status === 'absent' && !!row && row.attended_on !== date;
                         return (
@@ -195,7 +197,7 @@ const FrontDeskSheet: React.FC<{ data: FrontDeskData }> = ({ data }) => {
                     })}
                 </ul>
                 {enrolled.length > 0 && list.length === 0 && <p className="m-0 py-4 text-center text-stone-500 dark:text-slate-400">No one matches. Try All, or clear the search.</p>}
-                {list.length > limit && <button onClick={() => setLimit(l => l + 100)} className="min-h-[48px] px-2 text-sm font-semibold text-violet-700 dark:text-violet-300 hover:underline">Show more ({list.length - limit} remaining)</button>}
+                <Pagination paged={paged} />
             </section>
 
             <section className={`${card} p-4 space-y-3`}>

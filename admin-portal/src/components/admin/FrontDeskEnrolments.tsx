@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { EnrolStatus, HqEnrolment, STATUS_LABELS, enrolmentRef, fetchHqEnrolments, sourceLabel, ugx, updateEnrolment } from '../../lib/hqApi';
 import type { FrontDeskData } from './frontDeskData';
 import { card, chip, errorBox, input, label, prettyDate, toNumber } from './frontDeskUi';
+import { Pagination, usePaged } from './Pagination';
 
 const EDITABLE: EnrolStatus[] = ['active', 'paused', 'withdrawn'];
 
@@ -15,13 +16,13 @@ const FrontDeskEnrolments: React.FC<{ data: FrontDeskData }> = ({ data }) => {
     const [intake, setIntake] = useState(''); const [start, setStart] = useState(''); const [notes, setNotes] = useState('');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const [limit, setLimit] = useState(60);
 
     useEffect(() => { if (!slug && data.courses.length > 0) setSlug((data.courses.find(c => c.slug === 'ai-fundamentals') || data.courses[0]).slug); }, [data.courses, slug]);
     const list = useMemo(() => {
         const term = q.trim().toLowerCase();
         return data.enrolments.filter(e => e.course_slug === slug && (!term || `${e.person_name || ''} ${e.email || ''} ${e.phone || ''}`.toLowerCase().includes(term)));
     }, [data.enrolments, slug, q]);
+    const paged = usePaged(list, { resetKey: `${slug}|${q}` });
 
     const edit = (e: HqEnrolment) => {
         if (open === e.id) { setOpen(null); return; }
@@ -49,8 +50,9 @@ const FrontDeskEnrolments: React.FC<{ data: FrontDeskData }> = ({ data }) => {
                 <p className="m-0 text-sm text-stone-500 dark:text-slate-400">{list.length} {list.length === 1 ? 'enrolment' : 'enrolments'}</p>
             </section>
             {error && !open && <p role="alert" className={errorBox}>{error}</p>}
+            <div ref={paged.topRef} />
             <ul className="m-0 p-0 list-none space-y-2">
-                {list.slice(0, limit).map(e => (
+                {paged.rows.map(e => (
                     <li key={e.id} className={`${card} border border-stone-200 dark:border-slate-700`}>
                         <button onClick={() => edit(e)} aria-expanded={open === e.id} className="w-full min-h-[64px] p-4 text-left bg-transparent border-0 cursor-pointer text-inherit">
                             <div className="flex items-start justify-between gap-2"><p className="m-0 text-base font-bold break-words">{e.person_name || '(no name)'}</p><span className="shrink-0 text-xs font-bold px-2.5 py-1 rounded-full bg-stone-100 dark:bg-slate-800">{STATUS_LABELS[e.status]}</span></div>
@@ -80,7 +82,7 @@ const FrontDeskEnrolments: React.FC<{ data: FrontDeskData }> = ({ data }) => {
                 ))}
             </ul>
             {list.length === 0 && <p className={`${card} p-5 m-0 text-center text-stone-500 dark:text-slate-400`}>{data.loading ? 'Loading...' : 'No enrolments in this course.'}</p>}
-            {list.length > limit && <button onClick={() => setLimit(l => l + 60)} className="min-h-[48px] px-2 text-sm font-semibold text-violet-700 dark:text-violet-300 hover:underline">Show more ({list.length - limit} remaining)</button>}
+            <Pagination paged={paged} />
         </div>
     );
 };

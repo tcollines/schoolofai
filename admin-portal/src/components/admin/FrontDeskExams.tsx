@@ -3,6 +3,7 @@ import { Loader2 } from 'lucide-react';
 import { ExamResult, HqEnrolment, enrolmentRef, fetchHqEnrolments, marksFor, setExam } from '../../lib/hqApi';
 import type { FrontDeskData } from './frontDeskData';
 import { card, errorBox, input, label, prettyDate, today } from './frontDeskUi';
+import { Pagination, usePaged } from './Pagination';
 
 const RESULTS: { id: ExamResult; label: string; on: string }[] = [
     { id: 'passed', label: 'Passed', on: 'bg-emerald-600 border-emerald-700 text-white' },
@@ -18,11 +19,11 @@ const FrontDeskExams: React.FC<{ data: FrontDeskData }> = ({ data }) => {
     const [scores, setScores] = useState<Record<string, string>>({});
     const [busy, setBusy] = useState<Set<string>>(new Set());
     const [error, setError] = useState<string | null>(null);
-    const [limit, setLimit] = useState(100);
 
     useEffect(() => { if (!slug && courses.length > 0) setSlug(courses[0].slug); }, [courses, slug]);
     const course = courses.find(c => c.slug === slug) || null;
     const rows = useMemo(() => data.enrolments.filter(e => e.course_slug === slug && e.status === 'active'), [data.enrolments, slug]);
+    const paged = usePaged(rows, { resetKey: slug });
 
     const save = async (en: HqEnrolment, result: ExamResult | 'clear') => {
         const score = scores[en.id]?.trim();
@@ -50,8 +51,9 @@ const FrontDeskExams: React.FC<{ data: FrontDeskData }> = ({ data }) => {
             </section>
             {error && <p role="alert" className={errorBox}>{error}</p>}
             {rows.length === 0 && <p className="m-0 py-4 text-center text-stone-500 dark:text-slate-400">Nobody is enrolled in this course yet.</p>}
+            <div ref={paged.topRef} />
             <ul className="m-0 p-0 list-none space-y-3">
-                {rows.slice(0, limit).map(en => {
+                {paged.rows.map(en => {
                     const marks = marksFor(data.sheet, slug, enrolmentRef(en));
                     const n = course?.lessons_count || 0;
                     let present = 0; marks.forEach(r => { if (r.status === 'present' && r.lesson_no <= n) present++; });
@@ -84,7 +86,7 @@ const FrontDeskExams: React.FC<{ data: FrontDeskData }> = ({ data }) => {
                     );
                 })}
             </ul>
-            {rows.length > limit && <button onClick={() => setLimit(l => l + 100)} className="min-h-[48px] px-2 text-sm font-semibold text-violet-700 dark:text-violet-300 hover:underline">Show more ({rows.length - limit} remaining)</button>}
+            <Pagination paged={paged} />
         </div>
     );
 };

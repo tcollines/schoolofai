@@ -4,6 +4,7 @@ import { supabaseClient } from '../../lib/supabaseClient';
 import { ALL_ITEMS, COURSE, MODULES } from '../../content/aiFundamentals';
 import { AlertTriangle, Award, Check, Copy, Download, Eye, Loader2, MousePointerClick, RefreshCw, Search, Star, Trophy, UserPlus, Users, Zap } from 'lucide-react';
 import AdminAuthPrompt from './AdminAuthPrompt';
+import Pagination, { usePaged } from './Pagination';
 import AdminLearnQA from './AdminLearnQA';
 import AdminLiveInstallStats from './AdminLiveInstallStats';
 import AdminRegistrationPipeline, { HqControl } from './AdminRegistrationPipeline';
@@ -36,6 +37,30 @@ const card = 'bg-white dark:bg-night-2 rounded-[22px]';
 
 const itemTitle = (id: string) => ALL_ITEMS.find(i => i.id === id)?.title || id;
 const quizTitle = (id: string) => (id === 'final' ? 'Final assessment' : itemTitle(id));
+
+const Leaderboard: React.FC<{ rows: Stats['leaderboard'] }> = ({ rows }) => {
+    const paged = usePaged(rows);
+    return (
+        <div ref={paged.topRef}>
+                <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                        <thead><tr className="text-left text-[10px] font-extrabold tracking-[0.08em] uppercase text-[#6B6680] bg-[#FAF9FE] dark:bg-night-3/40"><th className="py-2">#</th><th>Staff</th><th className="text-right">Clicks</th><th className="text-right">Signed up</th><th className="text-right">Opened course</th><th className="text-right">Started lessons</th><th className="text-right">Certified</th><th className="text-right">Pts</th></tr></thead>
+                        <tbody>
+                            {paged.rows.map((l, i) => (
+                                <tr key={l.id} className="border-t border-stone-100 dark:border-slate-800">
+                                    <td className="py-2 font-semibold">{paged.from + i}</td>
+                                    <td><span className="font-medium">{l.display_name}</span><span className="block text-xs text-stone-500">{l.staff_code}</span></td>
+                                    <td className="text-right">{l.clicks}</td><td className="text-right font-semibold">{l.registered ?? l.signups}</td><td className="text-right">{l.signups}</td><td className="text-right">{l.started}</td><td className="text-right">{l.completed}</td>
+                                    <td className="text-right font-bold text-violet-600">{l.points}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            <Pagination paged={paged} />
+        </div>
+    );
+};
 
 const AdminFreeCourse: React.FC = () => {
     const [stats, setStats] = useState<Stats | null>(null);
@@ -326,21 +351,7 @@ const AdminFreeCourse: React.FC = () => {
                             <h2 className="m-0 text-[16px] font-extrabold flex items-center gap-2"><Trophy size={18} className="text-amber-500" /> Staff leaderboard</h2>
                             <p className="text-xs text-stone-500 dark:text-slate-400 mb-3">Ranked by total people signed up. Points: signed up 1, opened the course 1, started lessons 2, certified 5.</p>
                             {stats.leaderboard.length === 0 ? <p className="text-sm text-stone-500">No attributed registrations yet. Share the staff links below.</p> : (
-                                <div className="overflow-x-auto">
-                                    <table className="w-full text-sm">
-                                        <thead><tr className="text-left text-[10px] font-extrabold tracking-[0.08em] uppercase text-[#6B6680] bg-[#FAF9FE] dark:bg-night-3/40"><th className="py-2">#</th><th>Staff</th><th className="text-right">Clicks</th><th className="text-right">Signed up</th><th className="text-right">Opened course</th><th className="text-right">Started lessons</th><th className="text-right">Certified</th><th className="text-right">Pts</th></tr></thead>
-                                        <tbody>
-                                            {stats.leaderboard.map((l, i) => (
-                                                <tr key={l.id} className="border-t border-stone-100 dark:border-slate-800">
-                                                    <td className="py-2 font-semibold">{i + 1}</td>
-                                                    <td><span className="font-medium">{l.display_name}</span><span className="block text-xs text-stone-500">{l.staff_code}</span></td>
-                                                    <td className="text-right">{l.clicks}</td><td className="text-right font-semibold">{l.registered ?? l.signups}</td><td className="text-right">{l.signups}</td><td className="text-right">{l.started}</td><td className="text-right">{l.completed}</td>
-                                                    <td className="text-right font-bold text-violet-600">{l.points}</td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
-                                </div>
+                                <Leaderboard rows={stats.leaderboard} />
                             )}
                         </div>
 

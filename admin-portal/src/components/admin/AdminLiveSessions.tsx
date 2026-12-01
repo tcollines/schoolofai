@@ -6,6 +6,7 @@ import {
     Eye, EyeOff, Link2, Loader2, Plus, Trash2, UserCheck, Users, Video, X
 } from 'lucide-react';
 import AdminAuthPrompt, { MissingDbNotice } from './AdminAuthPrompt';
+import Pagination, { usePaged } from './Pagination';
 
 interface Session {
     id: string;
@@ -66,6 +67,51 @@ const SOURCE_LABELS: Record<string, string> = {
     direct: 'Direct Link',
     self_confirmed: 'Self-Confirmed',
     admin_marked: 'Admin Check-In',
+};
+
+const AttendeesTable: React.FC<{ attendees: SessionAttendance['attendees'] }> = ({ attendees }) => {
+    const paged = usePaged(attendees);
+    return (
+        <div ref={paged.topRef}>
+            <div className="overflow-x-auto rounded-[12px] bg-white dark:bg-night-2">
+                <table className="w-full text-xs">
+                    <thead>
+                        <tr className="text-left uppercase text-stone-500 border-b border-stone-100 dark:border-slate-800">
+                            <th className="py-2 px-3">Learner</th>
+                            <th className="py-2 px-3">Contact</th>
+                            <th className="py-2 px-3">Joined Via</th>
+                            <th className="py-2 px-3 text-right">Time (EAT)</th>
+                        </tr>
+                    </thead>
+                    <tbody className="divide-y divide-stone-100 dark:divide-slate-800">
+                        {paged.rows.map(a => (
+                            <tr key={a.user_id}>
+                                <td className="py-2 px-3 font-medium">{a.name}</td>
+                                <td className="py-2 px-3 text-stone-500">{[a.email, a.phone].filter(Boolean).join(' · ')}</td>
+                                <td className="py-2 px-3">
+                                    <span className="px-2 py-0.5 rounded-full bg-violet-100 text-violet-800 dark:bg-violet-950/60 dark:text-violet-300 font-semibold">
+                                        {SOURCE_LABELS[a.source] || a.source}
+                                    </span>
+                                </td>
+                                <td className="py-2 px-3 text-right font-mono text-stone-500">{fmtTime(a.joined_at)}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+            <Pagination paged={paged} />
+        </div>
+    );
+};
+
+const PagedList: React.FC<{ items: Session[]; render: (s: Session) => React.ReactNode }> = ({ items, render }) => {
+    const paged = usePaged(items);
+    return (
+        <div ref={paged.topRef}>
+            <ul className="divide-y divide-stone-100 dark:divide-slate-800 mt-1">{paged.rows.map(render)}</ul>
+            <Pagination paged={paged} />
+        </div>
+    );
 };
 
 const AdminLiveSessions: React.FC = () => {
@@ -333,32 +379,7 @@ const AdminLiveSessions: React.FC = () => {
                         )}
 
                         {att && att.attendees.length > 0 ? (
-                            <div className="overflow-x-auto rounded-[12px] bg-white dark:bg-night-2">
-                                <table className="w-full text-xs">
-                                    <thead>
-                                        <tr className="text-left uppercase text-stone-500 border-b border-stone-100 dark:border-slate-800">
-                                            <th className="py-2 px-3">Learner</th>
-                                            <th className="py-2 px-3">Contact</th>
-                                            <th className="py-2 px-3">Joined Via</th>
-                                            <th className="py-2 px-3 text-right">Time (EAT)</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-stone-100 dark:divide-slate-800">
-                                        {att.attendees.map(a => (
-                                            <tr key={a.user_id}>
-                                                <td className="py-2 px-3 font-medium">{a.name}</td>
-                                                <td className="py-2 px-3 text-stone-500">{[a.email, a.phone].filter(Boolean).join(' · ')}</td>
-                                                <td className="py-2 px-3">
-                                                    <span className="px-2 py-0.5 rounded-full bg-violet-100 text-violet-800 dark:bg-violet-950/60 dark:text-violet-300 font-semibold">
-                                                        {SOURCE_LABELS[a.source] || a.source}
-                                                    </span>
-                                                </td>
-                                                <td className="py-2 px-3 text-right font-mono text-stone-500">{fmtTime(a.joined_at)}</td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
+                            <AttendeesTable attendees={att.attendees} />
                         ) : (
                             <p className="text-xs text-stone-500">No signed-in learners recorded yet for this session.</p>
                         )}
@@ -464,11 +485,11 @@ const AdminLiveSessions: React.FC = () => {
                 <>
                     <div className={`${card} p-5`}>
                         <h2 className="m-0 text-[16px] font-extrabold">Upcoming</h2>
-                        {upcoming.length === 0 ? <p className="text-sm text-stone-500 mt-2">No upcoming sessions. Create one above.</p> : <ul className="divide-y divide-stone-100 dark:divide-slate-800 mt-1">{upcoming.map(s => <Row key={s.id} s={s} />)}</ul>}
+                        {upcoming.length === 0 ? <p className="text-sm text-stone-500 mt-2">No upcoming sessions. Create one above.</p> : <PagedList items={upcoming} render={s => <Row key={s.id} s={s} />} />}
                     </div>
                     <div className={`${card} p-5`}>
                         <h2 className="m-0 text-[16px] font-extrabold">Past sessions</h2>
-                        {past.length === 0 ? <p className="text-sm text-stone-500 mt-2">Nothing yet.</p> : <ul className="divide-y divide-stone-100 dark:divide-slate-800 mt-1">{past.map(s => <Row key={s.id} s={s} />)}</ul>}
+                        {past.length === 0 ? <p className="text-sm text-stone-500 mt-2">Nothing yet.</p> : <PagedList items={past} render={s => <Row key={s.id} s={s} />} />}
                     </div>
                 </>
             )}

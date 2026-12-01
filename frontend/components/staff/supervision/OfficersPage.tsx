@@ -5,6 +5,7 @@ import { joinLink } from '../../../src/lib/staffApi';
 import AgentLinksPanel from '../AgentLinksPanel';
 import { downloadCsv, formatEatDate } from './shared';
 import { useSupervision } from './SupervisionContext';
+import { Pagination, usePaged } from '../../ui/Pagination';
 
 /** Page 2: every field officer and agent, their links, and the students the selected officer registered. */
 const OfficersPage: React.FC = () => {
@@ -12,6 +13,9 @@ const OfficersPage: React.FC = () => {
         sortedAgents, openOfficerId, openOfficerRoster, copiedKey, copyText, openOfficer, setOpenOfficerId,
         officerClients, officerClientsLoading, todayYmd,
     } = useSupervision();
+
+    const agentsPaged = usePaged(sortedAgents);
+    const rosterPaged = usePaged(officerClients ?? [], { resetKey: openOfficerId });
 
     return (
         <div className="space-y-6">
@@ -24,8 +28,9 @@ const OfficersPage: React.FC = () => {
                 </div>
                 <span className={`text-xs font-semibold ${MUTED}`}>{sortedAgents.length} total</span>
             </div>
+            <div ref={agentsPaged.topRef} />
             <div className="md:hidden divide-y divide-stone-100 dark:divide-slate-800">
-                {sortedAgents.map(a => {
+                {agentsPaged.rows.map(a => {
                     const isOpen = openOfficerId === a.id;
                     return (
                         <div key={a.id} className={`px-4 py-3.5 space-y-2 ${isOpen ? 'bg-indigo-50/70 dark:bg-indigo-950/30' : ''} ${a.active ? '' : 'opacity-55'}`}>
@@ -89,7 +94,7 @@ const OfficersPage: React.FC = () => {
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-stone-100 dark:divide-slate-800">
-                        {sortedAgents.map(a => {
+                        {agentsPaged.rows.map(a => {
                             const isOpen = openOfficerId === a.id;
                             return (
                                 <tr
@@ -150,6 +155,7 @@ const OfficersPage: React.FC = () => {
                     </tbody>
                 </table>
             </div>
+            <div className="px-4 pb-4"><Pagination paged={agentsPaged} /></div>
         </section>
 
         {/* Selected Officer Student Roster */}
@@ -189,8 +195,9 @@ const OfficersPage: React.FC = () => {
                                     <p className={`text-sm ${MUTED}`}>No students registered yet.</p>
                                 ) : (
                                     <>
+                                    <div ref={rosterPaged.topRef} />
                                     <div className="md:hidden divide-y divide-stone-100 dark:divide-slate-800 rounded-xl border border-stone-200 dark:border-slate-800">
-                                        {officerClients.map((c, idx) => (
+                                        {rosterPaged.rows.map((c, idx) => (
                                             <div key={`${c.phone || c.name}-${idx}`} className="px-3 py-2.5 space-y-0.5">
                                                 <div className="flex items-start justify-between gap-2">
                                                     <p className="font-semibold">{c.name || '(no name)'}</p>
@@ -213,7 +220,7 @@ const OfficersPage: React.FC = () => {
                                                 </tr>
                                             </thead>
                                             <tbody className="divide-y divide-stone-100 dark:divide-slate-800">
-                                                {officerClients.map((c, idx) => (
+                                                {rosterPaged.rows.map((c, idx) => (
                                                     <tr key={`${c.phone || c.name}-${idx}`}>
                                                         <td className="py-2.5 px-3 text-xs text-stone-500 whitespace-nowrap">{formatEatDate(c.joined)}</td>
                                                         <td className="py-2.5 px-3 font-medium">{c.name || '(no name)'}</td>
@@ -231,6 +238,7 @@ const OfficersPage: React.FC = () => {
                                             </tbody>
                                         </table>
                                     </div>
+                                    <Pagination paged={rosterPaged} />
                                     </>
                                 )}
                             </section>

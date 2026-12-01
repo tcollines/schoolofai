@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { supabaseClient } from '../../lib/supabaseClient';
 import { Plus, Edit2, Trash2, Mail, FileText, UserCheck, X, Loader, Copy, Check } from 'lucide-react';
+import Pagination, { usePaged } from './Pagination';
 
 interface Instructor {
     id: string;
@@ -13,6 +14,7 @@ interface Instructor {
 
 const AdminInstructors: React.FC = () => {
     const [instructors, setInstructors] = useState<Instructor[]>([]);
+    const instructorsPaged = usePaged(instructors);
     const [loading, setLoading] = useState(true);
     const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -241,8 +243,8 @@ const AdminInstructors: React.FC = () => {
                     No instructors found. Click "Promote Instructor" to get started.
                 </div>
             ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {instructors.map((inst) => (
+                <div ref={instructorsPaged.topRef}><div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {instructorsPaged.rows.map((inst) => (
                         <div
                             key={inst.id}
                             className="bg-white dark:bg-night-2 hover:border-violet-500 rounded-[26px] p-6 hover:shadow-xl hover:transform hover:-translate-y-1 transition-all duration-300 relative overflow-hidden flex flex-col justify-between min-h-[220px]"
@@ -294,6 +296,8 @@ const AdminInstructors: React.FC = () => {
                             </div>
                         </div>
                     ))}
+                </div>
+                <Pagination paged={instructorsPaged} />
                 </div>
             )}
 

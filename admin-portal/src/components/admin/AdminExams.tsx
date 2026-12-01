@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import Pagination, { usePaged } from './Pagination';
 import { useAdmin } from '../../hooks/useAdmin';
 import { Course, Quiz, Question } from '../../types';
 import { Plus, X, ArrowRight, ArrowLeft, Save, AlertTriangle, Edit2, Check, RefreshCw, FileText } from 'lucide-react';
@@ -32,6 +33,8 @@ const AdminExams: React.FC<AdminExamsProps> = ({ isInstructor = false }) => {
             return course && course.instructorEmail?.trim().toLowerCase() === instructorEmail.trim().toLowerCase();
           })
         : enrollments;
+    const completedExams = filteredEnrollments.filter(e => e.exam_completed);
+    const examsPaged = usePaged(completedExams);
     
     const [isWizardOpen, setIsWizardOpen] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
@@ -551,7 +554,7 @@ const AdminExams: React.FC<AdminExamsProps> = ({ isInstructor = false }) => {
                         Total: {filteredEnrollments.filter(e => e.exam_completed).length} completed exams
                     </div>
                 </div>
-                <div className="overflow-x-auto">
+                <div className="overflow-x-auto" ref={examsPaged.topRef}>
                     <table className="w-full text-left border-collapse">
                         <thead className="bg-stone-50 dark:bg-slate-800/50">
                             <tr className="text-stone-500 dark:text-slate-400 text-xs uppercase tracking-wider font-semibold border-b border-stone-150 dark:border-slate-800">
@@ -573,7 +576,7 @@ const AdminExams: React.FC<AdminExamsProps> = ({ isInstructor = false }) => {
                                     </td>
                                 </tr>
                             ) : (
-                                filteredEnrollments.filter(e => e.exam_completed).map(e => {
+                                examsPaged.rows.map(e => {
                                     const student = users.find(u => u.id === e.user_id);
                                     const course = courses.find(c => c.id === e.course_id);
                                     if (!student || !course) return null;
@@ -756,6 +759,7 @@ const AdminExams: React.FC<AdminExamsProps> = ({ isInstructor = false }) => {
                         </tbody>
                     </table>
                 </div>
+                <div className="px-4 pb-4"><Pagination paged={examsPaged} /></div>
             </div>
 
             {/* Edit Scores / Grading Dialog Modal */}

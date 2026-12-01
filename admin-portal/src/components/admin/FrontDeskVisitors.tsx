@@ -4,6 +4,7 @@ import { Enquiry, EnquiryOutcome, OUTCOMES, channelLabel, outcomeLabel, topicLab
 import type { FrontDeskData } from './frontDeskData';
 import type { Prefill } from './FrontDeskWalkIn';
 import { addDays, card, chip, errorBox, input, label, prettyDate, today, waNumber } from './frontDeskUi';
+import { Pagination, usePaged } from './Pagination';
 import { kampalaDay } from '../../lib/peopleMetrics';
 
 type Filter = 'due' | 'all' | 'registered' | 'not_interested';
@@ -17,7 +18,6 @@ const FrontDeskVisitors: React.FC<{ data: FrontDeskData; onRegister: (p: Prefill
     const [open, setOpen] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
-    const [limit, setLimit] = useState(60);
     const t = today();
 
     const isDue = (q: Enquiry) => !!q.follow_up_on && q.follow_up_on <= t && (q.outcome === 'thinking' || q.outcome === 'follow_up');
@@ -26,6 +26,7 @@ const FrontDeskVisitors: React.FC<{ data: FrontDeskData; onRegister: (p: Prefill
         registered: data.enquiries.filter(q => q.outcome === 'registered').length, not_interested: data.enquiries.filter(q => q.outcome === 'not_interested').length,
     }), [data.enquiries]); // eslint-disable-line react-hooks/exhaustive-deps
     const list = useMemo(() => data.enquiries.filter(q => filter === 'all' ? true : filter === 'due' ? isDue(q) : q.outcome === filter), [data.enquiries, filter]); // eslint-disable-line react-hooks/exhaustive-deps
+    const paged = usePaged(list, { resetKey: filter });
 
     const patch = async (q: Enquiry, p: Partial<{ outcome: EnquiryOutcome; follow_up_on: string }>) => {
         setBusy(true); setError(null);
@@ -38,12 +39,13 @@ const FrontDeskVisitors: React.FC<{ data: FrontDeskData; onRegister: (p: Prefill
     return (
         <div className="space-y-3">
             <div className="flex flex-wrap gap-2" role="group" aria-label="Visitors">
-                {FILTERS.map(f => <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => { setFilter(f.id); setLimit(60); }} className={`${chip(filter === f.id)} min-h-[48px]`}>{f.label} <span className="opacity-80">{counts[f.id]}</span></button>)}
+                {FILTERS.map(f => <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => { setFilter(f.id); }} className={`${chip(filter === f.id)} min-h-[48px]`}>{f.label} <span className="opacity-80">{counts[f.id]}</span></button>)}
             </div>
             {error && <p role="alert" className={errorBox}>{error}</p>}
             {list.length === 0 && <p className={`${card} p-5 m-0 text-center text-stone-500 dark:text-slate-400`}>{data.loading ? 'Loading...' : 'No visitors here.'}</p>}
+            <div ref={paged.topRef} />
             <ul className="m-0 p-0 list-none space-y-2">
-                {list.slice(0, limit).map(q => {
+                {paged.rows.map(q => {
                     const isOpen = open === q.id;
                     const course = q.course_slug ? data.courses.find(c => c.slug === q.course_slug)?.title : q.course_text;
                     return (
@@ -87,7 +89,7 @@ const FrontDeskVisitors: React.FC<{ data: FrontDeskData; onRegister: (p: Prefill
                     );
                 })}
             </ul>
-            {list.length > limit && <button onClick={() => setLimit(l => l + 60)} className="min-h-[48px] px-2 text-sm font-semibold text-violet-700 dark:text-violet-300 hover:underline">Show more ({list.length - limit} remaining)</button>}
+            <Pagination paged={paged} />
         </div>
     );
 };

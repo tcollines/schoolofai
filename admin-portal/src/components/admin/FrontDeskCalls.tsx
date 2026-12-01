@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Loader2, MessageCircle, Phone, Search } from 'lucide-react';
+import { Pagination, usePaged } from './Pagination';
 import { PersonRow, isOnline, kampalaDay } from '../../lib/peopleMetrics';
 import { LESSONS, indexPhysical } from '../../lib/physicalAttendance';
 import {
@@ -29,7 +30,6 @@ const FrontDeskCalls: React.FC<{ data: FrontDeskData }> = ({ data }) => {
     const [sp] = useSearchParams();
     const [filter, setFilter] = useState<Filter>(sp.get('open') ? 'all' : 'never');
     const [q, setQ] = useState(sp.get('q') || '');
-    const [limit, setLimit] = useState(60);
     const [openKey, setOpenKey] = useState<string | null>(sp.get('open'));
     const [outcome, setOutcome] = useState<CallOutcome | null>(null);
     const [next, setNext] = useState<NextStep | null>(null);
@@ -40,7 +40,6 @@ const FrontDeskCalls: React.FC<{ data: FrontDeskData }> = ({ data }) => {
 
     const lessonsFor = useMemo(() => indexPhysical(marks), [marks]);
     const callIndex = useMemo(() => indexCalls(calls), [calls]);
-    useEffect(() => { setLimit(60); }, [filter, q]);
 
     const items = useMemo(() => {
         const term = q.trim().toLowerCase();
@@ -81,6 +80,7 @@ const FrontDeskCalls: React.FC<{ data: FrontDeskData }> = ({ data }) => {
             return 0;
         });
     }, [rows, filter, q, callIndex, lessonsFor, callLast]);
+    const paged = usePaged(items, { resetKey: `${filter}|${q}` });
 
     const counts = useMemo(() => {
         const t = today();
@@ -140,8 +140,9 @@ const FrontDeskCalls: React.FC<{ data: FrontDeskData }> = ({ data }) => {
 
             {rows.length === 0 && loading && <div className="flex items-center gap-2 text-stone-500"><Loader2 className="animate-spin" size={18} /> Loading people...</div>}
 
+            <div ref={paged.topRef} />
             <ul className="m-0 p-0 list-none space-y-2">
-                {items.slice(0, limit).map(({ p, last, hq, due, needsCall }) => {
+                {paged.rows.map(({ p, last, hq, due, needsCall }) => {
                     const isOpen = openKey === p.key;
                     return (
                         <li key={p.key} className={`rounded-[14px] border ${due ? 'border-amber-400 bg-amber-50/60 dark:bg-amber-950/20' : 'border-stone-200 dark:border-slate-700'}`}>
@@ -213,7 +214,7 @@ const FrontDeskCalls: React.FC<{ data: FrontDeskData }> = ({ data }) => {
                 })}
             </ul>
             {rows.length > 0 && items.length === 0 && <p className="m-0 py-6 text-center text-stone-500">No one matches. Try another filter, or clear the search.</p>}
-            {items.length > limit && <button onClick={() => setLimit(l => l + 60)} className="min-h-[44px] px-2 text-sm font-semibold text-violet-700 dark:text-violet-300 hover:underline">Show more ({items.length - limit} remaining)</button>}
+            <Pagination paged={paged} />
         </section>
     );
 };

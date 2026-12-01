@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { supabaseClient } from '../../lib/supabaseClient';
 import { saveBlob } from '../../lib/pdfDownload';
+import Pagination, { usePaged } from './Pagination';
 import {
     Users,
     Sparkles,
@@ -1484,6 +1485,9 @@ const AdminRegistrations: React.FC = () => {
             });
     }, [sievedRegistrations, statusFilter, courseFilter, paymentStatusFilter, section8Drafts, dateFrom, dateTo, searchQuery, sortBy, sortOrder]);
 
+    // The pipeline table shows 10 (or 15) people at a time; search, filters, counts and the CSV export still use the full list
+    const pagedRegistrations = usePaged(filteredRegistrations, { resetKey: `${statusFilter}|${courseFilter}|${paymentStatusFilter}|${dateFrom}|${dateTo}|${searchQuery}|${sortBy}|${sortOrder}|${dashboardSieve}|${staffSieve}` });
+
     const updateLiveCourseFallbackRecord = async (id: string, patch: Partial<OutreachRegistrationRecord>) => {
         try {
             const { data: courseRow } = await supabaseClient
@@ -2560,7 +2564,7 @@ const AdminRegistrations: React.FC = () => {
 
             {/* WORKSPACE VIEW 1 (DEFAULT): HIGH-DENSITY PIPELINE TABLE (ZERO HORIZONTAL SCROLL) */}
             <div className={`${activeWorkspaceView === 'TABLE' ? 'block' : 'hidden'} bg-white dark:bg-night-2 rounded-2xl border border-stone-200/80 dark:border-slate-800 overflow-hidden transition-colors`}>
-                <div className="w-full">
+                <div className="w-full" ref={pagedRegistrations.topRef}>
                     <table className="w-full text-left border-collapse">
                         <thead className="bg-stone-50/80 dark:bg-night/60">
                             <tr className="text-stone-500 dark:text-slate-400 text-[11px] uppercase tracking-wider font-semibold border-b border-stone-200/80 dark:border-slate-800">
@@ -2595,7 +2599,7 @@ const AdminRegistrations: React.FC = () => {
                                     </td>
                                 </tr>
                             ) : (
-                                filteredRegistrations.map((reg) => {
+                                pagedRegistrations.rows.map((reg) => {
                                     const isSelected = expandedRowId === reg.id;
                                     const cleanRef = (reg.student_reg_no || 'WSI/11/26/—').replace(/^Pending \((.+)\)$/, '$1');
                                     const s8 = section8Drafts[reg.id] || {
@@ -2710,6 +2714,7 @@ const AdminRegistrations: React.FC = () => {
                         </tbody>
                     </table>
                 </div>
+                <div className="px-3 pb-3"><Pagination paged={pagedRegistrations} /></div>
             </div>
 
             {/* CENTERED SCREEN STUDENT VIEW & CONFIRMATION MODAL */}

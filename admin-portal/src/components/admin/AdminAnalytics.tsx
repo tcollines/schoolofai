@@ -8,6 +8,7 @@ import { saveBlob, textToPdfBlob } from '../../lib/pdfDownload';
 import { Area, AreaChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { supabaseClient } from '../../lib/supabaseClient';
 import AdminAuthPrompt, { MissingDbNotice } from './AdminAuthPrompt';
+import Pagination, { usePaged } from './Pagination';
 
 interface SiteAnalytics {
     tracking_since?: string;
@@ -101,6 +102,25 @@ const fmtTime = (iso: string) =>
         hour12: false,
         timeZone: 'Africa/Kampala',
     });
+
+function PagedTable<T>({ rows, head, renderRow, tableClassName }: {
+    rows: T[]; head: React.ReactNode; renderRow: (row: T, i: number) => React.ReactNode; tableClassName: string;
+}) {
+    const paged = usePaged(rows);
+    return (
+        <div ref={paged.topRef}>
+            <div className="overflow-x-auto mt-3">
+                <table className={tableClassName}>
+                    {head}
+                    <tbody className="divide-y divide-stone-100 dark:divide-slate-800">
+                        {paged.rows.map((r, i) => renderRow(r, paged.from - 1 + i))}
+                    </tbody>
+                </table>
+            </div>
+            <Pagination paged={paged} />
+        </div>
+    );
+}
 
 const AdminAnalytics: React.FC = () => {
     const [days, setDays] = useState<number | null>(null); // Default to All Time for full pitch numbers
@@ -586,9 +606,8 @@ const AdminAnalytics: React.FC = () => {
                             {data.outbound_links.length === 0 ? (
                                 <p className="mt-4 text-sm text-stone-500">No external link clicks recorded in this period yet. Live capture is active.</p>
                             ) : (
-                                <div className="overflow-x-auto mt-3">
-                                    <table className="w-full text-sm">
-                                        <thead>
+                                                                <PagedTable rows={data.outbound_links} tableClassName="w-full text-sm" head={
+                                    <thead>
                                             <tr className="text-left text-xs uppercase text-stone-500 border-b border-stone-100 dark:border-slate-800">
                                                 <th className="py-2">Destination</th>
                                                 <th className="py-2">Type</th>
@@ -596,8 +615,7 @@ const AdminAnalytics: React.FC = () => {
                                                 <th className="py-2 text-right">Unique</th>
                                             </tr>
                                         </thead>
-                                        <tbody className="divide-y divide-stone-100 dark:divide-slate-800">
-                                            {data.outbound_links.map((o, i) => (
+                                } renderRow={(o, i) => (
                                                 <tr key={`${o.target_url}-${i}`}>
                                                     <td className="py-2.5 pr-2">
                                                         <p className="font-medium truncate max-w-[230px]">{o.label}</p>
@@ -611,10 +629,7 @@ const AdminAnalytics: React.FC = () => {
                                                     <td className="py-2.5 text-right font-bold">{o.clicks}</td>
                                                     <td className="py-2.5 text-right text-stone-500">{o.unique_visitors}</td>
                                                 </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
-                                </div>
+                                    )} />
                             )}
                         </div>
 
@@ -661,9 +676,8 @@ const AdminAnalytics: React.FC = () => {
                             {data.top_ctas.length === 0 ? (
                                 <p className="mt-3 text-sm text-stone-500">No button clicks recorded in this period yet.</p>
                             ) : (
-                                <div className="overflow-x-auto mt-3">
-                                    <table className="w-full text-sm">
-                                        <thead>
+                                                                <PagedTable rows={data.top_ctas} tableClassName="w-full text-sm" head={
+                                    <thead>
                                             <tr className="text-left text-xs uppercase text-stone-500 border-b border-stone-100 dark:border-slate-800">
                                                 <th className="py-2">Button / Action</th>
                                                 <th className="py-2">On Page</th>
@@ -671,18 +685,14 @@ const AdminAnalytics: React.FC = () => {
                                                 <th className="py-2 text-right">Unique</th>
                                             </tr>
                                         </thead>
-                                        <tbody className="divide-y divide-stone-100 dark:divide-slate-800">
-                                            {data.top_ctas.map((c, i) => (
+                                } renderRow={(c, i) => (
                                                 <tr key={`${c.label}-${i}`}>
                                                     <td className="py-2 pr-2 font-medium">{c.label}</td>
                                                     <td className="py-2 pr-2 font-mono text-xs text-stone-500 truncate max-w-[160px]">{c.path}</td>
                                                     <td className="py-2 text-right font-bold">{c.clicks}</td>
                                                     <td className="py-2 text-right text-stone-500">{c.unique_visitors}</td>
                                                 </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
-                                </div>
+                                    )} />
                             )}
                         </div>
 
@@ -724,9 +734,8 @@ const AdminAnalytics: React.FC = () => {
                         {data.recent_clicks.length === 0 ? (
                             <p className="mt-3 text-sm text-stone-500">Recent link clicks, app opens, and live joins appear here in real time.</p>
                         ) : (
-                            <div className="overflow-x-auto mt-3">
-                                <table className="w-full text-xs">
-                                    <thead>
+                                                        <PagedTable rows={data.recent_clicks} tableClassName="w-full text-xs" head={
+                                <thead>
                                         <tr className="text-left uppercase text-stone-500 border-b border-stone-100 dark:border-slate-800">
                                             <th className="py-2 pr-3">Time (EAT)</th>
                                             <th className="pr-3">Action / Destination</th>
@@ -736,8 +745,7 @@ const AdminAnalytics: React.FC = () => {
                                             <th>Source</th>
                                         </tr>
                                     </thead>
-                                    <tbody className="divide-y divide-stone-100 dark:divide-slate-800">
-                                        {data.recent_clicks.map(e => (
+                            } renderRow={(e) => (
                                             <tr key={e.id}>
                                                 <td className="py-2 pr-3 whitespace-nowrap text-stone-500 font-mono">{fmtTime(e.created_at)}</td>
                                                 <td className="py-2 pr-3">
@@ -755,10 +763,7 @@ const AdminAnalytics: React.FC = () => {
                                                 </td>
                                                 <td className="py-2 text-stone-500">{e.source || '—'}</td>
                                             </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
+                                )} />
                         )}
                     </div>
                 </>

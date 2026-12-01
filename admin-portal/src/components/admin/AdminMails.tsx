@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { supabaseClient } from '../../lib/supabaseClient';
 import { Trash2, Mail, Inbox, Building, Reply, Search } from 'lucide-react';
+import Pagination, { usePaged } from './Pagination';
 
 const AdminMails: React.FC = () => {
     const [mails, setMails] = useState<any[]>([]);
@@ -71,6 +72,7 @@ const AdminMails: React.FC = () => {
     const clean = (msg?: string) => (msg || '').replace(/\n?<!--OUTREACH_JSON:[\s\S]*?-->/, '');
     const q = query.trim().toLowerCase();
     const filteredMails = mails.filter(m => (filter === 'ALL' || m.type === filter) && (!q || `${m.name} ${m.email} ${m.company_name || ''} ${clean(m.message)}`.toLowerCase().includes(q)));
+    const mailsPaged = usePaged(filteredMails, { resetKey: `${filter}|${q}` });
     const selected = filteredMails.find(m => m.id === selectedId) || filteredMails[0] || null;
 
     const formatDate = (dateStr?: string) => {
@@ -122,8 +124,8 @@ const AdminMails: React.FC = () => {
                                 <input type="search" value={query} onChange={e => setQuery(e.target.value)} aria-label="Search messages" placeholder="Search messages" className="flex-1 min-w-0 border-0 outline-0 bg-transparent text-[13px] text-ink dark:text-white" />
                             </label>
                         </div>
-                        <div className="max-h-[70vh] overflow-y-auto">
-                            {filteredMails.map(m => {
+                        <div className="max-h-[70vh] overflow-y-auto" ref={mailsPaged.topRef}>
+                            {mailsPaged.rows.map(m => {
                                 const on = selected?.id === m.id;
                                 return (
                                     <button key={m.id} type="button" onClick={() => { setSelectedId(m.id); toggleMailExpand(m.id); }} aria-pressed={on}
@@ -138,6 +140,7 @@ const AdminMails: React.FC = () => {
                                 );
                             })}
                         </div>
+                        <div className="px-3.5 pb-3.5"><Pagination paged={mailsPaged} /></div>
                     </section>
 
                     {selected && (

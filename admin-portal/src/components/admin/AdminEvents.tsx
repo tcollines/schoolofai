@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Calendar, Plus, Trash2, MapPin, Video, Users, Clock, Send, X, Edit, Copy, GraduationCap, BookOpen, FileText } from 'lucide-react';
 import { useAdmin } from '../../hooks/useAdmin';
 import { supabaseClient } from '../../lib/supabaseClient';
+import Pagination, { usePaged } from './Pagination';
 
 interface EventItem {
     id: string;
@@ -82,6 +83,7 @@ const AdminEvents: React.FC = () => {
 
     const { users, courses } = useAdmin(true);
     const [events, setEvents] = useState<EventItem[]>([]);
+    const eventsPaged = usePaged(events);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingEvent, setEditingEvent] = useState<EventItem | null>(null);
 
@@ -448,13 +450,14 @@ const AdminEvents: React.FC = () => {
                 </button>
             </div>
 
+            <div ref={eventsPaged.topRef}>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {events.length === 0 ? (
                     <div className="col-span-full bg-white dark:bg-night-2 p-12 text-center text-stone-500 dark:text-slate-400 rounded-[22px]">
                         No upcoming events scheduled. Click "Add Event" to schedule one.
                     </div>
                 ) : (
-                    events.map(event => (
+                    eventsPaged.rows.map(event => (
                         <div key={event.id} className="bg-white dark:bg-night-2 p-6 rounded-[22px] flex flex-col justify-between transition-colors relative group">
                             <div className="absolute top-4 right-4 flex gap-1 z-10">
                                 <button
@@ -560,6 +563,8 @@ const AdminEvents: React.FC = () => {
                         </div>
                     ))
                 )}
+            </div>
+            <Pagination paged={eventsPaged} />
             </div>
 
             {/* Create / Edit Event Modal */}

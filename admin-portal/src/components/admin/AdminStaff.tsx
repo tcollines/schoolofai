@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { supabaseClient } from '../../lib/supabaseClient';
 import { Check, Copy, KeyRound, Loader2, Plus, UserCheck, UserX } from 'lucide-react';
+import Pagination, { usePaged } from './Pagination';
 import AdminAuthPrompt, { MissingDbNotice } from './AdminAuthPrompt';
 
 interface Staff { id: string; user_id: string | null; staff_code: string; slug: string; display_name: string; role: string | null; phone: string | null; active: boolean; }
@@ -16,6 +17,23 @@ const input = 'w-full rounded-[12px] bg-white dark:bg-night-2 px-3 py-2.5 text-s
 const slugify = (s: string) => s.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const isMissingTable = (m: string) => /schema cache|does not exist|could not find the table/i.test(m);
 const isAuthError = (m: string) => /row-level security|permission denied|not authorized/i.test(m);
+
+const ClientList: React.FC<{ clients: Client[] }> = ({ clients }) => {
+    const paged = usePaged(clients);
+    return (
+        <div ref={paged.topRef}>
+                                            <ul className="divide-y divide-stone-100 dark:divide-slate-800">
+                                                {paged.rows.map((c, i) => (
+                                                    <li key={i} className="py-2 flex flex-wrap items-center justify-between gap-2 text-sm">
+                                                        <div className="min-w-0"><p className="font-medium truncate">{c.name || '(no name)'}</p><p className="text-xs text-stone-500 truncate">{[c.email, c.phone, c.location].filter(Boolean).join(' · ')}</p></div>
+                                                        <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-violet-100 text-violet-800">{c.stage}</span>
+                                                    </li>
+                                                ))}
+                                            </ul>
+            <Pagination paged={paged} />
+        </div>
+    );
+};
 
 const AdminStaff: React.FC = () => {
     const [staff, setStaff] = useState<Staff[]>([]);
@@ -47,6 +65,9 @@ const AdminStaff: React.FC = () => {
     };
     const [q, setQ] = useState('');
     const [hits, setHits] = useState<Hit[]>([]);
+    const pagedHits = usePaged(hits, { resetKey: q });
+    const pagedStaff = usePaged(staff);
+    const pagedRegs = usePaged(regs);
 
     const load = useCallback(async () => {
         setLoading(true);
@@ -166,8 +187,9 @@ const AdminStaff: React.FC = () => {
                 <h2 className="m-0 text-[16px] font-extrabold">Find students and give them a personal link</h2>
                 <p className="text-xs text-stone-500 mt-1">Search everyone who has an account. Press <b>Make agent</b> to give that person their own sign-up link and the agent portal.</p>
                 <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search by name, email, phone or location" className={`${input} max-w-sm mt-3`} />
+                <div ref={pagedHits.topRef} />
                 <ul className="mt-2 divide-y divide-stone-100 dark:divide-slate-800">
-                    {hits.map(h => (
+                    {pagedHits.rows.map(h => (
                         <li key={h.id} className="py-2.5 flex flex-wrap items-center gap-2 justify-between">
                             <div className="min-w-0"><p className="text-sm font-medium truncate">{h.name || '(no name)'}</p><p className="text-xs text-stone-500 truncate">{[h.email, h.phone, h.location].filter(Boolean).join(' · ')}</p></div>
                             {h.agent_slug
@@ -177,6 +199,7 @@ const AdminStaff: React.FC = () => {
                     ))}
                     {q.trim().length >= 2 && hits.length === 0 && <li className="py-2 text-sm text-stone-500">No students found.</li>}
                 </ul>
+                <Pagination paged={pagedHits} />
             </div>
 
             <div className={`${card} p-5`}>
@@ -225,14 +248,7 @@ const AdminStaff: React.FC = () => {
                                 {openAgent === f.id && (
                                     <div className="mt-3 border-t border-stone-100 dark:border-slate-800 pt-3">
                                         {clients === null ? <p className="text-sm text-stone-500">Loading...</p> : clients.length === 0 ? <p className="text-sm text-stone-500">No clients in this period.</p> : (
-                                            <ul className="divide-y divide-stone-100 dark:divide-slate-800">
-                                                {clients.map((c, i) => (
-                                                    <li key={i} className="py-2 flex flex-wrap items-center justify-between gap-2 text-sm">
-                                                        <div className="min-w-0"><p className="font-medium truncate">{c.name || '(no name)'}</p><p className="text-xs text-stone-500 truncate">{[c.email, c.phone, c.location].filter(Boolean).join(' · ')}</p></div>
-                                                        <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-violet-100 text-violet-800">{c.stage}</span>
-                                                    </li>
-                                                ))}
-                                            </ul>
+                                            <ClientList clients={clients} />
                                         )}
                                     </div>
                                 )}
@@ -268,8 +284,10 @@ const AdminStaff: React.FC = () => {
             <div className={`${card} p-5`}>
                 <h2 className="m-0 text-[16px] font-extrabold">Staff</h2>
                 {loading ? <div className="flex items-center gap-2 text-stone-500 mt-3"><Loader2 className="animate-spin" size={18} /> Loading...</div> : (
+                    <>
+                    <div ref={pagedStaff.topRef} />
                     <ul className="divide-y divide-stone-100 dark:divide-slate-800 mt-2">
-                        {staff.map(s => {
+                        {pagedStaff.rows.map(s => {
                             const link = `${origin}/r/${s.slug}`;
                             return (
                                 <li key={s.id} className={`py-4 ${s.active ? '' : 'opacity-60'}`}>
@@ -298,17 +316,19 @@ const AdminStaff: React.FC = () => {
                         })}
                         {staff.length === 0 && <li className="py-4 text-sm text-stone-500">No staff members yet.</li>}
                     </ul>
+                    <Pagination paged={pagedStaff} />
+                    </>
                 )}
                 <p className="text-xs text-stone-500 mt-3">To give someone portal access: they register on the website with their email first, then enter that email here.</p>
             </div>
 
             <div className={`${card} p-5`}>
                 <h2 className="m-0 text-[16px] font-extrabold">Students registered by staff</h2>
-                <div className="overflow-x-auto mt-3">
+                <div ref={pagedRegs.topRef} className="overflow-x-auto mt-3">
                     <table className="w-full text-sm">
                         <thead><tr className="text-left text-[10px] font-extrabold tracking-[0.08em] uppercase text-[#6B6680] bg-[#FAF9FE] dark:bg-night-3/40"><th className="py-2">Date</th><th>Student</th><th>Contact</th><th>Location</th><th>Programme</th><th>Registered by</th><th>Status</th></tr></thead>
                         <tbody>
-                            {regs.map(r => (
+                            {pagedRegs.rows.map(r => (
                                 <tr key={r.id} className="border-t border-stone-100 dark:border-slate-800">
                                     <td className="py-2 whitespace-nowrap">{new Date(r.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</td>
                                     <td className="font-medium">{r.full_name}</td>
@@ -323,6 +343,7 @@ const AdminStaff: React.FC = () => {
                         </tbody>
                     </table>
                 </div>
+                <Pagination paged={pagedRegs} />
             </div>
         </div>
     );

@@ -4,6 +4,7 @@ import { CalendarDays, Download, Handshake, UserCheck, UserPlus, Users } from 'l
 import { CARD, MUTED } from '../../learn/learnUi';
 import { downloadCsv, formatEatTime, formatSummaryDate } from './shared';
 import { useSupervision } from './SupervisionContext';
+import { Pagination, usePaged } from '../../ui/Pagination';
 
 /** Page 1: the four headline numbers and the daily registration summary. */
 const OverviewPage: React.FC = () => {
@@ -13,6 +14,8 @@ const OverviewPage: React.FC = () => {
         summaryOfficer, setSummaryOfficer, summaryOfficers, todayYmd, filteredRegSummary, maxSummaryCount,
         openOfficerId, openOfficerRoster,
     } = useSupervision();
+
+    const paged = usePaged(filteredRegSummary, { resetKey: `${summaryDate}|${summaryQuickRange}|${summaryOfficer}` });
 
     return (
         <div className="space-y-6">
@@ -127,8 +130,9 @@ const OverviewPage: React.FC = () => {
                 <p className={`p-6 text-sm text-center ${MUTED}`}>No registrations recorded for this selection.</p>
             ) : (
                 <>
+                <div ref={paged.topRef} />
                 <div className="md:hidden divide-y divide-stone-100 dark:divide-slate-800">
-                    {filteredRegSummary.map(row => {
+                    {paged.rows.map(row => {
                         const isToday = row.reg_date === todayYmd;
                         return (
                             <button
@@ -180,7 +184,7 @@ const OverviewPage: React.FC = () => {
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-stone-100 dark:divide-slate-800">
-                            {filteredRegSummary.map(row => {
+                            {paged.rows.map(row => {
                                 const isToday = row.reg_date === todayYmd;
                                 const firstT = formatEatTime(row.first_reg_at);
                                 const lastT = formatEatTime(row.last_reg_at);
@@ -241,6 +245,7 @@ const OverviewPage: React.FC = () => {
                         </tfoot>
                     </table>
                 </div>
+                <div className="px-4 pb-4"><Pagination paged={paged} /></div>
                 </>
             )}
         </section>
