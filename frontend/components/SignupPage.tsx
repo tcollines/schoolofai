@@ -1,3 +1,4 @@
+import { emailProblem } from '../src/lib/emailCheck';
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AuthShell, AUTH, GoogleIcon, OrDivider } from './auth/AuthShell';
@@ -44,6 +45,11 @@ const SignupPage: React.FC = () => {
 
     const handleEmailSignup = async (e: React.FormEvent) => {
         e.preventDefault();
+        const emailIssue = emailProblem(email);
+        if (emailIssue) {
+            setError(emailIssue);
+            return;
+        }
         if (password.length < 6) {
             setError('Password must be at least 6 characters.');
             return;

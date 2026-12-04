@@ -1,3 +1,4 @@
+import { emailProblem } from '../src/lib/emailCheck';
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { AlertTriangle, Eye, EyeOff, Loader2, UserPlus } from 'lucide-react';
@@ -40,7 +41,7 @@ const JoinPage: React.FC = () => {
         setError(null); setExists(false);
         const email = form.email.trim().toLowerCase();
         if (form.name.trim().length < 2) return setError('Please enter your full name.');
-        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return setError('Please enter a valid email address.');
+        { const issue = emailProblem(email); if (issue) return setError(issue); }
         if (form.phone.replace(/\D/g, '').length < 9) return setError('Please enter a valid phone number.');
         if (form.location.trim().length < 2) return setError('Please tell us where you are based (town or district).');
         if (form.password.length < 8) return setError('Your password needs at least 8 characters.');
