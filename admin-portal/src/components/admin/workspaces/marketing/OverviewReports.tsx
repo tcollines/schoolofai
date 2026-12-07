@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, Loader2, RefreshCw } from 'lucide-react';
 import { addDay, addMonth, todayDay } from '../../../../lib/marketingAgents';
 import { supabaseClient } from '../../../../lib/supabaseClient';
 import { MODULES, ALL_ITEMS } from '../../../../content/aiFundamentals';
-import { KINDS, periodOf, type Kind } from './MarketingReports';
+import { KINDS, periodOf, ReportSwitch, type Kind } from './MarketingReports';
 import { Card, ErrorBox } from './agentUi';
 import { PagedList } from '../../Pagination';
 
@@ -129,6 +129,7 @@ const OverviewReports: React.FC = () => {
 
     return (
         <div className="flex flex-col gap-3">
+            <ReportSwitch active="overview" onPick={() => go({ rs: 'agents', rv: null })} />
             <div className="flex items-center gap-3">
                 <h2 className="m-0 flex-1 text-[22px] font-extrabold tracking-[-0.01em]">School overview</h2>
                 <button type="button" onClick={() => void load()} aria-label="Refresh" className={iconBtn}>{busy ? <Loader2 size={20} className="animate-spin" /> : <RefreshCw size={20} />}</button>

@@ -13,6 +13,17 @@ import { useAgentsData } from './useAgentsData';
 export type Kind = 'day' | 'week' | 'month';
 export const KINDS: { id: Kind; label: string }[] = [{ id: 'day', label: 'Daily' }, { id: 'week', label: 'Weekly' }, { id: 'month', label: 'Monthly' }];
 
+
+/** Switch between the two COO reports: the whole-school overview and registrations by agent. */
+export const ReportSwitch: React.FC<{ active: 'overview' | 'agents'; onPick: (v: 'overview' | 'agents') => void }> = ({ active, onPick }) => (
+    <div className="grid grid-cols-2 gap-2" role="tablist" aria-label="Which report">
+        {([['overview', 'School overview'], ['agents', 'Registrations by agent']] as const).map(([id, label]) => (
+            <button key={id} type="button" role="tab" aria-selected={active === id} onClick={() => onPick(id)}
+                className={`press min-h-[48px] rounded-[16px] border-0 cursor-pointer text-[15px] font-extrabold ${active === id ? 'bg-ink text-white dark:bg-white dark:text-ink' : 'bg-white dark:bg-night-2 text-ink dark:text-white'}`}>{label}</button>
+        ))}
+    </div>
+);
+
 const fmt = (day: string, o: Intl.DateTimeFormatOptions) => new Date(`${day}T12:00:00Z`).toLocaleDateString('en-GB', { ...o, timeZone: 'UTC' });
 
 /** First day, last day and a friendly label for the period the person is looking at. Weeks run Monday to Sunday. */
@@ -43,7 +54,7 @@ const Stat: React.FC<{ value: React.ReactNode; label: string; tone?: string }> =
  * every agent with how many people they registered and how (agent portal or their link), then the people themselves,
  * one tap to call or message each. State is kept in the address: rp (daily/weekly/monthly), rd (the day), ra (the agent).
  */
-const MarketingReports: React.FC = () => {
+const MarketingReports: React.FC<{ onSwitch?: (v: 'overview' | 'agents') => void }> = ({ onSwitch }) => {
     const pageSize = useDeskPageSize();
     const [params, setParams] = useSearchParams();
     const kind: Kind = (['day', 'week', 'month'] as string[]).includes(params.get('rp') || '') ? (params.get('rp') as Kind) : 'day';
@@ -100,6 +111,7 @@ const MarketingReports: React.FC = () => {
 
     return (
         <div className="flex flex-col gap-3">
+            {onSwitch && <ReportSwitch active="agents" onPick={onSwitch} />}
             <div className="flex items-center gap-3">
                 <h2 className="m-0 flex-1 text-[22px] font-extrabold tracking-[-0.01em]">Reports</h2>
                 <button type="button" onClick={() => void load(true)} aria-label="Refresh" className="press w-12 h-12 rounded-[16px] bg-white dark:bg-night-2 text-brand dark:text-violet-300 inline-flex items-center justify-center border-0 cursor-pointer">

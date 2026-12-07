@@ -150,7 +150,7 @@ const WorkspaceShell: React.FC = () => {
                 <>
                     {tab === 'home' && <WorkspaceHome role={role} go={go} />}
                     {tab === 'agents' && <MarketingAgents />}
-                    {tab === 'reports' && (rs === 'overview' ? <OverviewReports /> : <MarketingReports />)}
+                    {tab === 'reports' && (rs === 'overview' ? <OverviewReports /> : <MarketingReports onSwitch={role === 'coo' ? () => goTab('reports', { rp, rs: 'overview' }) : undefined} />)}
                     {tab === 'requests' && <RequisitionsHub initialTab={rtab || undefined} hideTabs />}
                 </>
             )}
