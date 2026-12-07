@@ -22,6 +22,28 @@ interface Report {
 }
 
 const pretty = (s: string) => s.replace(/[-_]/g, ' ').replace(/^./, c => c.toUpperCase());
+
+/** Raw referrer names (domains, app ids) into plain words. */
+const SOURCE_NAMES: [RegExp, string][] = [
+    [/^accounts\.google/, 'Google sign-in'], [/googlequicksearchbox|^(www\.)?google\./, 'Google search'], [/com\.google\.android\.gm|mail\.google/, 'Gmail'],
+    [/facebook|^fb\./, 'Facebook'], [/whatsapp|wa\.me/, 'WhatsApp'], [/instagram/, 'Instagram'], [/tiktok/, 'TikTok'], [/youtube|youtu\.be/, 'YouTube'],
+    [/linkedin|lnkd/, 'LinkedIn'], [/(^|\.)t\.co$|twitter|^x\.com/, 'X (Twitter)'], [/baidu/, 'Baidu'], [/bing/, 'Bing'], [/yahoo/, 'Yahoo'],
+    [/^app$/, 'Installed app'], [/^website$/, 'Welile website'], [/^direct$/, 'Typed the address or bookmark'], [/^email$/, 'Email links'],
+    [/^calendar$/, 'Calendar invites'], [/^outreach$/, 'Outreach messages'], [/^referral$/, 'Agent referral links'],
+];
+const sourceName = (raw: string) => {
+    const k = raw.trim().toLowerCase();
+    const hit = SOURCE_NAMES.find(([re]) => re.test(k));
+    if (hit) return hit[1];
+    const host = k.replace(/^https?:\/\//, '').replace(/^(www|m|l|lm|mobile)\./, '').split('/')[0].split('.');
+    return pretty((host.length > 1 ? host[host.length - 2] : host[0]) || 'Other');
+};
+const mergeSources = (rows: { source: string; visitors: number }[]) => {
+    const m = new Map<string, number>();
+    rows.forEach(r => { const l = sourceName(r.source); m.set(l, (m.get(l) || 0) + r.visitors); });
+    return Array.from(m, ([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value);
+};
+const VIEWS = [{ id: 'overview', label: 'Summary' }, { id: 'traffic', label: 'Website' }, { id: 'registrations', label: 'Registrations' }, { id: 'learning', label: 'Learning' }, { id: 'courses', label: 'Courses' }] as const;
 const courseName = (r: Report | null, slug: string) => r?.courses.find(c => c.slug === slug)?.title || pretty(slug);
 const moduleName = (course: string, id: string) => (course === 'ai-fundamentals' && MODULES.find(m => m.id === id)?.title) || pretty(id);
 const lessonName = (course: string, id: string) => (course === 'ai-fundamentals' && ALL_ITEMS.find(i => i.id === id)?.title) || pretty(id);
@@ -81,6 +103,7 @@ const OverviewReports: React.FC = () => {
     const [r, setR] = useState<Report | null>(null);
     const [busy, setBusy] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const view = (VIEWS.find(v => v.id === params.get('rv'))?.id) || 'overview';
     const [series, setSeries] = useState<Series>('visitors');
 
     const go = (patch: Record<string, string | null>) => {
@@ -123,42 +146,25 @@ const OverviewReports: React.FC = () => {
             </div>
             {error && <ErrorBox>{error.includes('admin_report_period') ? 'The reports are not set up on the database yet.' : error}</ErrorBox>}
 
-            <Title hint="People who opened the website or app. Your own admin pages are not counted.">Website traffic</Title>
+            <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1" role="tablist" aria-label="Report section">
+                {VIEWS.map(v => (
+                    <button key={v.id} type="button" role="tab" aria-selected={view === v.id} onClick={() => go({ rv: v.id === 'overview' ? null : v.id })}
+                        className={`press shrink-0 min-h-[44px] px-4 rounded-full border-0 cursor-pointer text-[15px] font-extrabold ${view === v.id ? 'bg-ink text-white dark:bg-white dark:text-ink' : 'bg-white dark:bg-night-2 text-ink dark:text-white'}`}>{v.label}</button>
+                ))}
+            </div>
+            {view === 'overview' && (<>
             <Card>
                 <div className="grid grid-cols-3 gap-3">
                     <Stat label="Visitors" k="visitors" r={r} busy={busy} />
-                    <Stat label="Page views" k="visits" r={r} busy={busy} />
-                    <Stat label="App opens" k="app_opens" r={r} busy={busy} />
-                </div>
-                {r && r.by_source.length > 0 && <div className="mt-4 pt-3 border-t border-stone-100 dark:border-slate-800"><p className="m-0 mb-2 text-[13px] font-bold text-[#6B6680] dark:text-slate-400">Where visitors came from</p><Bars rows={r.by_source.map(s => ({ label: pretty(s.source), value: s.visitors }))} /></div>}
-                {r && r.by_device.length > 0 && <div className="mt-4 pt-3 border-t border-stone-100 dark:border-slate-800"><p className="m-0 mb-2 text-[13px] font-bold text-[#6B6680] dark:text-slate-400">Device</p><Bars rows={r.by_device.map(s => ({ label: pretty(s.device), value: s.visitors }))} /></div>}
-                {r && r.top_pages.length > 0 && <div className="mt-4 pt-3 border-t border-stone-100 dark:border-slate-800"><p className="m-0 mb-2 text-[13px] font-bold text-[#6B6680] dark:text-slate-400">Most visited pages</p><Bars rows={r.top_pages.map(s => ({ label: s.path, value: s.views }))} /></div>}
-            </Card>
-
-            <Title hint="People who registered, with or without an account.">Registrations</Title>
-            <Card>
-                <div className="grid grid-cols-3 gap-3">
                     <Stat label="Registered" k="registrations" r={r} busy={busy} />
-                    <Stat label="Accounts opened" k="accounts" r={r} busy={busy} />
-                    <Stat label="Course enrolments" k="enrolments" r={r} busy={busy} />
-                </div>
-                {r && r.reg_by_source.length > 0 && <div className="mt-4 pt-3 border-t border-stone-100 dark:border-slate-800"><p className="m-0 mb-2 text-[13px] font-bold text-[#6B6680] dark:text-slate-400">How they registered</p><Bars rows={r.reg_by_source.map(s => ({ label: s.source, value: s.n }))} /></div>}
-                {r && r.reg_by_course.length > 0 && <div className="mt-4 pt-3 border-t border-stone-100 dark:border-slate-800"><p className="m-0 mb-2 text-[13px] font-bold text-[#6B6680] dark:text-slate-400">For which course</p><Bars rows={r.reg_by_course.map(s => ({ label: s.course, value: s.n }))} /></div>}
-            </Card>
-
-            <Title hint="Studying means opened or watched a lesson in this period.">Learning</Title>
-            <Card>
-                <div className="grid grid-cols-3 gap-3">
                     <Stat label="People studying" k="active_learners" r={r} busy={busy} />
-                    <Stat label="Lessons completed" k="lessons_completed" r={r} busy={busy} />
-                    <Stat label="Minutes watched" k="minutes_watched" r={r} busy={busy} />
                 </div>
-                <div className="mt-4 pt-3 border-t border-stone-100 dark:border-slate-800 grid grid-cols-2 gap-3">
-                    <Stat label="Quizzes taken" k="quizzes" r={r} busy={busy} />
-                    <Stat label="Certificates issued" k="certificates" r={r} busy={busy} />
+                <div className="mt-4 pt-3 border-t border-stone-100 dark:border-slate-800 grid grid-cols-3 gap-3">
+                    <Stat label="Accounts opened" k="accounts" r={r} busy={busy} />
+                    <Stat label="Lessons completed" k="lessons_completed" r={r} busy={busy} />
+                    <Stat label="Certificates" k="certificates" r={r} busy={busy} />
                 </div>
             </Card>
-
             {kind !== 'day' && daily.length > 1 && (
                 <>
                     <Title>Day by day</Title>
@@ -178,21 +184,47 @@ const OverviewReports: React.FC = () => {
                 </>
             )}
 
-            <Title hint="Every course and programme, one row each. New ones appear here automatically.">Courses</Title>
-            {r && r.courses.length === 0 && <Card><p className="m-0 text-[14px]">No course activity yet.</p></Card>}
-            {r && r.courses.length > 0 && (
-                <PagedList items={r.courses} resetKey={`${from}${to}`} className="flex flex-col gap-3">
-                    {c => (
-                        <Card key={c.slug}>
-                            <p className="m-0 text-[17px] font-extrabold">{c.title}</p>
-                            <div className="mt-3 grid grid-cols-3 gap-3 text-center">
-                                <Stat2 v={c.registrations} l="Registered" /><Stat2 v={c.new_enrolments} l="Enrolled" /><Stat2 v={c.active} l="Studying" />
-                                <Stat2 v={c.lessons_completed} l="Lessons done" /><Stat2 v={c.certificates} l="Certificates" /><Stat2 v={c.enrolled_total} l="Enrolled, ever" />
-                            </div>
-                        </Card>
-                    )}
-                </PagedList>
-            )}
+            </>)}
+            {view === 'traffic' && (<>
+            <Title hint="People who opened the website or app. Your own admin pages are not counted.">Website traffic</Title>
+            <Card>
+                <div className="grid grid-cols-3 gap-3">
+                    <Stat label="Visitors" k="visitors" r={r} busy={busy} />
+                    <Stat label="Page views" k="visits" r={r} busy={busy} />
+                    <Stat label="App opens" k="app_opens" r={r} busy={busy} />
+                </div>
+                {r && r.by_source.length > 0 && <div className="mt-4 pt-3 border-t border-stone-100 dark:border-slate-800"><p className="m-0 mb-2 text-[13px] font-bold text-[#6B6680] dark:text-slate-400">Where visitors came from</p><Bars rows={mergeSources(r.by_source)} /></div>}
+                {r && r.by_device.length > 0 && <div className="mt-4 pt-3 border-t border-stone-100 dark:border-slate-800"><p className="m-0 mb-2 text-[13px] font-bold text-[#6B6680] dark:text-slate-400">Device</p><Bars rows={r.by_device.map(s => ({ label: pretty(s.device), value: s.visitors }))} /></div>}
+                {r && r.top_pages.length > 0 && <div className="mt-4 pt-3 border-t border-stone-100 dark:border-slate-800"><p className="m-0 mb-2 text-[13px] font-bold text-[#6B6680] dark:text-slate-400">Most visited pages</p><Bars rows={r.top_pages.map(s => ({ label: s.path, value: s.views }))} /></div>}
+            </Card>
+
+            </>)}
+            {view === 'registrations' && (<>
+            <Title hint="People who registered, with or without an account.">Registrations</Title>
+            <Card>
+                <div className="grid grid-cols-3 gap-3">
+                    <Stat label="Registered" k="registrations" r={r} busy={busy} />
+                    <Stat label="Accounts opened" k="accounts" r={r} busy={busy} />
+                    <Stat label="Course enrolments" k="enrolments" r={r} busy={busy} />
+                </div>
+                {r && r.reg_by_source.length > 0 && <div className="mt-4 pt-3 border-t border-stone-100 dark:border-slate-800"><p className="m-0 mb-2 text-[13px] font-bold text-[#6B6680] dark:text-slate-400">How they registered</p><Bars rows={r.reg_by_source.map(s => ({ label: s.source === 'Free Course Page' ? 'Free course page' : s.source, value: s.n }))} /></div>}
+                {r && r.reg_by_course.length > 0 && <div className="mt-4 pt-3 border-t border-stone-100 dark:border-slate-800"><p className="m-0 mb-2 text-[13px] font-bold text-[#6B6680] dark:text-slate-400">For which course</p><Bars rows={r.reg_by_course.map(s => ({ label: s.course, value: s.n }))} /></div>}
+            </Card>
+
+            </>)}
+            {view === 'learning' && (<>
+            <Title hint="Studying means opened or watched a lesson in this period.">Learning</Title>
+            <Card>
+                <div className="grid grid-cols-3 gap-3">
+                    <Stat label="People studying" k="active_learners" r={r} busy={busy} />
+                    <Stat label="Lessons completed" k="lessons_completed" r={r} busy={busy} />
+                    <Stat label="Minutes watched" k="minutes_watched" r={r} busy={busy} />
+                </div>
+                <div className="mt-4 pt-3 border-t border-stone-100 dark:border-slate-800 grid grid-cols-2 gap-3">
+                    <Stat label="Quizzes taken" k="quizzes" r={r} busy={busy} />
+                    <Stat label="Certificates issued" k="certificates" r={r} busy={busy} />
+                </div>
+            </Card>
 
             <Title hint="Learners who studied each module in this period, most studied first.">Modules studied most</Title>
             {r && r.modules.length === 0 && <Card><p className="m-0 text-[14px]">Nobody studied a module in this period.</p></Card>}
@@ -214,6 +246,25 @@ const OverviewReports: React.FC = () => {
                     <Card><Bars rows={r.lessons.map(l => ({ label: `${lessonName(l.course, l.item)}`, value: l.learners }))} /></Card>
                 </>
             )}
+            </>)}
+            {view === 'courses' && (<>
+            <Title hint="Every course and programme, one row each. New ones appear here automatically.">Courses</Title>
+            {r && r.courses.length === 0 && <Card><p className="m-0 text-[14px]">No course activity yet.</p></Card>}
+            {r && r.courses.length > 0 && (
+                <PagedList items={r.courses} resetKey={`${from}${to}`} className="flex flex-col gap-3">
+                    {c => (
+                        <Card key={c.slug}>
+                            <p className="m-0 text-[17px] font-extrabold">{c.title}</p>
+                            <div className="mt-3 grid grid-cols-3 gap-3 text-center">
+                                <Stat2 v={c.registrations} l="Registered" /><Stat2 v={c.new_enrolments} l="Enrolled" /><Stat2 v={c.active} l="Studying" />
+                                <Stat2 v={c.lessons_completed} l="Lessons done" /><Stat2 v={c.certificates} l="Certificates" /><Stat2 v={c.enrolled_total} l="Enrolled, ever" />
+                            </div>
+                        </Card>
+                    )}
+                </PagedList>
+            )}
+
+            </>)}
             <p className="m-0 text-[13px] text-[#6B6680] dark:text-slate-400">Days are Kampala days. Weeks run Monday to Sunday. Arrows compare with the period just before.</p>
         </div>
     );
