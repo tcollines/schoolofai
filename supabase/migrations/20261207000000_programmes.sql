@@ -108,7 +108,7 @@ VALUES (
       {"title":"Work smarter with AI","text":"Use AI as a helper for study and work, safely and honestly. Facilitated by Welile School of AI."},
       {"title":"Lead, collaborate and showcase","text":"Work with others, lead a task, and present what you have made."}]'::jsonb,
     '["100% online learning","A certificate","A LinkedIn badge","Portfolio development","Access to an alumni network","Recorded sessions to watch later"]'::jsonb,
-    NULL,
+    '/programmes/beyond-class-poster.jpg',
     '["0758516335","0786099306"]'::jsonb,
     'Mubsmanifestassociationug@gmail.com',
     'https://forms.gle/ADELrnTmBhofVh2R8',
