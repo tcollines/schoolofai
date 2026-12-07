@@ -10,13 +10,13 @@ import { Avatar, BackBar, useDeskPageSize, Card, Empty, ErrorBox } from './agent
 import { PagedList } from '../../Pagination';
 import { useAgentsData } from './useAgentsData';
 
-type Kind = 'day' | 'week' | 'month';
-const KINDS: { id: Kind; label: string }[] = [{ id: 'day', label: 'Daily' }, { id: 'week', label: 'Weekly' }, { id: 'month', label: 'Monthly' }];
+export type Kind = 'day' | 'week' | 'month';
+export const KINDS: { id: Kind; label: string }[] = [{ id: 'day', label: 'Daily' }, { id: 'week', label: 'Weekly' }, { id: 'month', label: 'Monthly' }];
 
 const fmt = (day: string, o: Intl.DateTimeFormatOptions) => new Date(`${day}T12:00:00Z`).toLocaleDateString('en-GB', { ...o, timeZone: 'UTC' });
 
 /** First day, last day and a friendly label for the period the person is looking at. Weeks run Monday to Sunday. */
-function periodOf(kind: Kind, anchor: string) {
+export function periodOf(kind: Kind, anchor: string) {
     const today = todayDay();
     if (kind === 'day') {
         return { from: anchor, to: anchor, label: anchor === today ? `Today, ${fmt(anchor, { weekday: 'short', day: 'numeric', month: 'short' })}` : fmt(anchor, { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' }) };

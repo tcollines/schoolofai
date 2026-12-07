@@ -9,6 +9,7 @@ import { WORKSPACE_INFO, useWorkspaceRole, type WorkspaceRole } from '../../../l
 import WorkspaceHome from './WorkspaceHome';
 import MarketingAgents from './marketing/MarketingAgents';
 import MarketingReports from './marketing/MarketingReports';
+import OverviewReports from './marketing/OverviewReports';
 import { LinkCard } from './WorkspaceUi';
 
 type Tab = 'home' | 'agents' | 'reports' | 'requests';
@@ -59,6 +60,8 @@ const WorkspaceShell: React.FC = () => {
     // The Agents page belongs to the Marketing and COO desks
     const tab: Tab = (parsed === 'agents' || parsed === 'reports') && role !== 'marketing' && role !== 'coo' ? 'home' : parsed;
     const rp = params.get('rp') || 'day';
+    // The COO's Reports open on the whole-school overview; the by-agent reports are one tap away
+    const rs = role === 'coo' && params.get('rs') !== 'agents' ? 'overview' : 'agents';
     const rtab = params.get('rtab') || '';
     const atab = params.get('atab') || '';
 
@@ -87,7 +90,9 @@ const WorkspaceShell: React.FC = () => {
             { id: 'requests', label: 'Requests', icon: Send, badge: needsMe || null, items: req },
         ];
         if (role === 'marketing' || role === 'coo') {
-            out.push({ id: 'reports', label: 'Reports', icon: CalendarDays, items: [{ id: 'rep-day', label: 'Daily' }, { id: 'rep-week', label: 'Weekly' }, { id: 'rep-month', label: 'Monthly' }] });
+            out.push({ id: 'reports', label: 'Reports', icon: CalendarDays, items: role === 'coo'
+                ? [{ id: 'rep-overview', label: 'School overview' }, { id: 'rep-agents', label: 'Registrations by agent' }]
+                : [{ id: 'rep-day', label: 'Daily' }, { id: 'rep-week', label: 'Weekly' }, { id: 'rep-month', label: 'Monthly' }] });
             out.push({ id: 'agents', label: 'Agents', icon: Users, items: [{ id: 'agents', label: 'My agents' }, { id: 'agents-call', label: 'Who to call' }] });
         }
         out.push({ id: 'goto', label: 'Go to', icon: BookOpen, items: GO_TO[role].map(t => ({ id: `go:${t.path}`, label: t.title, icon: t.icon })) });
@@ -95,12 +100,14 @@ const WorkspaceShell: React.FC = () => {
     }, [role, counts.to_review, counts.to_pay, counts.to_approve, needsMe]);
 
     const activeId = tab === 'home' ? 'home'
-        : tab === 'reports' ? `rep-${['day', 'week', 'month'].includes(rp) ? rp : 'day'}`
+        : tab === 'reports' ? (role === 'coo' ? (rs === 'overview' ? 'rep-overview' : 'rep-agents') : `rep-${['day', 'week', 'month'].includes(rp) ? rp : 'day'}`)
         : tab === 'agents' ? (atab === 'followup' ? 'agents-call' : 'agents')
         : `req-${['new', 'mine', 'review', 'pay', 'approve', 'all'].includes(rtab) ? rtab : 'mine'}`;
 
     const select = (l: MenuLeaf) => {
         if (l.id === 'home') return goTab('home');
+        if (l.id === 'rep-overview') return goTab('reports', { rp: 'day', rs: 'overview' });
+        if (l.id === 'rep-agents') return goTab('reports', { rp: 'day', rs: 'agents' });
         if (l.id.startsWith('rep-')) return goTab('reports', { rp: l.id.slice(4) });
         if (l.id === 'agents') return goTab('agents');
         if (l.id === 'agents-call') return goTab('agents', { atab: 'followup' });
@@ -143,7 +150,7 @@ const WorkspaceShell: React.FC = () => {
                 <>
                     {tab === 'home' && <WorkspaceHome role={role} go={go} />}
                     {tab === 'agents' && <MarketingAgents />}
-                    {tab === 'reports' && <MarketingReports />}
+                    {tab === 'reports' && (rs === 'overview' ? <OverviewReports /> : <MarketingReports />)}
                     {tab === 'requests' && <RequisitionsHub initialTab={rtab || undefined} hideTabs />}
                 </>
             )}
