@@ -38,30 +38,31 @@ BEGIN
     v_from := p_from::timestamp AT TIME ZONE 'Africa/Kampala';
     v_to := (p_to + 1)::timestamp AT TIME ZONE 'Africa/Kampala';
     v_pfrom := (p_from - v_days)::timestamp AT TIME ZONE 'Africa/Kampala';
-    v_pto := v_from;
+    -- compare like with like: a week or month still in progress is set against the same number of days of the one before
+    v_pto := v_pfrom + ((LEAST(p_to, (now() AT TIME ZONE 'Africa/Kampala')::date) - p_from + 1) * interval '1 day');
 
     r := jsonb_build_object(
         'from', p_from, 'to', p_to, 'days', v_days,
         'totals', public._report_totals(v_from, v_to),
         'previous', public._report_totals(v_pfrom, v_pto),
 
-        'by_source', coalesce((SELECT jsonb_agg(x ORDER BY (x->>'visitors')::int DESC) FROM (
-            SELECT jsonb_build_object('source', coalesce(nullif(source, ''), 'direct'), 'visitors', count(DISTINCT visitor_id), 'visits', count(*)) x
+        'by_source', coalesce((SELECT jsonb_agg(jsonb_build_object('source', src, 'visitors', v, 'visits', c) ORDER BY v DESC) FROM (
+            SELECT coalesce(nullif(source, ''), 'direct') AS src, count(DISTINCT visitor_id) AS v, count(*) AS c
             FROM site_events WHERE event_type = 'page_view' AND created_at >= v_from AND created_at < v_to AND coalesce(path, '') NOT LIKE '/admin%' GROUP BY 1) s), '[]'::jsonb),
-        'by_device', coalesce((SELECT jsonb_agg(x ORDER BY (x->>'visitors')::int DESC) FROM (
-            SELECT jsonb_build_object('device', coalesce(nullif(device_type, ''), 'unknown'), 'visitors', count(DISTINCT visitor_id)) x
+        'by_device', coalesce((SELECT jsonb_agg(jsonb_build_object('device', dev, 'visitors', v) ORDER BY v DESC) FROM (
+            SELECT coalesce(nullif(device_type, ''), 'unknown') AS dev, count(DISTINCT visitor_id) AS v
             FROM site_events WHERE event_type = 'page_view' AND created_at >= v_from AND created_at < v_to AND coalesce(path, '') NOT LIKE '/admin%' GROUP BY 1) s), '[]'::jsonb),
         'top_pages', coalesce((SELECT jsonb_agg(x) FROM (
             SELECT jsonb_build_object('path', path, 'views', count(*), 'visitors', count(DISTINCT visitor_id)) x
             FROM site_events WHERE event_type = 'page_view' AND created_at >= v_from AND created_at < v_to AND path IS NOT NULL AND path NOT LIKE '/admin%'
             GROUP BY path ORDER BY count(*) DESC LIMIT 10) s), '[]'::jsonb),
 
-        'reg_by_source', coalesce((SELECT jsonb_agg(x ORDER BY (x->>'n')::int DESC) FROM (
-            SELECT jsonb_build_object('source', initcap(replace(coalesce(source, 'website'), '_', ' ')), 'n', count(*)) x
+        'reg_by_source', coalesce((SELECT jsonb_agg(jsonb_build_object('source', src, 'n', k) ORDER BY k DESC) FROM (
+            SELECT initcap(replace(coalesce(source, 'website'), '_', ' ')) AS src, count(*) AS k
             FROM leads WHERE created_at >= v_from AND created_at < v_to GROUP BY 1) s), '[]'::jsonb),
-        'reg_by_course', coalesce((SELECT jsonb_agg(x ORDER BY (x->>'n')::int DESC) FROM (
-            SELECT jsonb_build_object('course', coalesce(course_title, 'General sign-up'), 'n', count(*)) x
-            FROM leads WHERE created_at >= v_from AND created_at < v_to GROUP BY 1 LIMIT 30) s), '[]'::jsonb),
+        'reg_by_course', coalesce((SELECT jsonb_agg(jsonb_build_object('course', cr, 'n', k) ORDER BY k DESC) FROM (
+            SELECT coalesce(course_title, 'General sign-up') AS cr, count(*) AS k
+            FROM leads WHERE created_at >= v_from AND created_at < v_to GROUP BY 1 ORDER BY 2 DESC LIMIT 30) s), '[]'::jsonb),
 
         -- Every course that has had any enrolment or activity, with the same numbers for each
         'courses', coalesce((SELECT jsonb_agg(x ORDER BY (x->>'active')::int DESC, (x->>'enrolled_total')::int DESC) FROM (
