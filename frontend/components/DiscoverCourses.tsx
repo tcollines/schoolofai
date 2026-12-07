@@ -6,6 +6,7 @@ import { useTranslation } from './translations';
 import { formatAmount, getCurrencyPreference, CurrencyType } from '../src/lib/currency';
 import FreeCourseCard from './learn/FreeCourseCard';
 import { PagedList } from './ui/Pagination';
+import ProgrammeBanner from './programmes/ProgrammeBanner';
 
 interface DiscoverCoursesProps {
     courses: Course[];
@@ -97,6 +98,8 @@ const DiscoverCourses: React.FC<DiscoverCoursesProps> = ({ courses, onEnroll, is
                     );
                 })}
             </div>
+
+            <ProgrammeBanner featuredOnly={false} className="mb-5" />
 
             {/* The free flagship course, with the student's own progress */}
             {selectedCategory === 'All' && (!searchQuery.trim() || 'ai fundamentals free course'.includes(searchQuery.trim().toLowerCase())) && (

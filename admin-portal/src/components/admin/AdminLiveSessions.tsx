@@ -42,7 +42,7 @@ interface SessionAttendance {
     attendees: Attendee[];
 }
 
-const COURSE_SLUG = 'ai-fundamentals';
+const DEFAULT_COURSE = 'ai-fundamentals';
 const EAT = '+03:00'; // East Africa Time has no daylight saving
 const card = 'bg-white dark:bg-night-2 rounded-[22px]';
 const input = 'w-full rounded-[12px] bg-white dark:bg-night-2 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand';
@@ -105,6 +105,9 @@ const PagedList: React.FC<{ items: Session[]; render: (s: Session) => React.Reac
 };
 
 const AdminLiveSessions: React.FC = () => {
+    const [courseSlug, setCourseSlug] = useState(DEFAULT_COURSE);
+    const [programmes, setProgrammes] = useState<{ slug: string; short_title: string }[]>([]);
+    useEffect(() => { void supabaseClient.from('programmes').select('slug, short_title').order('sort_order').then(({ data }) => setProgrammes((data || []) as { slug: string; short_title: string }[])); }, []);
     const [sessions, setSessions] = useState<Session[]>([]);
     const [loading, setLoading] = useState(true);
     const [needsAuth, setNeedsAuth] = useState(false);
@@ -126,13 +129,13 @@ const AdminLiveSessions: React.FC = () => {
 
     const load = useCallback(async () => {
         setLoading(true);
-        const { data, error: err } = await supabaseClient.from('live_sessions').select('*').eq('course_slug', COURSE_SLUG).order('starts_at', { ascending: false });
+        const { data, error: err } = await supabaseClient.from('live_sessions').select('*').eq('course_slug', courseSlug).order('starts_at', { ascending: false });
         if (err) { if (isMissingTable(err.message)) setMissingDb(true); else setError(err.message); } else { setError(null); setMissingDb(false); setSessions((data || []) as Session[]); }
         setLoading(false);
 
         const [rsRes, attRes] = await Promise.all([
-            supabaseClient.rpc('reminders_status', { p_course: COURSE_SLUG }),
-            supabaseClient.rpc('admin_live_attendance', { p_course: COURSE_SLUG }),
+            supabaseClient.rpc('reminders_status', { p_course: courseSlug }),
+            supabaseClient.rpc('admin_live_attendance', { p_course: courseSlug }),
         ]);
 
         const m: Record<string, { sent: number; failed: number; email: number; whatsapp: number }> = {};
@@ -148,7 +151,7 @@ const AdminLiveSessions: React.FC = () => {
             attMap[a.session_id] = a;
         }
         setAttendance(attMap);
-    }, []);
+    }, [courseSlug]);
     useEffect(() => { void load(); }, [load]);
 
     const set = (k: keyof typeof blank) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
@@ -177,7 +180,7 @@ const AdminLiveSessions: React.FC = () => {
         }
 
         const base = {
-            course_slug: COURSE_SLUG, module_id: form.module || null, title: form.title.trim(), description: form.description.trim() || null,
+            course_slug: courseSlug, module_id: form.module || null, title: form.title.trim(), description: form.description.trim() || null,
             host_name: form.host.trim() || null, meet_link: form.meet.trim() || null, recording_url: form.recording.trim() || null, is_published: form.published
         };
         setSaving(true);
@@ -416,6 +419,12 @@ const AdminLiveSessions: React.FC = () => {
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                     <h1 className="m-0 text-[28px] font-extrabold tracking-[-0.02em]">Live Classes</h1>
+                    {programmes.length > 0 && (
+                        <select value={courseSlug} onChange={e => { setCourseSlug(e.target.value); setExpandedId(null); }} className="mt-2 rounded-[12px] bg-white dark:bg-night-2 px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-brand">
+                            <option value={DEFAULT_COURSE}>AI Fundamentals</option>
+                            {programmes.map(x => <option key={x.slug} value={x.slug}>{x.short_title}</option>)}
+                        </select>
+                    )}
                     <p className="text-sm text-stone-500 dark:text-slate-400">
                         Schedule live sessions, share tracked join links (so email, WhatsApp &amp; calendar attendees are always counted), and inspect exact attendance.
                     </p>

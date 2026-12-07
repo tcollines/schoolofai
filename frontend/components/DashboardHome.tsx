@@ -10,6 +10,7 @@ import { ProgressMap, loadAttempts, loadProgress } from '../src/lib/learnApi';
 import { hasFullAccess, lockReason } from '../src/lib/courseAccess';
 import { Bar, Card, Ring, Segmented, SectionTitle, Tag, cx } from './ui/welile';
 import { Collapsible } from './ui/Compact';
+import ProgrammeBanner from './programmes/ProgrammeBanner';
 
 interface DashboardHomeProps {
     courses: Course[];
@@ -137,6 +138,7 @@ const DashboardHome: React.FC<DashboardHomeProps> = ({ courses, userId }) => {
         <div className="flex flex-wrap gap-5 items-start">
             {/* ---------- Left column ---------- */}
             <div className="flex-[999_1_520px] min-w-0 flex flex-col gap-[22px]">
+                <ProgrammeBanner />
                 <section aria-label="Continue your free course" className="relative overflow-hidden rounded-[24px] bg-brand text-white px-6 sm:px-8 py-7 sm:py-[30px] min-h-[196px] flex items-center">
                     <span aria-hidden="true" className="absolute -right-[60px] -top-20 w-[280px] h-[280px] rounded-full bg-brand-mid" />
                     <span aria-hidden="true" className="absolute right-[120px] -bottom-[110px] w-[220px] h-[220px] rounded-full bg-brand-mid" />

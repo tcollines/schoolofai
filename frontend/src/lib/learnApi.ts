@@ -257,10 +257,10 @@ export interface LiveSession {
     meet_link?: string;
     recording_url?: string;
 }
-export async function loadLiveSessions(): Promise<LiveSession[]> {
+export async function loadLiveSessions(slug: string = SLUG): Promise<LiveSession[]> {
     try {
         const { data, error } = await supabase
-            .from('live_sessions').select('*').eq('course_slug', SLUG).eq('is_published', true)
+            .from('live_sessions').select('*').eq('course_slug', slug).eq('is_published', true)
             .order('starts_at', { ascending: true });
         if (error) return [];
         return (data || []) as LiveSession[];
