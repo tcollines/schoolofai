@@ -1852,7 +1852,7 @@ const AdminRegistrations: React.FC = () => {
             .replace('admin.', '')
             .replace('instructor.', '')
             .replace(':4001', ':4002');
-        const base = `${protocol}//${cleanHost}/register`;
+        const base = `${protocol}//${cleanHost}/outreach-form`;
         const params = new URLSearchParams();
         if (qrEventName.trim()) {
             params.set('event', qrEventName.trim());

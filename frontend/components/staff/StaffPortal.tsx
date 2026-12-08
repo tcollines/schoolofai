@@ -37,7 +37,7 @@ const PAGES = [
     { label: 'Free AI Fundamentals course', to: '/free/ai-fundamentals' },
     { label: 'Home page', to: '/' },
     { label: 'Course catalogue', to: '/discover' },
-    { label: 'Official registration form', to: '/register' }
+    { label: 'Official registration form', to: '/outreach-form' }
 ];
 
 const INPUT = 'w-full h-[50px] rounded-[14px] border-2 border-transparent bg-panel dark:bg-night-3 px-4 text-[16px] lg:text-[15px] focus:outline-none focus:border-brand transition-colors';
@@ -373,7 +373,7 @@ const Register: React.FC<{ profile: StaffProfile; onDone: () => void }> = ({ pro
                 {!isFree && (
                     <p className="mt-2 text-sm rounded-[14px] bg-[#FFF3D6] dark:bg-amber-950/30 text-[#6B4A00] dark:text-amber-200 p-3.5">
                         This records an interest only. To enrol someone in a paid programme, use the official registration form, which keeps your name as the registrar.{' '}
-                        <a href={`/register?staff=${encodeURIComponent(profile.display_name)}`} target="_blank" rel="noreferrer" className="font-semibold underline inline-flex items-center gap-1">Open the official form <ExternalLink size={13} /></a>
+                        <a href={`/outreach-form?staff=${encodeURIComponent(profile.display_name)}`} target="_blank" rel="noreferrer" className="font-semibold underline inline-flex items-center gap-1">Open the official form <ExternalLink size={13} /></a>
                     </p>
                 )}
             </div>

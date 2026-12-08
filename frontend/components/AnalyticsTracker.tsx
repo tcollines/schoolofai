@@ -103,7 +103,7 @@ const AnalyticsTracker: React.FC = () => {
             // Key internal CTAs
             if (href === '/free/ai-fundamentals' || href.startsWith('/free/')) {
                 trackCtaClick(text || 'Open Free Course', 'cta', href);
-            } else if (href === '/register' || href.startsWith('/register?')) {
+            } else if (href === '/outreach-form' || href.startsWith('/outreach-form?')) {
                 trackCtaClick(text || 'Official Registration Form', 'cta', href);
             } else if (href === '/signup' || href.startsWith('/join/')) {
                 trackCtaClick(text || 'Sign Up CTA', 'cta', href);

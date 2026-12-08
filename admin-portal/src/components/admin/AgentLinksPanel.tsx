@@ -15,7 +15,7 @@ const PAGES = [
     { label: 'Fundamentals of AI (free online course)', to: '/free/ai-fundamentals' },
     { label: 'Home page', to: '/' },
     { label: 'Course catalogue', to: '/discover' },
-    { label: 'Official registration form', to: '/register' },
+    { label: 'Official registration form', to: '/outreach-form' },
 ];
 
 /** The student site's address, even when this is opened from the admin console subdomain. */

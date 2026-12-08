@@ -386,7 +386,8 @@ function App() {
         <Route path="/reset-password" element={<Suspense fallback={<RouteFallback />}><ResetPasswordPage /></Suspense>} />
         <Route path="/continue" element={<ContinueRoute isAuthenticated={isAuthenticated} session={session} />} />
         <Route path="/signup" element={<SignupRoute isAuthenticated={isAuthenticated} session={session} />} />
-        <Route path="/register" element={<OutreachRegistration />} />
+        <Route path="/register" element={<Navigate to="/signup" replace />} />
+        <Route path="/outreach-form" element={<OutreachRegistration />} />
 
         {/* Free course: public page, staff referral links, tracked live join links, certificate verification, and the learning area */}
         <Route path="/free/ai-fundamentals" element={<Suspense fallback={<RouteFallback />}><FreeCoursePage /></Suspense>} />
