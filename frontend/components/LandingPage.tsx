@@ -221,7 +221,6 @@ const LandingPage: React.FC<LandingPageProps> = ({ onLoginClick, onSignupClick, 
                         {navLinks.map(l => (
                             <a key={l.href} href={l.href} className="h-10 px-4 inline-flex items-center rounded-full text-[14px] font-bold text-[#4A4560] dark:text-slate-300 hover:bg-white dark:hover:bg-night-3 hover:text-brand no-underline transition-colors">{l.label}</a>
                         ))}
-                        <Link to="/register" className="h-10 px-4 inline-flex items-center gap-1.5 rounded-full text-[14px] font-bold text-brand dark:text-violet-300 hover:bg-white dark:hover:bg-night-3 no-underline"><Sparkles size={14} />Register now</Link>
                     </div>
                     <div className="flex-1" />
                     <button
@@ -251,7 +250,6 @@ const LandingPage: React.FC<LandingPageProps> = ({ onLoginClick, onSignupClick, 
                     <div className="lg:hidden px-4 pb-4">
                         <div className="rounded-[22px] bg-white dark:bg-night-2 p-2 flex flex-col">
                             {navLinks.map(l => <a key={l.href} href={l.href} onClick={() => setMobileNav(false)} className="h-12 px-4 flex items-center rounded-[14px] text-[15px] font-bold no-underline text-ink dark:text-white hover:bg-panel dark:hover:bg-night-3">{l.label}</a>)}
-                            <Link to="/register" className="h-12 px-4 flex items-center gap-2 rounded-[14px] text-[15px] font-bold no-underline text-brand dark:text-violet-300"><Sparkles size={15} />Register now</Link>
                             {!isAuthenticated && <button onClick={onLoginClick} className="h-12 px-4 text-left rounded-[14px] text-[15px] font-bold hover:bg-panel dark:hover:bg-night-3">Sign in</button>}
                             <button onClick={() => handleCurrencyToggle(currency === 'USD' ? 'UGX' : 'USD')} className="h-12 px-4 text-left rounded-[14px] text-[15px] font-bold hover:bg-panel dark:hover:bg-night-3">Currency: {currency}</button>
                         </div>
@@ -283,11 +281,6 @@ const LandingPage: React.FC<LandingPageProps> = ({ onLoginClick, onSignupClick, 
                             <button onClick={onGetStarted} className="press inline-flex items-center h-14 px-6 rounded-full bg-night-3 text-white text-[16px] font-bold">
                                 {isAuthenticated ? 'Go to my dashboard' : 'Create an account'}
                             </button>
-                            {outreachButtonVisible && (
-                                <Link to={outreachTargetUrl} className="press inline-flex items-center h-14 px-6 rounded-full border-2 border-night-3 text-lime-200 text-[16px] font-bold no-underline">
-                                    {outreachButtonLabel}
-                                </Link>
-                            )}
                         </div>
                         <ul className="mt-8 p-0 list-none flex flex-wrap gap-2.5">
                             {['6 short modules', 'Quiz after every module', 'Live classes or self-paced', 'Free certificate'].map(t => (
@@ -298,6 +291,19 @@ const LandingPage: React.FC<LandingPageProps> = ({ onLoginClick, onSignupClick, 
                     <div className="relative md:flex-[1_1_0%] min-w-0 flex justify-center">
                         <LandingOrb className="max-w-[300px] sm:max-w-[380px] md:max-w-[460px]" />
                     </div>
+                </section>
+
+                {/* MORE FREE COURSES */}
+                <section aria-label="More free courses" className="rounded-[28px] bg-white dark:bg-night-2 px-6 sm:px-8 py-6 flex flex-wrap items-center justify-between gap-4">
+                    <div className="min-w-0">
+                        <p className="m-0 text-[12px] font-extrabold tracking-[0.08em] uppercase text-brand dark:text-violet-300">New free course</p>
+                        <h2 className="mt-1 mb-0 text-[22px] sm:text-[26px] font-extrabold tracking-[-0.02em] leading-tight">Get Started with Gemini</h2>
+                        <p className="mt-1 mb-0 text-[15px] text-[#6B6680] dark:text-slate-400 max-w-[560px]">Put AI to work in your business: quotes, receipts, voice and your own tools. About 2 hours, quizzes and a free certificate.</p>
+                    </div>
+                    <Link to="/free/get-started-with-gemini" className="press inline-flex items-center gap-2.5 h-12 pl-5 pr-2 rounded-full bg-brand text-white text-[15px] font-extrabold no-underline">
+                        See the course
+                        <span className="w-8 h-8 rounded-full bg-white text-brand inline-flex items-center justify-center"><ArrowRight size={16} /></span>
+                    </Link>
                 </section>
 
                 {/* TRUST STRIP */}
@@ -583,7 +589,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onLoginClick, onSignupClick, 
                     <img src="/schoolofai-logo.png" alt="Welile School of AI" className="h-11 object-contain" />
                     <div className="flex flex-wrap gap-x-6 gap-y-2 items-center justify-center text-[14px]">
                         <Link to="/free/ai-fundamentals" className="font-bold text-ink dark:text-white no-underline hover:text-brand">Free course</Link>
-                        <Link to="/register" className="font-bold text-brand dark:text-violet-300 no-underline hover:underline">Outreach registration form</Link>
+                        <Link to="/free/get-started-with-gemini" className="font-bold text-ink dark:text-white no-underline hover:text-brand">Gemini course</Link>
                         <span className="text-[#6B6680] dark:text-slate-400">© {new Date().getFullYear()} Welile School of AI. All rights reserved.</span>
                     </div>
                 </div>
