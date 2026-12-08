@@ -36,6 +36,7 @@ import ReferralRedirect from './components/learn/ReferralRedirect';
 // Free-course screens are loaded on demand so they never slow down the rest of the app
 const FreeCoursePage = lazy(() => import('./components/learn/FreeCoursePage'));
 const ProgrammePage = lazy(() => import('./components/programmes/ProgrammePage'));
+const ExamPage = lazy(() => import('./components/exam/ExamPage'));
 const LearnRoute = lazy(() => import('./components/learn/LearnRoute'));
 const VerifyCertificatePage = lazy(() => import('./components/learn/VerifyCertificatePage'));
 const ResetPasswordPage = lazy(() => import('./components/ResetPasswordPage'));
@@ -390,6 +391,7 @@ function App() {
         {/* Free course: public page, staff referral links, tracked live join links, certificate verification, and the learning area */}
         <Route path="/free/ai-fundamentals" element={<Suspense fallback={<RouteFallback />}><FreeCoursePage /></Suspense>} />
         <Route path="/programmes/:slug" element={<Suspense fallback={<RouteFallback />}><ProgrammePage /></Suspense>} />
+        <Route path="/exam/:slug" element={<Suspense fallback={<RouteFallback />}><ExamPage /></Suspense>} />
         <Route path="/beyond-class" element={<Navigate to="/programmes/beyond-class" replace />} />
         <Route path="/live/join/:sessionId" element={<Suspense fallback={<RouteFallback />}><LiveJoinRedirect /></Suspense>} />
         <Route path="/r/:slug" element={<ReferralRedirect />} />

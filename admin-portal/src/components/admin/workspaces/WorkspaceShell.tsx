@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { BarChart3, BookOpen, CalendarDays, ConciergeBell, Handshake, Home, Mail, Send, Users, Wallet } from 'lucide-react';
+import { BarChart3, BookOpen, CalendarDays, ConciergeBell, GraduationCap, Handshake, Home, Mail, Send, Users, Wallet } from 'lucide-react';
 import SideShell from '../SideShell';
 import type { MenuGroup, MenuLeaf } from '../NavMenu';
 import RequisitionsHub from '../requisitions/RequisitionsHub';
@@ -10,10 +10,11 @@ import WorkspaceHome from './WorkspaceHome';
 import MarketingAgents from './marketing/MarketingAgents';
 import MarketingReports from './marketing/MarketingReports';
 import OverviewReports from './marketing/OverviewReports';
+import ExamsDesk from './exams/ExamsDesk';
 import { LinkCard } from './WorkspaceUi';
 
-type Tab = 'home' | 'agents' | 'reports' | 'requests';
-const TABS: Tab[] = ['home', 'agents', 'reports', 'requests'];
+type Tab = 'home' | 'agents' | 'reports' | 'exams' | 'requests';
+const TABS: Tab[] = ['home', 'agents', 'reports', 'exams', 'requests'];
 type NavIcon = React.ComponentType<{ size?: number | string; className?: string }>;
 
 /** The admin pages each desk goes to most. They live in the menu's "Go to" group (the old Tools tab is gone). */
@@ -58,7 +59,7 @@ const WorkspaceShell: React.FC = () => {
     // an old ?tab=tools address lands on Home
     const parsed: Tab = (TABS as string[]).includes(raw) ? (raw as Tab) : 'home';
     // The Agents page belongs to the Marketing and COO desks
-    const tab: Tab = (parsed === 'agents' || parsed === 'reports') && role !== 'marketing' && role !== 'coo' ? 'home' : parsed;
+    const tab: Tab = parsed === 'exams' ? (role === 'coo' ? 'exams' : 'home') : (parsed === 'agents' || parsed === 'reports') && role !== 'marketing' && role !== 'coo' ? 'home' : parsed;
     const rp = params.get('rp') || 'day';
     // The COO's Reports open on the whole-school overview; the by-agent reports are one tap away
     const rs = role === 'coo' && params.get('rs') !== 'agents' ? 'overview' : 'agents';
@@ -95,12 +96,14 @@ const WorkspaceShell: React.FC = () => {
                 : [{ id: 'rep-day', label: 'Daily' }, { id: 'rep-week', label: 'Weekly' }, { id: 'rep-month', label: 'Monthly' }] });
             out.push({ id: 'agents', label: 'Agents', icon: Users, items: [{ id: 'agents', label: 'My agents' }, { id: 'agents-call', label: 'Who to call' }] });
         }
+        if (role === 'coo') out.push({ id: 'exams', label: 'Exams', icon: GraduationCap, items: [{ id: 'exams', label: 'Exams' }] });
         out.push({ id: 'goto', label: 'Go to', icon: BookOpen, items: GO_TO[role].map(t => ({ id: `go:${t.path}`, label: t.title, icon: t.icon })) });
         return out;
     }, [role, counts.to_review, counts.to_pay, counts.to_approve, needsMe]);
 
     const activeId = tab === 'home' ? 'home'
         : tab === 'reports' ? (role === 'coo' ? (rs === 'overview' ? 'rep-overview' : 'rep-agents') : `rep-${['day', 'week', 'month'].includes(rp) ? rp : 'day'}`)
+        : tab === 'exams' ? 'exams'
         : tab === 'agents' ? (atab === 'followup' ? 'agents-call' : 'agents')
         : `req-${['new', 'mine', 'review', 'pay', 'approve', 'all'].includes(rtab) ? rtab : 'mine'}`;
 
@@ -109,6 +112,7 @@ const WorkspaceShell: React.FC = () => {
         if (l.id === 'rep-overview') return goTab('reports', { rp: 'day', rs: 'overview' });
         if (l.id === 'rep-agents') return goTab('reports', { rp: 'day', rs: 'agents' });
         if (l.id.startsWith('rep-')) return goTab('reports', { rp: l.id.slice(4) });
+        if (l.id === 'exams') return goTab('exams');
         if (l.id === 'agents') return goTab('agents');
         if (l.id === 'agents-call') return goTab('agents', { atab: 'followup' });
         if (l.id.startsWith('req-')) return goTab('requests', { rtab: l.id.slice(4) });
@@ -121,6 +125,7 @@ const WorkspaceShell: React.FC = () => {
             { id: 'reports', label: 'Reports', icon: <CalendarDays size={22} />, onSelect: () => goTab('reports') },
             { id: 'agents', label: 'Agents', icon: <Users size={22} />, onSelect: () => goTab('agents') },
         ] : []),
+        ...(role === 'coo' ? [{ id: 'exams', label: 'Exams', icon: <GraduationCap size={22} />, onSelect: () => goTab('exams') }] : []),
         { id: 'requests', label: 'Requests', icon: <Send size={22} />, onSelect: () => goTab('requests'), badge: needsMe || null },
     ];
     const title = role ? WORKSPACE_INFO[role].title : 'My desk';
@@ -151,6 +156,7 @@ const WorkspaceShell: React.FC = () => {
                     {tab === 'home' && <WorkspaceHome role={role} go={go} />}
                     {tab === 'agents' && <MarketingAgents />}
                     {tab === 'reports' && (rs === 'overview' ? <OverviewReports /> : <MarketingReports onSwitch={role === 'coo' ? () => goTab('reports', { rp, rs: 'overview' }) : undefined} />)}
+                    {tab === 'exams' && <ExamsDesk />}
                     {tab === 'requests' && <RequisitionsHub initialTab={rtab || undefined} hideTabs />}
                 </>
             )}
