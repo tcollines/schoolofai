@@ -1,5 +1,6 @@
 import { useOutletContext } from 'react-router-dom';
 import FreeCourseCard from './learn/FreeCourseCard';
+import { COURSE_DEFS } from '../src/content/courses';
 import { useFreeCourse } from '../src/hooks/useFreeCourse';
 import React, { useState, useEffect } from 'react';
 import CourseCard from './CourseCard';
@@ -1001,6 +1002,11 @@ const MyCourses: React.FC<MyCoursesProps> = ({ courses }) => {
                     <FreeCourseCard uid={outletCtx?.displayUser?.id} variant="compact" />
                 </section>
             )}
+            {filter !== 'COMPLETED' && COURSE_DEFS.slice(1).map(d => (
+                <section key={d.slug} aria-label={d.COURSE.title}>
+                    <FreeCourseCard slug={d.slug} uid={outletCtx?.displayUser?.id} variant="compact" onlyIfEnrolled />
+                </section>
+            ))}
 
             {/* Stats Overview */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

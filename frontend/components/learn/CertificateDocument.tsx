@@ -63,7 +63,9 @@ const VerifyQr: React.FC<{ url: string }> = ({ url }) => {
  * The certificate. Layout, wording, artwork and signature follow the approved Welile School of AI template;
  * only the name, issue month and certificate ID change per learner. The QR code (where the seal used to be) opens the verify page.
  */
-const CertificateDocument: React.FC<Props> = ({ name, issuedAt, certId, sample, provisional }) => {
+const CertificateDocument: React.FC<Props> = ({ name, issuedAt, certId, sample, provisional, courseTitle }) => {
+    // "AI Fundamentals: Use AI with Confidence" -> "AI Fundamentals"
+    const programName = (courseTitle || 'AI Fundamentals').split(':')[0].trim();
     const shown = (name || 'Your Name').toUpperCase();
 
     return (
@@ -101,12 +103,24 @@ const CertificateDocument: React.FC<Props> = ({ name, issuedAt, certId, sample, 
             </p>
 
             <p className="absolute" style={{ left: u(90), top: u(331), fontSize: u(13.3), lineHeight: 1.47, whiteSpace: 'nowrap' }}>
-                For successfully completing the AI Fundamentals Program, demonstrating strong commitment,<br />
-                performance, and dedication throughout the training conducted by Welile<br />
-                <a href="https://welile.com/" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'none' }}>
-                    Technologies
-                </a>{' '}
-                School of AI in {monthYear(issuedAt)}.
+                {programName.length > 22 ? (
+                    <>
+                        For successfully completing the {programName} Program,<br />
+                        demonstrating strong commitment, performance, and dedication throughout the<br />
+                        training conducted by Welile{' '}
+                        <a href="https://welile.com/" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'none' }}>Technologies</a>{' '}
+                        School of AI in {monthYear(issuedAt)}.
+                    </>
+                ) : (
+                    <>
+                        For successfully completing the {programName} Program, demonstrating strong commitment,<br />
+                        performance, and dedication throughout the training conducted by Welile<br />
+                        <a href="https://welile.com/" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'none' }}>
+                            Technologies
+                        </a>{' '}
+                        School of AI in {monthYear(issuedAt)}.
+                    </>
+                )}
             </p>
 
             {/* Director */}

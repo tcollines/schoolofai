@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Award, Loader2, Lock } from 'lucide-react';
-import { COURSE, REQUIRED_ITEM_IDS, findItem } from '../../src/content/aiFundamentals';
 import { ExamStart, completionState, startFinalExam, submitFinalExam } from '../../src/lib/learnApi';
 import { useLearn } from './learnContext';
 import QuizView, { GradeResult } from './QuizView';
@@ -9,9 +8,10 @@ import { BTN_PRIMARY, CARD, MUTED } from './learnUi';
 
 /** The final assessment is served and marked by the server, so the answers are never in the browser. */
 const FinalExam: React.FC = () => {
-    const { uid, progress, refresh, cert } = useLearn();
+    const { uid, progress, refresh, cert, def } = useLearn();
+    const { COURSE, REQUIRED_ITEM_IDS, findItem } = def;
     const base = `/learn/${COURSE.slug}`;
-    const state = completionState(progress);
+    const state = completionState(progress, uid, COURSE.slug);
 
     const [exam, setExam] = useState<ExamStart | null>(null);
     const [loading, setLoading] = useState(false);
@@ -23,7 +23,7 @@ const FinalExam: React.FC = () => {
         setLoading(true);
         setError(null);
         try {
-            setExam(await startFinalExam());
+            setExam(await startFinalExam(COURSE.slug));
         } catch (e: any) {
             setExam(null);
             setError(e?.message || 'Could not load the final assessment.');

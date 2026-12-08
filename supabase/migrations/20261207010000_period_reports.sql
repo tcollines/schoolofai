@@ -68,7 +68,7 @@ BEGIN
         'courses', coalesce((SELECT jsonb_agg(x ORDER BY (x->>'active')::int DESC, (x->>'enrolled_total')::int DESC) FROM (
             SELECT jsonb_build_object(
                 'slug', c.slug,
-                'title', coalesce((SELECT short_title FROM programmes WHERE slug = c.slug),
+                'title', coalesce((SELECT short_title FROM programmes WHERE slug = c.slug), (SELECT course_title FROM learn_course_requirements WHERE course_slug = c.slug),
                                   (SELECT course_title FROM learn_certificates WHERE course_slug = c.slug LIMIT 1),
                                   initcap(replace(c.slug, '-', ' '))),
                 'enrolled_total', (SELECT count(*) FROM learn_enrollments e WHERE e.course_slug = c.slug),

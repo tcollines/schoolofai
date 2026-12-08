@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Award, Clock, GraduationCap, Layers } from 'lucide-react';
-import { COURSE, MODULES } from '../../src/content/aiFundamentals';
+import { courseDefOrDefault } from '../../src/content/courses';
 import { useFreeCourse } from '../../src/hooks/useFreeCourse';
 import { ProgressRing } from './learnUi';
 
@@ -9,16 +9,24 @@ interface Props {
     uid?: string;
     /** featured: big card for the dashboard and Browse. compact: a row card for My Courses. */
     variant?: 'featured' | 'compact';
+    /** which free course; AI Fundamentals when omitted */
+    slug?: string;
+    /** render nothing until the student has opened the course (used for the extra courses in My Courses) */
+    onlyIfEnrolled?: boolean;
 }
 
-const BASE = `/learn/${COURSE.slug}`;
-
 /** The free AI Fundamentals course, with the student's own progress. */
-const FreeCourseCard: React.FC<Props> = ({ uid, variant = 'featured' }) => {
-    const s = useFreeCourse(uid);
+const FreeCourseCard: React.FC<Props> = ({ uid, variant = 'featured', slug, onlyIfEnrolled }) => {
+    const def = courseDefOrDefault(slug);
+    const { COURSE, MODULES } = def;
+    const BASE = `/learn/${COURSE.slug}`;
+    const PAGE = `/free/${COURSE.slug}`;
+    const unit: string = (COURSE as any).unit || 'module';
+    const s = useFreeCourse(uid, COURSE.slug);
+    if (onlyIfEnrolled && !s.enrolled && !s.started && !s.cert) return null;
 
     const signedIn = !!uid && uid !== 'guest';
-    const cta = !signedIn ? { label: 'Start the course', to: '/free/ai-fundamentals' } : s.cert ? { label: 'View your certificate', to: `${BASE}/certificate` }
+    const cta = !signedIn ? { label: 'Start the course', to: PAGE } : s.cert ? { label: 'View your certificate', to: `${BASE}/certificate` }
         : s.finalPassed ? { label: 'Get your certificate', to: `${BASE}/certificate` }
         : s.started ? { label: 'Resume', to: s.nextItemId ? `${BASE}/item/${s.nextItemId}` : `${BASE}/final` }
         : { label: 'Start the course', to: BASE };
@@ -28,7 +36,7 @@ const FreeCourseCard: React.FC<Props> = ({ uid, variant = 'featured' }) => {
     if (variant === 'compact') {
         return (
             <Link
-                to={s.started || s.cert ? BASE : '/free/ai-fundamentals'}
+                to={s.started || s.cert ? BASE : PAGE}
                 className="group flex items-center gap-4 rounded-[20px] bg-white dark:bg-night-2 p-4 hover:-translate-y-0.5 transition-colors"
             >
                 <div className="shrink-0 w-14 h-14 rounded-[14px] bg-brand-soft dark:bg-night-3 text-brand dark:text-violet-300 flex items-center justify-center"><GraduationCap size={26} /></div>
@@ -62,7 +70,7 @@ const FreeCourseCard: React.FC<Props> = ({ uid, variant = 'featured' }) => {
 
                     <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium text-stone-700 dark:text-slate-300">
                         <li className="inline-flex items-center gap-1.5"><Clock size={15} /> About {COURSE.hours}</li>
-                        <li className="inline-flex items-center gap-1.5"><Layers size={15} /> {MODULES.length - 1} modules</li>
+                        <li className="inline-flex items-center gap-1.5"><Layers size={15} /> {MODULES.length - 1} {unit}s</li>
                         <li className="inline-flex items-center gap-1.5"><Award size={15} /> Free certificate</li>
                     </ul>
 
@@ -77,7 +85,7 @@ const FreeCourseCard: React.FC<Props> = ({ uid, variant = 'featured' }) => {
                         {!s.started && !s.cert && (
                             <Link to="/free/ai-fundamentals" className="text-sm font-semibold text-brand dark:text-violet-300 hover:underline">See what is inside</Link>
                         )}
-                        <Link to={`${BASE}/live`} className="text-sm font-semibold text-brand dark:text-violet-300 hover:underline">Live classes</Link>
+                        {def.hasLive && <Link to={`${BASE}/live`} className="text-sm font-semibold text-brand dark:text-violet-300 hover:underline">Live classes</Link>}
                     </div>
                 </div>
 

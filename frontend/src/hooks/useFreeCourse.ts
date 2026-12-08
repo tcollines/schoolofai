@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ALL_ITEMS, COURSE } from '../content/aiFundamentals';
+import { courseDefOrDefault } from '../content/courses';
 import { Certificate, completionState, loadCertificate, loadProgress } from '../lib/learnApi';
 
 export interface FreeCourseState {
@@ -16,19 +16,22 @@ export interface FreeCourseState {
     cert: Certificate | null;
 }
 
-const empty: FreeCourseState = {
-    loading: true, enrolled: false, started: false, pct: 0, done: 0, total: ALL_ITEMS.length,
+const emptyFor = (total: number): FreeCourseState => ({
+    loading: true, enrolled: false, started: false, pct: 0, done: 0, total,
     nextItemId: null, nextItemTitle: '', finalPassed: false, cert: null
-};
+});
 
-/** Progress of the free AI Fundamentals course for the signed-in student. Refreshes when progress changes. */
-export function useFreeCourse(uid?: string): FreeCourseState {
+/** Progress of a free course (AI Fundamentals by default) for the signed-in student. Refreshes when progress changes. */
+export function useFreeCourse(uid?: string, slug?: string): FreeCourseState {
+    const def = courseDefOrDefault(slug);
+    const { ALL_ITEMS, COURSE } = def;
+    const empty = emptyFor(ALL_ITEMS.length);
     const [state, setState] = useState<FreeCourseState>(empty);
 
     const load = useCallback(async () => {
         if (!uid || uid === 'guest') { setState({ ...empty, loading: false }); return; }
-        const [progress, cert] = await Promise.all([loadProgress(uid), loadCertificate(uid)]);
-        const c = completionState(progress, uid);
+        const [progress, cert] = await Promise.all([loadProgress(uid, COURSE.slug), loadCertificate(uid, COURSE.slug)]);
+        const c = completionState(progress, uid, COURSE.slug);
         const next = ALL_ITEMS.find(i => progress[i.id]?.status !== 'completed');
         let enrolledFlag = false;
         try { enrolledFlag = !!localStorage.getItem(`welile_learn_${COURSE.slug}_enrolled_${uid}`); } catch { /* ignore */ }
@@ -45,7 +48,7 @@ export function useFreeCourse(uid?: string): FreeCourseState {
             finalPassed: c.finalPassed,
             cert
         });
-    }, [uid]);
+    }, [uid, COURSE.slug]);
 
     useEffect(() => {
         void load();

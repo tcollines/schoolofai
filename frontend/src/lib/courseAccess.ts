@@ -2,7 +2,7 @@
 // Until the start date everyone can register and watch the welcome video; the rest opens on Monday 16 November 2026 (East Africa Time).
 // Staff accounts below, and administrators, can open everything straight away.
 
-import { prevItemId } from '../content/aiFundamentals';
+import { COURSE_DEFS, CourseDef } from '../content/courses';
 
 export const LESSONS_OPEN_AT = new Date('2026-11-16T00:00:00+03:00');
 export const LESSONS_OPEN_LABEL = 'Monday 16th November';
@@ -33,11 +33,11 @@ type ProgressLike = Record<string, { status?: string } | undefined>;
  *  - 'previous': the course is open, but the previous lesson or quiz is not finished yet
  * The full lineup is always visible. Staff and admins (full access) can open anything.
  */
-export const lockReason = (itemId: string, progress: ProgressLike, fullAccess: boolean, now = Date.now()): 'date' | 'previous' | null => {
+export const lockReason = (itemId: string, progress: ProgressLike, fullAccess: boolean, now = Date.now(), def: CourseDef = COURSE_DEFS[0]): 'date' | 'previous' | null => {
     if (fullAccess) return null;
-    if (!lessonsAreOpen(now) && !OPEN_ITEM_IDS.includes(itemId)) return 'date';
+    if (def.launchGate && !lessonsAreOpen(now) && !OPEN_ITEM_IDS.includes(itemId)) return 'date';
     if (progress[itemId]?.status === 'completed') return null;
-    const prev = prevItemId(itemId);
+    const prev = def.prevItemId(itemId);
     if (prev && progress[prev]?.status !== 'completed') return 'previous';
     return null;
 };

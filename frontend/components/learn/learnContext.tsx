@@ -1,7 +1,10 @@
 import { createContext, useContext } from 'react';
 import { Certificate, ProgressMap, ItemProgress } from '../../src/lib/learnApi';
+import type { CourseDef } from '../../src/content/courses';
 
 export interface LearnCtx {
+    /** the course being studied (content, rules and slug) */
+    def: CourseDef;
     uid: string;
     email: string;
     fullName: string;

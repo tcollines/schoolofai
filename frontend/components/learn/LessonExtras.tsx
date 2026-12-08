@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Star, Send, Lock, Globe2, MessageCircle, Wifi, Headphones } from 'lucide-react';
 import { askQuestion, loadLessonRating, loadQuestions, saveLessonRating, LessonQuestion } from '../../src/lib/learnApi';
 import { BTN_PRIMARY, CARD, MUTED, PlayerPrefs, formatLocal } from './learnUi';
+import { useLearn } from './learnContext';
 
 const FIELD = 'w-full rounded-[14px] border-0 bg-panel dark:bg-night-3 p-3.5 text-[15px] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand';
 
@@ -37,6 +38,7 @@ export const TranscriptView: React.FC<{ paragraphs: string[] }> = ({ paragraphs 
 
 /** 1 to 5 star rating with an optional comment. */
 export const LessonRating: React.FC<{ uid: string; itemId: string }> = ({ uid, itemId }) => {
+    const slug = useLearn().def.slug;
     const [rating, setRating] = useState(0);
     const [hover, setHover] = useState(0);
     const [comment, setComment] = useState('');
@@ -46,14 +48,14 @@ export const LessonRating: React.FC<{ uid: string; itemId: string }> = ({ uid, i
     useEffect(() => {
         let live = true;
         setRating(0); setComment(''); setSaved(false);
-        void loadLessonRating(uid, itemId).then(r => { if (live && r) { setRating(r.rating); setComment(r.comment); setSaved(true); } });
+        void loadLessonRating(uid, itemId, slug).then(r => { if (live && r) { setRating(r.rating); setComment(r.comment); setSaved(true); } });
         return () => { live = false; };
     }, [uid, itemId]);
 
     const save = async (r = rating) => {
         if (!r) return;
         setBusy(true);
-        await saveLessonRating(uid, itemId, r, comment);
+        await saveLessonRating(uid, itemId, r, comment, slug);
         setBusy(false);
         setSaved(true);
     };
@@ -96,6 +98,7 @@ export const LessonRating: React.FC<{ uid: string; itemId: string }> = ({ uid, i
 
 /** Ask a question about this lesson and read answers. Private to the asker until an admin makes it public. */
 export const LessonQA: React.FC<{ uid: string; itemId: string; fullName: string }> = ({ uid, itemId, fullName }) => {
+    const slug = useLearn().def.slug;
     const [questions, setQuestions] = useState<LessonQuestion[]>([]);
     const [missing, setMissing] = useState(false);
     const [loading, setLoading] = useState(true);
@@ -104,7 +107,7 @@ export const LessonQA: React.FC<{ uid: string; itemId: string; fullName: string 
     const [err, setErr] = useState('');
 
     const load = async () => {
-        const r = await loadQuestions(itemId);
+        const r = await loadQuestions(itemId, slug);
         setQuestions(r.questions); setMissing(r.missing); setLoading(false);
     };
     useEffect(() => { setLoading(true); void load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [itemId]);
@@ -112,7 +115,7 @@ export const LessonQA: React.FC<{ uid: string; itemId: string; fullName: string 
     const submit = async () => {
         if (!text.trim()) return;
         setBusy(true); setErr('');
-        const ok = await askQuestion(uid, itemId, (fullName || '').trim().split(/\s+/)[0], text);
+        const ok = await askQuestion(uid, itemId, (fullName || '').trim().split(/\s+/)[0], text, slug);
         setBusy(false);
         if (ok) { setText(''); await load(); } else setErr('Your question could not be sent. Check your connection and try again.');
     };

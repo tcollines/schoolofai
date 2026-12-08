@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useFreeCourse } from '../../src/hooks/useFreeCourse';
+import PhoneExtraCourses from './PhoneExtraCourses';
 import { ALL_ITEMS, COURSE, MODULES, findItem } from '../../src/content/aiFundamentals';
 import { loadAttempts } from '../../src/lib/learnApi';
 import { Course, CourseStatus } from '../../types';
@@ -73,6 +74,8 @@ const PhoneLearn: React.FC<{ user: any; courses: Course[] }> = ({ user, courses 
             <div role="tablist" aria-label="My learning" className="grid grid-cols-3 p-1 gap-0.5 rounded-[14px] bg-[#EAE6F5] dark:bg-night-3">
                 {tabBtn('ongoing', 'Ongoing')}{tabBtn('done', 'Completed')}{tabBtn('certs', 'Certificates')}
             </div>
+
+            <PhoneExtraCourses uid={uid} tab={tab} />
 
             {/* ONGOING */}
             {tab === 'ongoing' && (finished && otherOngoing.length === 0 ? (

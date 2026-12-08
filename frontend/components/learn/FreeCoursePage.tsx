@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { ArrowRight, Award, CalendarClock, CheckCircle2, ChevronDown, Clock, HeartHandshake, Layers, Smartphone, PlayCircle, FileText, HelpCircle } from 'lucide-react';
 import { supabase } from '../../src/lib/supabaseClient';
 import { setFreeCourseIntent } from '../../src/lib/acquisition';
-import { COURSE, MODULES, lessonCount } from '../../src/content/aiFundamentals';
+import { getCourseDef, courseDefOrDefault } from '../../src/content/courses';
 import { loadLiveSessions, LiveSession } from '../../src/lib/learnApi';
 import CertificateDocument from './CertificateDocument';
 import WelileTechLink, { linkifyWelileTech } from './WelileTechLink';
@@ -12,6 +12,12 @@ import { PAPER, INK, MUTED, CARD, BTN_PRIMARY, BTN_SECONDARY, ThemeButton, Logo,
 const kindIcon = (kind: string) => kind === 'video' ? <PlayCircle size={16} /> : kind === 'quiz' ? <HelpCircle size={16} /> : <FileText size={16} />;
 
 const FreeCoursePage: React.FC = () => {
+    const { slug } = useParams();
+    const found = slug ? getCourseDef(slug) : undefined;
+    const def = courseDefOrDefault(slug);
+    const { COURSE, MODULES, lessonCount } = def;
+    const X: any = COURSE;
+    const unit: string = X.unit || 'module';
     const navigate = useNavigate();
     const [signedIn, setSignedIn] = useState(false);
     const [openModule, setOpenModule] = useState<string | null>('m1');
@@ -21,8 +27,8 @@ const FreeCoursePage: React.FC = () => {
     useEffect(() => {
         document.title = `${COURSE.title} | Free course | Welile School of AI`;
         supabase.auth.getSession().then(({ data }) => setSignedIn(!!data.session)).catch(() => undefined);
-        loadLiveSessions().then(s => setSessions(s.filter(x => new Date(x.ends_at).getTime() > Date.now()).slice(0, 4)));
-    }, []);
+        if (def.hasLive) loadLiveSessions(COURSE.slug).then(s => setSessions(s.filter(x => new Date(x.ends_at).getTime() > Date.now()).slice(0, 4)));
+    }, [COURSE.slug]);
 
     const start = () => {
         setFreeCourseIntent(COURSE.slug);
@@ -38,9 +44,11 @@ const FreeCoursePage: React.FC = () => {
     const facts = [
         { icon: <HeartHandshake size={18} />, label: '100% free, no payment ever' },
         { icon: <Clock size={18} />, label: `About ${COURSE.hours}, at your pace` },
-        { icon: <Layers size={18} />, label: `${MODULES.length - 1} modules, ${lessonCount} short videos` },
+        { icon: <Layers size={18} />, label: `${MODULES.length - 1} ${unit}s, ${lessonCount} short videos` },
         { icon: <Award size={18} />, label: 'Free certificate' }
     ];
+
+    if (slug && !found) return <Navigate to="/free/ai-fundamentals" replace />;
 
     return (
         <div className={`min-h-screen ${PAPER} ${INK} pb-24 lg:pb-0`}>
@@ -67,14 +75,14 @@ const FreeCoursePage: React.FC = () => {
                         <HeartHandshake size={14} /> Free course, sponsored by <WelileTechLink>{COURSE.sponsor}</WelileTechLink>
                     </p>
                     <h1 className="text-4xl sm:text-5xl lg:text-[3.4rem] leading-[1.08] font-extrabold tracking-[-0.02em] mt-5">
-                        Learn to use AI with confidence.
+                        {X.heroTitle || 'Learn to use AI with confidence.'}
                     </h1>
                     <p className={`mt-5 text-lg leading-relaxed ${MUTED} max-w-xl`}>{COURSE.tagline}</p>
 
                     <ol className="mt-6 grid gap-2.5 max-w-xl" aria-label="How it works">
                         {[
                             ['1', 'Register free', 'One minute, on any phone.'],
-                            ['2', 'Learn your way', 'Recorded lessons any time. Two live classes a week, Wed and Fri at 2:00 pm, are optional.'],
+                            ['2', 'Learn your way', def.hasLive ? 'Recorded lessons any time. Two live classes a week, Wed and Fri at 2:00 pm, are optional.' : 'Short recorded chapters, any time, on any phone. Try the practice task after each one.'],
                             ['3', 'Get certified', 'Pass the final assessment and download your free certificate.']
                         ].map(([n, t, d]) => (
                             <li key={n} className="flex items-start gap-3">
@@ -107,13 +115,25 @@ const FreeCoursePage: React.FC = () => {
                 </div>
 
                 <div className="relative">
-                    <img
-                        src="/classroom_students.png"
-                        alt="Students learning together in a classroom"
-                        className="w-full aspect-[4/3] object-cover rounded-[24px] shadow-xl border border-stone-200 dark:border-slate-800"
-                        loading="eager"
-                    />
-                    <div className={`${CARD} absolute -bottom-5 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-[16rem] rounded-[20px] p-4 shadow-lg`}>
+                    {X.trailerUrl ? (
+                        <video
+                            src={X.trailerUrl}
+                            poster={X.trailerPoster}
+                            controls
+                            playsInline
+                            preload="none"
+                            aria-label="Course trailer"
+                            className="mx-auto w-full max-w-[300px] aspect-[9/16] object-cover rounded-[28px] shadow-xl border border-stone-200 dark:border-slate-800 bg-black"
+                        />
+                    ) : (
+                        <img
+                            src="/classroom_students.png"
+                            alt="Students learning together in a classroom"
+                            className="w-full aspect-[4/3] object-cover rounded-[24px] shadow-xl border border-stone-200 dark:border-slate-800"
+                            loading="eager"
+                        />
+                    )}
+                    <div className={`${CARD} ${X.trailerUrl ? 'hidden sm:block' : ''} absolute -bottom-5 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-[16rem] rounded-[20px] p-4 shadow-lg`}>
                         <p className="text-xs font-semibold uppercase tracking-wide text-brand dark:text-violet-300">You will leave with</p>
                         <p className="text-sm mt-1 leading-snug">Skills you can use this week, and a certificate you can share.</p>
                     </div>
@@ -144,7 +164,7 @@ const FreeCoursePage: React.FC = () => {
             {/* Outline */}
             <section id="outline" className="max-w-4xl mx-auto px-4 sm:px-6 py-14 scroll-mt-20">
                 <h2 className="text-3xl font-extrabold tracking-[-0.02em]">Course outline</h2>
-                <p className={`mt-2 ${MUTED}`}>{MODULES.length - 1} modules. Study in order or jump around. Each module ends with a short quiz.</p>
+                <p className={`mt-2 ${MUTED}`}>{MODULES.length - 1} {unit}s. Study in order or jump around. {X.quizNote || 'Each module ends with a short quiz.'}</p>
                 <div className="mt-8 space-y-3">
                     {MODULES.map(m => {
                         const open = openModule === m.id;
@@ -159,7 +179,7 @@ const FreeCoursePage: React.FC = () => {
                                     <span className="shrink-0 w-9 h-9 rounded-full bg-brand-soft dark:bg-night-3 text-brand dark:text-violet-300 font-bold flex items-center justify-center text-sm">{m.number}</span>
                                     <span className="flex-1 min-w-0">
                                         <span className="block font-semibold leading-snug">{m.title}</span>
-                                        <span className={`block text-sm ${MUTED}`}>{m.items.length} items · about {mins} min</span>
+                                        <span className={`block text-sm ${MUTED}`}>{m.items.length} {m.items.length === 1 ? 'item' : 'items'} · about {mins} min</span>
                                     </span>
                                     <ChevronDown size={20} className={`shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
                                 </button>
@@ -190,7 +210,7 @@ const FreeCoursePage: React.FC = () => {
                 </div>
             </section>
 
-            {/* Live classes */}
+            {def.hasLive && (
             <section className="bg-white dark:bg-slate-900/60 border-y border-stone-200 dark:border-slate-800">
                 <div className="max-w-4xl mx-auto px-4 sm:px-6 py-14">
                     <div className="flex items-center gap-3">
@@ -224,6 +244,7 @@ const FreeCoursePage: React.FC = () => {
                     )}
                 </div>
             </section>
+            )}
 
             {/* Certificate */}
             <section className="max-w-6xl mx-auto px-4 sm:px-6 py-14 grid lg:grid-cols-[1fr_1.2fr] gap-10 items-center">
@@ -235,7 +256,7 @@ const FreeCoursePage: React.FC = () => {
                     </ul>
                 </div>
                 <div className="overflow-hidden rounded-[20px] border border-stone-200 dark:border-slate-800 shadow-lg">
-                    <CertificateDocument sample name="Your Name" courseTitle={COURSE.title} issuedAt={new Date().toISOString()} certId="WSAI-FUND-2026-XXXXXXXX" />
+                    <CertificateDocument sample name="Your Name" courseTitle={COURSE.title} issuedAt={new Date().toISOString()} certId={`WSAI-${def.certPrefix}-2026-XXXXXXXX`} />
                 </div>
             </section>
 

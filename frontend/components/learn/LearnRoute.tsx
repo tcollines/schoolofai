@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { Award, CalendarClock, CheckCircle2, Circle, Lock, FileText, HelpCircle, LayoutDashboard, ListTree, Loader2, PlayCircle, X } from 'lucide-react';
-import { ALL_ITEMS, COURSE, MODULES } from '../../src/content/aiFundamentals';
+import { CourseDef, getCourseDef } from '../../src/content/courses';
 import {
     Certificate, ItemProgress, ProgressMap, completionState, ensureEnrolled, loadCertificate, loadProgress, saveItemProgress
 } from '../../src/lib/learnApi';
@@ -22,7 +22,8 @@ import { InstallChip, useInstallTracking } from './InstallApp';
 import MobileTabBar from '../layouts/MobileTabBar';
 import { exemptItemIds, loadAttendedLectures } from '../../src/lib/liveClass';
 
-const Outline: React.FC<{ progress: ProgressMap; base: string; fullAccess: boolean; onNavigate?: () => void }> = ({ progress, base, fullAccess, onNavigate }) => {
+const Outline: React.FC<{ def: CourseDef; progress: ProgressMap; base: string; fullAccess: boolean; onNavigate?: () => void }> = ({ def, progress, base, fullAccess, onNavigate }) => {
+    const { MODULES, COURSE } = def;
     const { pathname } = useLocation();
     const kindIcon = (k: string) => (k === 'video' ? PlayCircle : k === 'quiz' ? HelpCircle : FileText);
     return (
@@ -46,7 +47,7 @@ const Outline: React.FC<{ progress: ProgressMap; base: string; fullAccess: boole
                                 const Icon = kindIcon(i.kind);
                                 const active = pathname === `${base}/item/${i.id}`;
                                 const itemDone = progress[i.id]?.status === 'completed';
-                                const locked = lockReason(i.id, progress, fullAccess) !== null;
+                                const locked = lockReason(i.id, progress, fullAccess, Date.now(), def) !== null;
                                 return (
                                     <li key={i.id}>
                                         <Link
@@ -78,7 +79,7 @@ const Outline: React.FC<{ progress: ProgressMap; base: string; fullAccess: boole
                 <span className="w-9 h-9 rounded-[11px] bg-white/70 inline-flex items-center justify-center">
                     {progress['final']?.status === 'completed' ? <CheckCircle2 size={17} className="text-mint" /> : <Award size={17} />}
                 </span>
-                <span className="flex-1">Final assessment<span className="block text-[11px] font-semibold opacity-80">20 questions · pass with 80%</span></span>
+                <span className="flex-1">Final assessment<span className="block text-[11px] font-semibold opacity-80">{COURSE.finalQuestions} questions · pass with {COURSE.passFinal}%</span></span>
             </Link>
         </nav>
     );
@@ -93,6 +94,10 @@ const LearnRoute: React.FC<Props> = ({ session, userProfile }) => {
     const { course } = useParams();
     const { pathname } = useLocation();
     const uid: string | undefined = session?.user?.id;
+    const def = getCourseDef(course);
+    // Hooks below must run for any route, so fall back to the first course and redirect after them
+    const active = def || getCourseDef('ai-fundamentals')!;
+    const { COURSE } = active;
     const base = `/learn/${COURSE.slug}`;
 
     const [progress, setProgress] = useState<ProgressMap>({});
@@ -108,9 +113,9 @@ const LearnRoute: React.FC<Props> = ({ session, userProfile }) => {
         if (!uid) return;
         let cancelled = false;
         (async () => {
-            await ensureEnrolled(uid, session?.user?.user_metadata);
+            await ensureEnrolled(uid, session?.user?.user_metadata, COURSE.slug);
             clearFreeCourseIntent();
-            const [p, c] = await Promise.all([loadProgress(uid), loadCertificate(uid)]);
+            const [p, c] = await Promise.all([loadProgress(uid, COURSE.slug), loadCertificate(uid, COURSE.slug)]);
             if (cancelled) return;
             setProgress(p);
             setCert(c);
@@ -118,23 +123,23 @@ const LearnRoute: React.FC<Props> = ({ session, userProfile }) => {
         })();
         return () => { cancelled = true; };
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [uid]);
+    }, [uid, COURSE.slug]);
 
     const markProgress = useCallback(async (itemId: string, patch: Partial<ItemProgress>) => {
         if (!uid) return;
-        const next = await saveItemProgress(uid, itemId, patch);
+        const next = await saveItemProgress(uid, itemId, patch, COURSE.slug);
         setProgress({ ...next });
-    }, [uid]);
+    }, [uid, COURSE.slug]);
 
     const markComplete = useCallback((itemId: string) => markProgress(itemId, { status: 'completed' }), [markProgress]);
 
     const refresh = useCallback(async () => {
         if (!uid) return;
-        setProgress(await loadProgress(uid));
-    }, [uid]);
+        setProgress(await loadProgress(uid, COURSE.slug));
+    }, [uid, COURSE.slug]);
 
     const refreshAttendance = useCallback(async () => {
-        if (!uid) return;
+        if (!uid || !active.hasLive) return;
         const lectures = await loadAttendedLectures(uid);
         setAttended(prev => (prev.size === lectures.size && [...lectures].every(l => prev.has(l)) ? prev : lectures));
     }, [uid]);
@@ -143,13 +148,13 @@ const LearnRoute: React.FC<Props> = ({ session, userProfile }) => {
 
     // Attending a live class counts as the lessons it covered: mark that class's videos and readings done, so only the quizzes remain.
     useEffect(() => {
-        if (!uid || !ready || attended.size === 0) return;
+        if (!uid || !ready || attended.size === 0 || !active.hasLive) return;
         const todo = exemptItemIds(attended).filter(id => progress[id]?.status !== 'completed');
         if (todo.length === 0) return;
         let cancelled = false;
         (async () => {
             let latest: ProgressMap | null = null;
-            for (const id of todo) latest = await saveItemProgress(uid, id, { status: 'completed' });
+            for (const id of todo) latest = await saveItemProgress(uid, id, { status: 'completed' }, COURSE.slug);
             if (!cancelled && latest) setProgress({ ...latest });
         })();
         return () => { cancelled = true; };
@@ -161,6 +166,7 @@ const LearnRoute: React.FC<Props> = ({ session, userProfile }) => {
     // The Switch dashboard button (DashboardSwitcher below) shows only for people with two or more dashboards
 
     const ctx = useMemo(() => ({
+        def: active,
         uid: uid || '',
         email: session?.user?.email || '',
         fullName,
@@ -175,9 +181,9 @@ const LearnRoute: React.FC<Props> = ({ session, userProfile }) => {
         fullAccess,
         attended,
         refreshAttendance
-    }), [uid, session, fullName, fullAccess, progress, markProgress, markComplete, refresh, cert, tick, attended, refreshAttendance]);
+    }), [active, uid, session, fullName, fullAccess, progress, markProgress, markComplete, refresh, cert, tick, attended, refreshAttendance]);
 
-    if (course !== COURSE.slug) return <Navigate to="/dashboard" replace />;
+    if (!def) return <Navigate to="/dashboard" replace />;
     if (!uid) { setReturnTo(pathname); return <Navigate to="/login" replace />; }
 
     if (!ready) {
@@ -188,10 +194,10 @@ const LearnRoute: React.FC<Props> = ({ session, userProfile }) => {
         );
     }
 
-    const state = completionState(progress, uid);
+    const state = completionState(progress, uid, COURSE.slug);
     const onHome = pathname === base || pathname === `${base}/`;
     // The phone tab bar shows on the course home, live and certificate pages; lessons and the final test stay full screen.
-    const showTabs = onHome || pathname.startsWith(`${base}/live`) || pathname.startsWith(`${base}/certificate`);
+    const showTabs = active.launchGate && (onHome || pathname.startsWith(`${base}/live`) || pathname.startsWith(`${base}/certificate`));
 
     const navChip = (to: string, label: string, Icon: React.ElementType, active: boolean, hideLabel = 'sm') => (
         <Link to={to} aria-label={label} aria-current={active ? 'page' : undefined}
@@ -220,7 +226,7 @@ const LearnRoute: React.FC<Props> = ({ session, userProfile }) => {
                             <ProgressRing pct={state.pct} size={34} stroke={4} />
                             <span className="text-[12px] font-bold leading-tight">{state.done}/{state.total}<span className="block font-semibold text-[#6B6680] dark:text-slate-400">done</span></span>
                         </div>
-                        {navChip(`${base}/live`, 'Live', CalendarClock, pathname === `${base}/live`)}
+                        {active.hasLive && navChip(`${base}/live`, 'Live', CalendarClock, pathname === `${base}/live`)}
                         {navChip(`${base}/certificate`, 'Certificate', Award, pathname === `${base}/certificate`)}
                         <DashboardSwitcher current="student" variant="icon" />
                         <span className="hidden lg:contents">
@@ -232,7 +238,7 @@ const LearnRoute: React.FC<Props> = ({ session, userProfile }) => {
                     <div className="h-1 bg-brand-soft dark:bg-night-3" role="progressbar" aria-valuenow={state.pct} aria-valuemin={0} aria-valuemax={100} aria-label="Course progress">
                         <div className="h-full bg-brand transition-all duration-500 rounded-r-full" style={{ width: `${state.pct}%` }} />
                     </div>
-                    <LiveTodayBar />
+                    {active.hasLive && <LiveTodayBar />}
                 </header>
 
                 <div className="max-w-[1480px] mx-auto flex items-start gap-5 px-0 lg:px-5 lg:pt-5">
@@ -242,16 +248,16 @@ const LearnRoute: React.FC<Props> = ({ session, userProfile }) => {
                                 <p className="m-0 text-[11px] font-bold uppercase tracking-[0.12em] text-[#6B6680] dark:text-slate-400">Course outline</p>
                                 <p className="m-0 mt-1 text-[13px] font-semibold">{state.pct}% complete</p>
                             </div>
-                            <Outline progress={progress} base={base} fullAccess={fullAccess} />
+                            <Outline def={active} progress={progress} base={base} fullAccess={fullAccess} />
                         </aside>
                     )}
                     <main className={`flex-1 min-w-0 ${showTabs ? 'pb-32 lg:pb-16' : 'pb-16'}`}>
                         <Routes>
                             <Route index element={<CourseHome />} />
                             <Route path="item/:itemId" element={<ItemPage />} />
-                            <Route path="final" element={fullAccess || lessonsAreOpen() ? <FinalExam /> : <ComingSoon firstName={fullName.split(' ')[0]} />} />
-                            <Route path="certificate" element={fullAccess || lessonsAreOpen() || cert ? <CertificatePage /> : <ComingSoon firstName={fullName.split(' ')[0]} />} />
-                            <Route path="live" element={<LivePanel />} />
+                            <Route path="final" element={fullAccess || !active.launchGate || lessonsAreOpen() ? <FinalExam /> : <ComingSoon firstName={fullName.split(' ')[0]} />} />
+                            <Route path="certificate" element={fullAccess || !active.launchGate || lessonsAreOpen() || cert ? <CertificatePage /> : <ComingSoon firstName={fullName.split(' ')[0]} />} />
+                            <Route path="live" element={active.hasLive ? <LivePanel /> : <Navigate to={base} replace />} />
                             <Route path="*" element={<Navigate to={base} replace />} />
                         </Routes>
                     </main>
@@ -270,7 +276,7 @@ const LearnRoute: React.FC<Props> = ({ session, userProfile }) => {
                                 </div>
                                 <button onClick={() => setDrawer(false)} aria-label="Close outline" className="press w-11 h-11 inline-flex items-center justify-center rounded-[14px] bg-white dark:bg-night-2"><X size={19} /></button>
                             </div>
-                            <Outline progress={progress} base={base} fullAccess={fullAccess} onNavigate={() => setDrawer(false)} />
+                            <Outline def={active} progress={progress} base={base} fullAccess={fullAccess} onNavigate={() => setDrawer(false)} />
                         </div>
                         <button className="flex-1 bg-[#16122B]/40" aria-label="Close outline" onClick={() => setDrawer(false)} />
                     </div>

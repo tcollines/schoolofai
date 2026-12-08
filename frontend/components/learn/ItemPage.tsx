@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, CheckCircle2, FileText, HelpCircle, Lightbulb, PlayCircle, PenLine, MessageCircle, ScrollText } from 'lucide-react';
-import { COURSE, findItem, moduleOfItem, nextItemId, prevItemId } from '../../src/content/aiFundamentals';
 import { submitAttempt, bestScore } from '../../src/lib/learnApi';
 import { getTranscript } from '../../src/content/transcripts';
 import { useLearn } from './learnContext';
@@ -15,10 +14,11 @@ import { LessonQA, LessonRating, PlayerPrefsBar, TranscriptView } from './Lesson
 
 const ItemPage: React.FC = () => {
     const { itemId = '' } = useParams();
+    const { uid, fullName, progress, markProgress, markComplete, bump, fullAccess, def } = useLearn();
+    const { COURSE, findItem, moduleOfItem, nextItemId, prevItemId } = def;
     const item = findItem(itemId);
     const mod = moduleOfItem(itemId);
-    const { uid, fullName, progress, markProgress, markComplete, bump, fullAccess } = useLearn();
-    const reason = item ? lockReason(item.id, progress, fullAccess) : null;
+    const reason = item ? lockReason(item.id, progress, fullAccess, Date.now(), def) : null;
     const locked = !!item && reason !== null;
     const navigate = useNavigate();
 
@@ -104,7 +104,7 @@ const ItemPage: React.FC = () => {
             <div className="mt-3 flex flex-wrap items-center gap-2">
                 <span className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-[12px] font-bold ${item.kind === 'quiz' ? 'bg-lime-200 text-ink' : 'bg-brand-soft dark:bg-night-3 text-brand dark:text-violet-300'}`}><KindIcon size={14} /> {kindLabel}</span>
                 <span className="inline-flex items-center h-8 px-3 rounded-full bg-white dark:bg-night-2 text-[12px] font-bold">{item.minutes} min</span>
-                {item.kind === 'quiz' && bestScore(uid, item.id) !== null && <span className="inline-flex items-center h-8 px-3 rounded-full bg-white dark:bg-night-2 text-[12px] font-bold">Best score {bestScore(uid, item.id)}%</span>}
+                {item.kind === 'quiz' && bestScore(uid, item.id, COURSE.slug) !== null && <span className="inline-flex items-center h-8 px-3 rounded-full bg-white dark:bg-night-2 text-[12px] font-bold">Best score {bestScore(uid, item.id, COURSE.slug)}%</span>}
             </div>
 
             {/* VIDEO */}
@@ -115,7 +115,7 @@ const ItemPage: React.FC = () => {
                         videoId={item.videoId}
                         videoUrl={item.videoUrl}
                         audioUrl={item.audioUrl}
-                        poster={item.videoUrl && item.videoUrl.startsWith('/video/') ? `/thumb/${item.id}.jpg` : undefined}
+                        poster={item.videoUrl && item.videoUrl.startsWith('/video/') ? `/thumb/${item.videoUrl.slice(7).replace(/\.mp4$/, '')}.jpg` : undefined}
                         title={item.title}
                         startAt={progress[item.id]?.last || 0}
                         onProgress={onVideoProgress}
@@ -136,11 +136,11 @@ const ItemPage: React.FC = () => {
                         questions={item.questions}
                         passMark={COURSE.passModule}
                         onSubmit={async (score, total, answers) => {
-                            await submitAttempt(uid, item.id, score, total, COURSE.passModule, answers);
+                            await submitAttempt(uid, item.id, score, total, COURSE.passModule, answers, COURSE.slug);
                             bump();
                         }}
                         onPassed={() => { void markComplete(item.id); }}
-                        passedLabel={`Well done, you passed the Module ${mod.number} quiz!`}
+                        passedLabel={def.launchGate ? `Well done, you passed the Module ${mod.number} quiz!` : 'Well done, you passed the quiz!'}
                     />
                 </div>
             )}

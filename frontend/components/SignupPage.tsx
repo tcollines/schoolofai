@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AuthShell, AUTH, GoogleIcon, OrDivider } from './auth/AuthShell';
 import { supabase } from '../src/lib/supabaseClient';
 import ExistingAccountNotice from './ExistingAccountNotice';
+import { getCourseDef } from '../src/content/courses';
 import { getReferral, setFreeCourseIntent, getFreeCourseIntent, learnHomePath, afterSignInUrl } from '../src/lib/acquisition';
 import { ArrowLeft, Mail, Lock, User, Eye, EyeOff, AlertTriangle, AlertCircle, LogIn } from 'lucide-react';
 
@@ -69,7 +70,7 @@ const SignupPage: React.FC = () => {
             const intent = getFreeCourseIntent();
             await supabase.rpc('register_lead', {
                 p_name: fullName.trim(), p_email: cleanEmail, p_course_slug: intent || null,
-                p_course_title: intent ? 'AI Fundamentals (free)' : 'General sign-up', p_source: getFreeCourseIntent() ? 'free_course_page' : 'website',
+                p_course_title: intent ? `${getCourseDef(intent)?.COURSE.short || 'AI Fundamentals'} (free)` : 'General sign-up', p_source: getFreeCourseIntent() ? 'free_course_page' : 'website',
                 p_ref: getReferral()?.code || null, p_consent: true, p_email_opt_in: emailOptIn
             }).then(() => undefined, () => undefined);
             const { data: signUpData, error: signUpError } = await supabase.auth.signUp({

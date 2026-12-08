@@ -5,6 +5,7 @@ import { Course, CourseStatus, UserRole } from '../types';
 import { useTranslation } from './translations';
 import { formatAmount, getCurrencyPreference, CurrencyType } from '../src/lib/currency';
 import FreeCourseCard from './learn/FreeCourseCard';
+import { COURSE_DEFS } from '../src/content/courses';
 import { PagedList } from './ui/Pagination';
 import ProgrammeBanner from './programmes/ProgrammeBanner';
 
@@ -102,9 +103,9 @@ const DiscoverCourses: React.FC<DiscoverCoursesProps> = ({ courses, onEnroll, is
             <ProgrammeBanner featuredOnly={false} className="mb-5" />
 
             {/* The free flagship course, with the student's own progress */}
-            {selectedCategory === 'All' && (!searchQuery.trim() || 'ai fundamentals free course'.includes(searchQuery.trim().toLowerCase())) && (
-                <FreeCourseCard uid={isAuthenticated ? outlet?.displayUser?.id : undefined} variant="featured" />
-            )}
+            {selectedCategory === 'All' && COURSE_DEFS.filter(d => !searchQuery.trim() || `${d.COURSE.title} ${d.COURSE.short} free course`.toLowerCase().includes(searchQuery.trim().toLowerCase())).map(d => (
+                <FreeCourseCard key={d.slug} slug={d.slug} uid={isAuthenticated ? outlet?.displayUser?.id : undefined} variant="featured" />
+            ))}
 
             {/* Course Grid */}
             {filteredCourses.length === 0 ? (

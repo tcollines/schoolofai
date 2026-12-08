@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabaseClient } from '../../lib/supabaseClient';
-import { ALL_ITEMS, COURSE } from '../../content/aiFundamentals';
+import { ALL_COURSE_ITEMS, adminCourse } from '../../content/courses';
 import { Globe2, Lock, MessageCircle, Star, Trash2 } from 'lucide-react';
 import Pagination, { usePaged } from './Pagination';
 
@@ -9,11 +9,12 @@ interface Question { id: string; user_id: string; item_id: string; asker_name: s
 interface RatingRow { course_slug: string; rating: number; comment: string | null; created_at: string }
 
 const card = 'bg-white dark:bg-night-2 rounded-[22px]';
-const itemTitle = (id: string) => ALL_ITEMS.find(i => i.id === id)?.title || id;
+const itemTitle = (id: string) => ALL_COURSE_ITEMS.find(i => i.id === id)?.title || id;
 const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 /** Q&A inbox and per-lesson rating summary for the free course. Shown inside AdminFreeCourse. */
-const AdminLearnQA: React.FC = () => {
+const AdminLearnQA: React.FC<{ slug?: string }> = ({ slug }) => {
+    const { COURSE, ALL_ITEMS } = adminCourse(slug);
     const [questions, setQuestions] = useState<Question[]>([]);
     const [ratings, setRatings] = useState<RatingRow[]>([]);
     const [qaMissing, setQaMissing] = useState(false);

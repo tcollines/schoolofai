@@ -1,7 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Award, CalendarClock, CheckCircle2, Circle, FileText, HelpCircle, Lock, PlayCircle } from 'lucide-react';
-import { ALL_ITEMS, COURSE, MODULES } from '../../src/content/aiFundamentals';
 import { completionState } from '../../src/lib/learnApi';
 import { useLearn } from './learnContext';
 import { LESSONS_OPEN_LABEL, LIVE_SCHEDULE, lessonsAreOpen, lockReason } from '../../src/lib/courseAccess';
@@ -12,11 +11,12 @@ import { BTN_PRIMARY, BTN_SECONDARY, CARD, MUTED, ProgressRing, formatEAT } from
 const kindIcon = (kind: string) => kind === 'video' ? PlayCircle : kind === 'quiz' ? HelpCircle : FileText;
 
 const CourseHome: React.FC = () => {
-    const { uid, progress, fullName, cert, fullAccess } = useLearn();
-    const preLaunch = !fullAccess && !lessonsAreOpen();
-    const sessions = useSessions();
+    const { uid, progress, fullName, cert, fullAccess, def } = useLearn();
+    const { COURSE, MODULES, ALL_ITEMS } = def;
+    const preLaunch = def.launchGate && !fullAccess && !lessonsAreOpen();
+    const sessions = useSessions(def.hasLive);
     const base = `/learn/${COURSE.slug}`;
-    const state = completionState(progress, uid);
+    const state = completionState(progress, uid, COURSE.slug);
     const nextItem = ALL_ITEMS.find(i => progress[i.id]?.status !== 'completed');
     const started = Object.keys(progress).length > 0;
     const nextLive = (sessions || []).find(s => new Date(s.ends_at).getTime() > Date.now());
@@ -59,8 +59,8 @@ const CourseHome: React.FC = () => {
                 {[
                     { k: 'Lessons done', v: `${state.done}/${state.total}`, tone: 'bg-white dark:bg-night-2' },
                     { k: 'Quizzes passed', v: `${quizzesDone}/${quizzes.length}`, tone: 'bg-white dark:bg-night-2' },
-                    { k: 'Module quiz pass mark', v: '70%', tone: 'bg-white dark:bg-night-2' },
-                    { k: 'Final test pass mark', v: '80%', tone: 'bg-lime-100 text-lime-900' },
+                    { k: 'Module quiz pass mark', v: `${COURSE.passModule}%`, tone: 'bg-white dark:bg-night-2' },
+                    { k: 'Final test pass mark', v: `${COURSE.passFinal}%`, tone: 'bg-lime-100 text-lime-900' },
                 ].map(x => (
                     <div key={x.k} className={`${x.tone} rounded-[18px] px-4 py-3.5`}>
                         <p className="m-0 text-[22px] font-extrabold tracking-[-0.02em] tabular-nums">{x.v}</p>
@@ -106,7 +106,7 @@ const CourseHome: React.FC = () => {
                                     {m.items.map(i => {
                                         const Icon = kindIcon(i.kind);
                                         const isDone = progress[i.id]?.status === 'completed';
-                                        const reason = lockReason(i.id, progress, fullAccess);
+                                        const reason = lockReason(i.id, progress, fullAccess, Date.now(), def);
                                         const locked = reason !== null;
                                         const isNext = nextItem?.id === i.id;
                                         return (
@@ -117,7 +117,7 @@ const CourseHome: React.FC = () => {
                                                     </span>
                                                     <span className="flex-1 min-w-0">
                                                         <span className="block text-[14.5px] font-semibold leading-snug">{i.title}</span>
-                                                        <span className={`block text-[12px] ${MUTED}`}>{i.kind === 'video' ? 'Video' : i.kind === 'quiz' ? `Quiz · pass with 70%` : 'Reading'} · {i.minutes} min</span>
+                                                        <span className={`block text-[12px] ${MUTED}`}>{i.kind === 'video' ? 'Video' : i.kind === 'quiz' ? `Quiz · pass with ${COURSE.passModule}%` : 'Reading'} · {i.minutes} min</span>
                                                     </span>
                                                     <span className={`shrink-0 text-[12px] font-semibold ${isNext && !locked ? 'text-brand dark:text-violet-300' : MUTED}`}>
                                                         {reason === 'date' ? 'Opens Mon 16 Nov' : reason === 'previous' ? 'Finish the one before' : isDone ? 'Done' : isNext ? 'Up next' : ''}
@@ -136,7 +136,7 @@ const CourseHome: React.FC = () => {
                         <span className="shrink-0 w-12 h-12 rounded-[15px] bg-white/70 flex items-center justify-center"><Award size={22} /></span>
                         <div className="flex-1 min-w-0">
                             <h2 className="m-0 text-[17px] font-extrabold">Final assessment</h2>
-                            <p className="m-0 text-[13px] text-lime-900">{state.finalPassed ? 'Passed' : state.allItemsDone ? 'Ready to take · 20 questions, pass with 80%' : 'Unlocks when every lesson and quiz is complete'}</p>
+                            <p className="m-0 text-[13px] text-lime-900">{state.finalPassed ? 'Passed' : state.allItemsDone ? `Ready to take · ${COURSE.finalQuestions} questions, pass with ${COURSE.passFinal}%` : 'Unlocks when every lesson and quiz is complete'}</p>
                         </div>
                         {state.allItemsDone || state.finalPassed
                             ? <Link to={`${base}/final`} className="press h-11 px-5 rounded-[12px] bg-ink text-white text-[14px] font-bold inline-flex items-center no-underline">{state.finalPassed ? 'Review' : 'Start'}</Link>
@@ -146,6 +146,7 @@ const CourseHome: React.FC = () => {
 
                 {/* side */}
                 <aside className="flex flex-col gap-4 lg:sticky lg:top-[96px]">
+                    {def.hasLive ? (
                     <div className={`${CARD} p-5`}>
                         <p className="m-0 flex items-center gap-2 text-[15px] font-extrabold"><span className="w-2 h-2 rounded-full bg-[#F0533A]" aria-hidden="true" /> Next live class</p>
                         {nextLive ? (
@@ -162,6 +163,16 @@ const CourseHome: React.FC = () => {
                         <p className={`mt-3 mb-0 text-[13px] leading-relaxed ${MUTED}`}>Join a live class and the lessons it covers count as done. You only take the quizzes.</p>
                         <Link to={`${base}/live`} className={`${BTN_SECONDARY} w-full mt-4 !py-2.5 !text-sm`}><CalendarClock size={16} /> See the timetable</Link>
                     </div>
+                    ) : (
+                        <div className={`${CARD} p-5`}>
+                            <p className="m-0 text-[15px] font-extrabold">How to study this course</p>
+                            <ul className={`mt-3 mb-0 pl-5 text-[13px] leading-relaxed ${MUTED}`}>
+                                <li>Watch a chapter, then do the practice task under it.</li>
+                                <li>Use your own business for every example.</li>
+                                <li>Check every total yourself. That is the whole course in one line.</li>
+                            </ul>
+                        </div>
+                    )}
 
                     <div className="rounded-[22px] bg-night text-white p-5 relative overflow-hidden">
                         <span aria-hidden="true" className="absolute -right-10 -top-10 w-36 h-36 rounded-full bg-night-3" />

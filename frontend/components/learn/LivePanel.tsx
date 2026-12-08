@@ -47,9 +47,9 @@ const useNow = () => {
     return now;
 };
 
-export const useSessions = () => {
+export const useSessions = (enabled: boolean = true) => {
     const [sessions, setSessions] = useState<LiveSession[] | null>(null);
-    useEffect(() => { loadLiveSessions().then(setSessions); }, []);
+    useEffect(() => { if (enabled) loadLiveSessions().then(setSessions); }, [enabled]);
     return sessions;
 };
 

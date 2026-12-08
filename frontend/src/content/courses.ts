@@ -1,0 +1,50 @@
+// Registry of the free courses that run on the learning engine.
+// Adding a course = one content file (COURSE + MODULES), one entry here, and one row in learn_course_requirements.
+import * as fundamentals from './aiFundamentals';
+import * as gemini from './geminiCourse';
+import type { CourseItem, CourseModuleDef } from './aiFundamentals';
+
+export type CourseInfo = typeof fundamentals.COURSE;
+
+export interface CourseDef {
+    slug: string;
+    COURSE: CourseInfo;
+    MODULES: CourseModuleDef[];
+    ALL_ITEMS: CourseItem[];
+    REQUIRED_ITEM_IDS: string[];
+    lessonCount: number;
+    /** the fundamentals course keeps its launch gate and live classes; new courses are open from day one */
+    launchGate: boolean;
+    hasLive: boolean;
+    /** certificate id prefix, e.g. WSAI-FUND-2026-XXXXXXXX */
+    certPrefix: string;
+    /** short line for cards */
+    badge: string;
+    moduleOfItem: (id: string) => CourseModuleDef | undefined;
+    findItem: (id: string) => CourseItem | undefined;
+    nextItemId: (id: string) => string | null;
+    prevItemId: (id: string) => string | null;
+}
+
+const build = (COURSE: CourseInfo, MODULES: CourseModuleDef[], opts: { launchGate: boolean; hasLive: boolean; certPrefix: string; badge: string }): CourseDef => {
+    const ALL_ITEMS = MODULES.flatMap(m => m.items);
+    return {
+        slug: COURSE.slug, COURSE, MODULES, ALL_ITEMS,
+        REQUIRED_ITEM_IDS: [...ALL_ITEMS.map(i => i.id), 'final'],
+        lessonCount: ALL_ITEMS.filter(i => i.kind === 'video').length,
+        ...opts,
+        moduleOfItem: id => MODULES.find(m => m.items.some(i => i.id === id)),
+        findItem: id => ALL_ITEMS.find(i => i.id === id),
+        nextItemId: id => { const x = ALL_ITEMS.findIndex(i => i.id === id); return x >= 0 && x < ALL_ITEMS.length - 1 ? ALL_ITEMS[x + 1].id : null; },
+        prevItemId: id => { const x = ALL_ITEMS.findIndex(i => i.id === id); return x > 0 ? ALL_ITEMS[x - 1].id : null; }
+    };
+};
+
+export const COURSE_DEFS: CourseDef[] = [
+    build(fundamentals.COURSE, fundamentals.MODULES, { launchGate: true, hasLive: true, certPrefix: 'FUND', badge: 'Start here' }),
+    build(gemini.COURSE as unknown as CourseInfo, gemini.MODULES, { launchGate: false, hasLive: false, certPrefix: 'GEMI', badge: 'New' })
+];
+
+export const DEFAULT_COURSE_SLUG = fundamentals.COURSE.slug;
+export const getCourseDef = (slug?: string | null): CourseDef | undefined => COURSE_DEFS.find(c => c.slug === slug);
+export const courseDefOrDefault = (slug?: string | null): CourseDef => getCourseDef(slug) || COURSE_DEFS[0];

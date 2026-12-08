@@ -1,6 +1,7 @@
 import { supabase } from './supabaseClient';
 import { getReferral, claimStoredReferral } from './acquisition';
-import { COURSE, REQUIRED_ITEM_IDS, moduleOfItem } from '../content/aiFundamentals';
+import { COURSE } from '../content/aiFundamentals';
+import { courseDefOrDefault } from '../content/courses';
 
 /**
  * Data layer for the free course.
@@ -34,7 +35,7 @@ export interface Certificate {
 }
 
 const SLUG = COURSE.slug;
-const k = (uid: string, part: string) => `welile_learn_${SLUG}_${part}_${uid}`;
+const k = (uid: string, part: string, slug: string = SLUG) => `welile_learn_${slug}_${part}_${uid}`;
 
 const readJson = <T,>(key: string, fallback: T): T => {
     try {
@@ -61,10 +62,10 @@ const device = () => (/Mobi|Android|iPhone/i.test(navigator.userAgent) ? 'mobile
 // ----------------------------------------------------------------------------
 // Events (analytics)
 // ----------------------------------------------------------------------------
-export async function recordEvent(uid: string, eventType: string, itemId?: string, payload?: Record<string, unknown>) {
+export async function recordEvent(uid: string, eventType: string, itemId?: string, payload?: Record<string, unknown>, slug: string = SLUG) {
     try {
         await supabase.from('learn_events').insert({
-            user_id: uid, course_slug: SLUG, event_type: eventType, item_id: itemId || null, payload: payload || null, device: device()
+            user_id: uid, course_slug: slug, event_type: eventType, item_id: itemId || null, payload: payload || null, device: device()
         });
     } catch { /* analytics must never break learning */ }
 }
@@ -72,14 +73,14 @@ export async function recordEvent(uid: string, eventType: string, itemId?: strin
 // ----------------------------------------------------------------------------
 // Enrolment
 // ----------------------------------------------------------------------------
-export async function ensureEnrolled(uid: string, userMetadata?: Record<string, any> | null) {
-    const flag = k(uid, 'enrolled');
+export async function ensureEnrolled(uid: string, userMetadata?: Record<string, any> | null, slug: string = SLUG) {
+    const flag = k(uid, 'enrolled', slug);
     const ref = getReferral()?.code || userMetadata?.ref_code || null;
     const source = ref ? 'staff_link' : (userMetadata?.signup_source || 'website');
     try {
-        const { error } = await supabase.rpc('learn_enroll', { p_course: SLUG, p_ref: ref, p_source: source });
+        const { error } = await supabase.rpc('learn_enroll', { p_course: slug, p_ref: ref, p_source: source });
         if (!error) {
-            if (!localStorage.getItem(flag)) void recordEvent(uid, 'enrolled');
+            if (!localStorage.getItem(flag)) void recordEvent(uid, 'enrolled', undefined, undefined, slug);
             localStorage.setItem(flag, '1');
             await claimStoredReferral(userMetadata);
             return;
@@ -92,13 +93,13 @@ export async function ensureEnrolled(uid: string, userMetadata?: Record<string, 
 // ----------------------------------------------------------------------------
 // Progress
 // ----------------------------------------------------------------------------
-export async function loadProgress(uid: string): Promise<ProgressMap> {
-    const local = readJson<ProgressMap>(k(uid, 'progress'), {});
+export async function loadProgress(uid: string, slug: string = SLUG): Promise<ProgressMap> {
+    const local = readJson<ProgressMap>(k(uid, 'progress', slug), {});
     try {
         const { data, error } = await supabase
             .from('learn_progress')
             .select('item_id,status,seconds_watched,last_position,completed_at')
-            .eq('user_id', uid).eq('course_slug', SLUG);
+            .eq('user_id', uid).eq('course_slug', slug);
         if (error) return local;
         const merged: ProgressMap = { ...local };
         const toPush: any[] = [];
@@ -116,20 +117,20 @@ export async function loadProgress(uid: string): Promise<ProgressMap> {
             if (id === 'final') return;
             const serverRow = (data || []).find((r: any) => r.item_id === id);
             if (!serverIds.has(id) || (p.status === 'completed' && serverRow?.status !== 'completed')) {
-                toPush.push(toRow(uid, id, p));
+                toPush.push(toRow(uid, id, p, slug));
             }
         });
         if (toPush.length) await supabase.from('learn_progress').upsert(toPush, { onConflict: 'user_id,course_slug,item_id' });
-        writeJson(k(uid, 'progress'), merged);
+        writeJson(k(uid, 'progress', slug), merged);
         return merged;
     } catch { return local; }
 }
 
-const toRow = (uid: string, itemId: string, p: ItemProgress) => ({
+const toRow = (uid: string, itemId: string, p: ItemProgress, slug: string = SLUG) => ({
     user_id: uid,
-    course_slug: SLUG,
+    course_slug: slug,
     item_id: itemId,
-    module_id: moduleOfItem(itemId)?.id || itemId.split('-')[0],
+    module_id: courseDefOrDefault(slug).moduleOfItem(itemId)?.id || itemId.split('-')[0],
     status: p.status,
     seconds_watched: Math.round(p.seconds || 0),
     last_position: Math.round(p.last || 0),
@@ -137,8 +138,8 @@ const toRow = (uid: string, itemId: string, p: ItemProgress) => ({
     updated_at: new Date().toISOString()
 });
 
-export async function saveItemProgress(uid: string, itemId: string, patch: Partial<ItemProgress>): Promise<ProgressMap> {
-    const all = readJson<ProgressMap>(k(uid, 'progress'), {});
+export async function saveItemProgress(uid: string, itemId: string, patch: Partial<ItemProgress>, slug: string = SLUG): Promise<ProgressMap> {
+    const all = readJson<ProgressMap>(k(uid, 'progress', slug), {});
     const prev = all[itemId];
     const wasCompleted = prev?.status === 'completed';
     const next: ItemProgress = {
@@ -148,69 +149,69 @@ export async function saveItemProgress(uid: string, itemId: string, patch: Parti
         completedAt: prev?.completedAt || (patch.status === 'completed' ? new Date().toISOString() : undefined)
     };
     all[itemId] = next;
-    writeJson(k(uid, 'progress'), all);
+    writeJson(k(uid, 'progress', slug), all);
     try {
-        await supabase.from('learn_progress').upsert(toRow(uid, itemId, next), { onConflict: 'user_id,course_slug,item_id' });
+        await supabase.from('learn_progress').upsert(toRow(uid, itemId, next, slug), { onConflict: 'user_id,course_slug,item_id' });
     } catch { /* synced on next load */ }
     window.dispatchEvent(new Event('learn-progress-update'));
-    if (!prev) void recordEvent(uid, 'lesson_started', itemId);
-    if (next.status === 'completed' && !wasCompleted) void recordEvent(uid, 'lesson_completed', itemId);
+    if (!prev) void recordEvent(uid, 'lesson_started', itemId, undefined, slug);
+    if (next.status === 'completed' && !wasCompleted) void recordEvent(uid, 'lesson_completed', itemId, undefined, slug);
     return all;
 }
 
 // ----------------------------------------------------------------------------
 // Quiz attempts
 // ----------------------------------------------------------------------------
-export function loadAttempts(uid: string): QuizAttempt[] {
-    return readJson<QuizAttempt[]>(k(uid, 'attempts'), []);
+export function loadAttempts(uid: string, slug: string = SLUG): QuizAttempt[] {
+    return readJson<QuizAttempt[]>(k(uid, 'attempts', slug), []);
 }
 
-export async function submitAttempt(uid: string, quizId: string, score: number, total: number, passMark: number, answers: unknown): Promise<QuizAttempt> {
+export async function submitAttempt(uid: string, quizId: string, score: number, total: number, passMark: number, answers: unknown, slug: string = SLUG): Promise<QuizAttempt> {
     const percentage = Math.round((score / total) * 100);
     const attempt: QuizAttempt = { quizId, score, total, percentage, passed: percentage >= passMark, at: new Date().toISOString() };
-    const list = loadAttempts(uid);
+    const list = loadAttempts(uid, slug);
     list.push(attempt);
-    writeJson(k(uid, 'attempts'), list);
+    writeJson(k(uid, 'attempts', slug), list);
     try {
         await supabase.from('learn_quiz_attempts').insert({
-            user_id: uid, course_slug: SLUG, quiz_id: quizId, score, total, percentage, passed: attempt.passed, answers
+            user_id: uid, course_slug: slug, quiz_id: quizId, score, total, percentage, passed: attempt.passed, answers
         });
     } catch { /* offline */ }
-    void recordEvent(uid, 'quiz_submitted', quizId, { percentage, passed: attempt.passed });
+    void recordEvent(uid, 'quiz_submitted', quizId, { percentage, passed: attempt.passed }, slug);
     return attempt;
 }
 
-export function bestScore(uid: string, quizId: string): number | null {
-    const scores = loadAttempts(uid).filter(a => a.quizId === quizId).map(a => a.percentage);
+export function bestScore(uid: string, quizId: string, slug: string = SLUG): number | null {
+    const scores = loadAttempts(uid, slug).filter(a => a.quizId === quizId).map(a => a.percentage);
     return scores.length ? Math.max(...scores) : null;
 }
 
 // ----------------------------------------------------------------------------
 // Completion + certificate
 // ----------------------------------------------------------------------------
-export function completionState(progress: ProgressMap, _uid?: string) {
-    const required = REQUIRED_ITEM_IDS.filter(id => id !== 'final');
+export function completionState(progress: ProgressMap, _uid?: string, slug: string = SLUG) {
+    const required = courseDefOrDefault(slug).REQUIRED_ITEM_IDS.filter(id => id !== 'final');
     const done = required.filter(id => progress[id]?.status === 'completed').length;
     // "final" is only ever marked complete by the server after it has marked the assessment
     const finalPassed = progress['final']?.status === 'completed';
     return { done, total: required.length, allItemsDone: done === required.length, finalPassed, pct: Math.round(((done + (finalPassed ? 1 : 0)) / (required.length + 1)) * 100) };
 }
 
-export async function loadCertificate(uid: string): Promise<Certificate | null> {
+export async function loadCertificate(uid: string, slug: string = SLUG): Promise<Certificate | null> {
     try {
         const { data, error } = await supabase
-            .from('learn_certificates').select('*').eq('user_id', uid).eq('course_slug', SLUG).maybeSingle();
+            .from('learn_certificates').select('*').eq('user_id', uid).eq('course_slug', slug).maybeSingle();
         if (!error && data) {
             return { id: data.id, name: data.name_on_certificate, courseTitle: data.course_title, issuedAt: data.issued_at, status: data.status };
         }
     } catch { /* fall through */ }
-    return readJson<Certificate | null>(k(uid, 'certificate'), null);
+    return readJson<Certificate | null>(k(uid, 'certificate', slug), null);
 }
 
-export async function issueCertificate(uid: string, name: string): Promise<Certificate> {
+export async function issueCertificate(uid: string, name: string, slug: string = SLUG): Promise<Certificate> {
     // make sure the server has the latest progress before it verifies completion
-    await loadProgress(uid);
-    const { data, error } = await supabase.rpc('issue_certificate', { p_course: SLUG, p_name: name });
+    await loadProgress(uid, slug);
+    const { data, error } = await supabase.rpc('issue_certificate', { p_course: slug, p_name: name });
     if (error) {
         const msg = error.message || '';
         if (/final assessment not passed/i.test(msg)) throw new Error('Pass the final assessment first.');
@@ -220,18 +221,18 @@ export async function issueCertificate(uid: string, name: string): Promise<Certi
     }
     const row: any = Array.isArray(data) ? data[0] : data;
     const cert: Certificate = { id: row.id, name: row.name_on_certificate, courseTitle: row.course_title, issuedAt: row.issued_at, status: row.status };
-    writeJson(k(uid, 'certificate'), cert);
-    void recordEvent(uid, 'certificate_issued', undefined, { id: cert.id });
+    writeJson(k(uid, 'certificate', slug), cert);
+    void recordEvent(uid, 'certificate_issued', undefined, { id: cert.id }, slug);
     return cert;
 }
 
-export async function saveRating(uid: string, rating: number, comment: string) {
-    writeJson(k(uid, 'rating'), { rating, comment });
+export async function saveRating(uid: string, rating: number, comment: string, slug: string = SLUG) {
+    writeJson(k(uid, 'rating', slug), { rating, comment });
     try {
-        await supabase.from('learn_ratings').upsert({ user_id: uid, course_slug: SLUG, rating, comment: comment || null }, { onConflict: 'user_id,course_slug' });
+        await supabase.from('learn_ratings').upsert({ user_id: uid, course_slug: slug, rating, comment: comment || null }, { onConflict: 'user_id,course_slug' });
     } catch { /* offline */ }
 }
-export const loadRating = (uid: string) => readJson<{ rating: number; comment: string } | null>(k(uid, 'rating'), null);
+export const loadRating = (uid: string, slug: string = SLUG) => readJson<{ rating: number; comment: string } | null>(k(uid, 'rating', slug), null);
 
 export async function verifyCertificate(id: string): Promise<{ name: string; courseTitle: string; issuedAt: string; status: string } | null> {
     try {
@@ -295,8 +296,8 @@ const friendlyExamError = (msg: string, missing: boolean): string => {
     return msg || 'Could not load the final assessment. Please try again.';
 };
 
-export async function startFinalExam(): Promise<ExamStart> {
-    const { data, error } = await supabase.rpc('get_final_exam', { p_course: SLUG });
+export async function startFinalExam(slug: string = SLUG): Promise<ExamStart> {
+    const { data, error } = await supabase.rpc('get_final_exam', { p_course: slug });
     if (error) throw new Error(friendlyExamError(error.message || '', isBackendMissing(error)));
     const d: any = data || {};
     return {
@@ -320,23 +321,23 @@ export async function submitFinalExam(attemptId: string, answers: Record<string,
 // Per-lesson rating. Reuses learn_ratings (PK user_id + course_slug) by storing the lesson in the slug
 // as "<course>#<item_id>", so the course-level rating row and its stats are untouched.
 // ----------------------------------------------------------------------------
-export const lessonRatingSlug = (itemId: string) => `${SLUG}#${itemId}`;
+export const lessonRatingSlug = (itemId: string, slug: string = SLUG) => `${slug}#${itemId}`;
 
-export async function saveLessonRating(uid: string, itemId: string, rating: number, comment: string) {
-    writeJson(k(uid, `lessonrating_${itemId}`), { rating, comment });
+export async function saveLessonRating(uid: string, itemId: string, rating: number, comment: string, slug: string = SLUG) {
+    writeJson(k(uid, `lessonrating_${itemId}`, slug), { rating, comment });
     try {
         await supabase.from('learn_ratings').upsert(
-            { user_id: uid, course_slug: lessonRatingSlug(itemId), rating, comment: comment.trim() || null },
+            { user_id: uid, course_slug: lessonRatingSlug(itemId, slug), rating, comment: comment.trim() || null },
             { onConflict: 'user_id,course_slug' }
         );
     } catch { /* offline: the local copy is kept */ }
 }
 
-export async function loadLessonRating(uid: string, itemId: string): Promise<{ rating: number; comment: string } | null> {
-    const local = readJson<{ rating: number; comment: string } | null>(k(uid, `lessonrating_${itemId}`), null);
+export async function loadLessonRating(uid: string, itemId: string, slug: string = SLUG): Promise<{ rating: number; comment: string } | null> {
+    const local = readJson<{ rating: number; comment: string } | null>(k(uid, `lessonrating_${itemId}`, slug), null);
     try {
         const { data, error } = await supabase.from('learn_ratings').select('rating,comment')
-            .eq('user_id', uid).eq('course_slug', lessonRatingSlug(itemId)).maybeSingle();
+            .eq('user_id', uid).eq('course_slug', lessonRatingSlug(itemId, slug)).maybeSingle();
         if (!error && data) return { rating: data.rating, comment: data.comment || '' };
     } catch { /* fall through to local */ }
     return local;
@@ -357,12 +358,12 @@ export interface LessonQuestion {
 }
 
 /** Returns the learner's own questions plus public ones for this lesson. `missing` = migration not applied yet. */
-export async function loadQuestions(itemId: string): Promise<{ questions: LessonQuestion[]; missing: boolean }> {
+export async function loadQuestions(itemId: string, slug: string = SLUG): Promise<{ questions: LessonQuestion[]; missing: boolean }> {
     try {
         const { data, error } = await supabase
             .from('learn_questions')
             .select('id,user_id,asker_name,body,is_public,created_at,learn_answers(id,body,author_name,created_at)')
-            .eq('course_slug', SLUG).eq('item_id', itemId)
+            .eq('course_slug', slug).eq('item_id', itemId)
             .order('created_at', { ascending: false }).limit(100);
         if (error) return { questions: [], missing: isBackendMissing(error) };
         const questions = ((data || []) as any[]).map(q => ({
@@ -373,13 +374,13 @@ export async function loadQuestions(itemId: string): Promise<{ questions: Lesson
     } catch { return { questions: [], missing: true }; }
 }
 
-export async function askQuestion(uid: string, itemId: string, askerName: string, body: string): Promise<boolean> {
+export async function askQuestion(uid: string, itemId: string, askerName: string, body: string, slug: string = SLUG): Promise<boolean> {
     try {
         const { error } = await supabase.from('learn_questions').insert({
-            user_id: uid, course_slug: SLUG, item_id: itemId, asker_name: askerName || null, body: body.trim()
+            user_id: uid, course_slug: slug, item_id: itemId, asker_name: askerName || null, body: body.trim()
         });
         if (error) return false;
-        void recordEvent(uid, 'question_asked', itemId);
+        void recordEvent(uid, 'question_asked', itemId, undefined, slug);
         return true;
     } catch { return false; }
 }

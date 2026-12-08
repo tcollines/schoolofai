@@ -390,6 +390,7 @@ function App() {
 
         {/* Free course: public page, staff referral links, tracked live join links, certificate verification, and the learning area */}
         <Route path="/free/ai-fundamentals" element={<Suspense fallback={<RouteFallback />}><FreeCoursePage /></Suspense>} />
+        <Route path="/free/:slug" element={<Suspense fallback={<RouteFallback />}><FreeCoursePage /></Suspense>} />
         <Route path="/programmes/:slug" element={<Suspense fallback={<RouteFallback />}><ProgrammePage /></Suspense>} />
         <Route path="/exam/:slug" element={<Suspense fallback={<RouteFallback />}><ExamPage /></Suspense>} />
         <Route path="/beyond-class" element={<Navigate to="/programmes/beyond-class" replace />} />

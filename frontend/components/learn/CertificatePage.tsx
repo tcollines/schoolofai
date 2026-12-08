@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Award, Download, Image as ImageIcon, Linkedin, Loader2, MessageCircle, Printer, Share2, Star, CheckCircle2 } from 'lucide-react';
-import { COURSE } from '../../src/content/aiFundamentals';
 import { completionState, issueCertificate, loadRating, saveRating } from '../../src/lib/learnApi';
 import { useLearn } from './learnContext';
 import CertificateDocument, { verifyUrlFor } from './CertificateDocument';
@@ -18,13 +17,14 @@ const PRINT_CSS = `
 }`;
 
 const CertificatePage: React.FC = () => {
-    const { uid, progress, fullName, cert, setCert } = useLearn();
-    const state = completionState(progress, uid);
+    const { uid, progress, fullName, cert, setCert, def } = useLearn();
+    const COURSE = def.COURSE;
+    const state = completionState(progress, uid, COURSE.slug);
     const base = `/learn/${COURSE.slug}`;
 
     const [name, setName] = useState(fullName || '');
-    const [rating, setRating] = useState(loadRating(uid)?.rating || 0);
-    const [comment, setComment] = useState(loadRating(uid)?.comment || '');
+    const [rating, setRating] = useState(loadRating(uid, COURSE.slug)?.rating || 0);
+    const [comment, setComment] = useState(loadRating(uid, COURSE.slug)?.comment || '');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [copied, setCopied] = useState(false);
@@ -39,8 +39,8 @@ const CertificatePage: React.FC = () => {
         setBusy(true);
         setError(null);
         try {
-            if (rating > 0) await saveRating(uid, rating, comment.trim());
-            const c = await issueCertificate(uid, name.trim());
+            if (rating > 0) await saveRating(uid, rating, comment.trim(), COURSE.slug);
+            const c = await issueCertificate(uid, name.trim(), COURSE.slug);
             setCert(c);
         } catch (err: any) {
             setError(err?.message || 'Could not issue the certificate. Please try again.');

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { supabaseClient } from '../../lib/supabaseClient';
-import { ALL_ITEMS, COURSE, MODULES } from '../../content/aiFundamentals';
+import { ADMIN_COURSES, ALL_COURSE_ITEMS, adminCourse } from '../../content/courses';
 import { AlertTriangle, Award, Check, Copy, Download, Eye, Loader2, MousePointerClick, RefreshCw, Search, Star, Trophy, UserPlus, Users, Zap } from 'lucide-react';
 import AdminAuthPrompt from './AdminAuthPrompt';
 import Pagination, { usePaged } from './Pagination';
@@ -36,7 +36,7 @@ interface StaffRow { id: string; display_name: string; staff_code: string; slug:
 
 const card = 'bg-white dark:bg-night-2 rounded-[22px]';
 
-const itemTitle = (id: string) => ALL_ITEMS.find(i => i.id === id)?.title || id;
+const itemTitle = (id: string) => ALL_COURSE_ITEMS.find(i => i.id === id)?.title || id;
 const quizTitle = (id: string) => (id === 'final' ? 'Final assessment' : itemTitle(id));
 
 const Leaderboard: React.FC<{ rows: Stats['leaderboard'] }> = ({ rows }) => {
@@ -85,7 +85,8 @@ const QuizRows: React.FC<{ rows: Stats['quizzes'] }> = ({ rows }) => {
     );
 };
 
-const AdminFreeCourse: React.FC = () => {
+const CourseStats: React.FC<{ slug: string }> = ({ slug }) => {
+    const { COURSE, MODULES, ALL_ITEMS } = adminCourse(slug);
     const [stats, setStats] = useState<Stats | null>(null);
     const [staff, setStaff] = useState<StaffRow[]>([]);
     const [loading, setLoading] = useState(true);
@@ -261,7 +262,7 @@ const AdminFreeCourse: React.FC = () => {
         <div className="space-y-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                    <h1 className="m-0 text-[28px] font-extrabold tracking-[-0.02em]">Fundamentals of AI <span className="align-middle ml-1 text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">Free online course</span></h1>
+                    <h1 className="m-0 text-[28px] font-extrabold tracking-[-0.02em]">{COURSE.short} <span className="align-middle ml-1 text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">Free online course</span></h1>
                     <p className="text-sm text-stone-500 dark:text-slate-400">Who registered, who has an account, who is studying, and who finished. Pick a tab, then follow up.</p>
                     <p className="text-xs text-stone-500 dark:text-slate-400 mt-1">People numbers on this page come from the same source as Today and People.</p>
                 </div>
@@ -447,10 +448,30 @@ const AdminFreeCourse: React.FC = () => {
                     </Collapsible>
 
                     <Collapsible title="Questions and ratings" summary={`Average rating ${stats.avg_rating ?? '-'} · ${stats.ratings} ratings`}>
-                        <AdminLearnQA />
+                        <AdminLearnQA slug={COURSE.slug} />
                     </Collapsible>
                 </div>
             )}
+        </div>
+    );
+};
+
+/** One page for every free course: pick the course, then the same numbers, people and lessons are shown for it. */
+const AdminFreeCourse: React.FC = () => {
+    const [slug, setSlug] = useState(ADMIN_COURSES[0].slug);
+    return (
+        <div className="space-y-4">
+            {ADMIN_COURSES.length > 1 && (
+                <div role="tablist" aria-label="Free course" className="flex flex-wrap gap-2">
+                    {ADMIN_COURSES.map(c => (
+                        <button key={c.slug} role="tab" aria-selected={slug === c.slug} onClick={() => setSlug(c.slug)}
+                            className={`px-4 py-2 rounded-full text-sm font-bold min-h-[44px] ${slug === c.slug ? 'bg-brand text-white' : 'bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-700 text-stone-700 dark:text-slate-300'}`}>
+                            {c.COURSE.short}
+                        </button>
+                    ))}
+                </div>
+            )}
+            <CourseStats key={slug} slug={slug} />
         </div>
     );
 };

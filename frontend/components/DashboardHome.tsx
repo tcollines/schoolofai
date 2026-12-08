@@ -5,6 +5,7 @@ import { Course, CourseStatus, UserRole } from '../types';
 import { useSessions } from './learn/LivePanel';
 import { formatEAT } from './learn/learnUi';
 import { useFreeCourse } from '../src/hooks/useFreeCourse';
+import { getCourseDef } from '../src/content/courses';
 import { ALL_ITEMS, COURSE, moduleOfItem } from '../src/content/aiFundamentals';
 import { ProgressMap, loadAttempts, loadProgress } from '../src/lib/learnApi';
 import { hasFullAccess, lockReason } from '../src/lib/courseAccess';
@@ -39,6 +40,8 @@ const DashboardHome: React.FC<DashboardHomeProps> = ({ courses, userId }) => {
     const firstName = (user?.name || '').split(' ')[0];
     const sessions = useSessions();
     const fc = useFreeCourse(userId);
+    const GEM = getCourseDef('get-started-with-gemini')!.COURSE;
+    const gem = useFreeCourse(userId, GEM.slug);
 
     // Full progress map: needed for lock states, watch time and the weekly chart
     const [progress, setProgress] = useState<ProgressMap>({});
@@ -251,6 +254,14 @@ const DashboardHome: React.FC<DashboardHomeProps> = ({ courses, userId }) => {
                             <div className="px-1 pb-1 flex flex-col gap-2">
                                 <Tag tone="lime" className="self-start">Beginner</Tag>
                                 <p className="m-0 text-[14px] font-bold leading-snug">{COURSE.title}</p>
+                                <div className="flex items-center justify-between"><span className="text-[15px] font-extrabold">Free</span><span className="h-8 px-3.5 rounded-full bg-brand-soft dark:bg-night-3 text-brand dark:text-violet-300 text-[12px] font-bold inline-flex items-center">{fc.enrolled ? 'Enrolled' : 'Start free'}</span></div>
+                            </div>
+                        </Link>
+                        <Link to={gem.enrolled ? `/learn/${GEM.slug}` : `/free/${GEM.slug}`} className="lift bg-white dark:bg-night-2 rounded-[20px] p-2.5 text-ink dark:text-white no-underline flex flex-col gap-2.5">
+                            <img src="/thumb/g1-l1.jpg" alt="" className="w-full aspect-video object-cover rounded-[14px] bg-brand-soft" loading="lazy" />
+                            <div className="px-1 pb-1 flex flex-col gap-2">
+                                <Tag tone="lime" className="self-start">Beginner</Tag>
+                                <p className="m-0 text-[14px] font-bold leading-snug">{GEM.title}</p>
                                 <div className="flex items-center justify-between"><span className="text-[15px] font-extrabold">Free</span><span className="h-8 px-3.5 rounded-full bg-brand-soft dark:bg-night-3 text-brand dark:text-violet-300 text-[12px] font-bold inline-flex items-center">{fc.enrolled ? 'Enrolled' : 'Start free'}</span></div>
                             </div>
                         </Link>
