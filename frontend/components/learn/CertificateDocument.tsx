@@ -125,23 +125,8 @@ const CertificateDocument: React.FC<Props> = ({ name, issuedAt, certId, sample, 
                 <p className="font-mono" style={{ marginTop: u(1.6), fontSize: u(5.6), color: '#6b6580', letterSpacing: '0.04em', textAlign: 'center', whiteSpace: 'nowrap' }}>{certId}</p>
             </div>
 
-            {/* School of AI */}
-            <div className="absolute flex items-center" style={{ left: u(640), top: u(509), gap: u(7) }}>
-                <span
-                    style={{
-                        fontFamily: ROUND,
-                        fontSize: u(34),
-                        lineHeight: 1,
-                        background: 'linear-gradient(90deg, #7aa9f2 0%, #78c2f3 100%)',
-                        WebkitBackgroundClip: 'text',
-                        backgroundClip: 'text',
-                        color: 'transparent',
-                    }}
-                >
-                    School of
-                </span>
-                <img src="/cert/ai-icon.png" alt="AI" style={{ height: u(40) }} />
-            </div>
+            {/* School of AI logo */}
+            <img src="/cert/logo.png" alt="School of AI" className="absolute" style={{ left: u(585), top: u(498), width: u(190) }} />
 
             {(sample || provisional) && (
                 <div className="absolute inset-0 flex items-center justify-center pointer-events-none">

@@ -121,7 +121,7 @@ function drawQr(ctx: CanvasRenderingContext2D, url: string, x: number, y: number
 /** Render the certificate to a canvas. `width` is in pixels; 2526 is about 300 dpi on A4. */
 export async function renderCertificateCanvas(data: CertificateData, width = 2526): Promise<HTMLCanvasElement> {
     try { await Promise.all(FONT_FACES.map(f => document.fonts.load(f))); await document.fonts.ready; } catch { /* draw with fallback fonts */ }
-    const [bg, sig, icon] = await Promise.all([loadImage('/cert/bg.jpg'), loadImage('/cert/signature-director.png'), loadImage('/cert/ai-icon.png')]);
+    const [bg, sig, logo] = await Promise.all([loadImage('/cert/bg.jpg'), loadImage('/cert/signature-director.png'), loadImage('/cert/logo.png')]);
 
     const s = width / W;
     const canvas = document.createElement('canvas');
@@ -168,14 +168,8 @@ export async function renderCertificateCanvas(data: CertificateData, width = 252
     const cap = drawLine(ctx, 'SCAN TO VERIFY', 430, 414 + 132 + 6, 7.8, BODY, PURPLE, { weight: 700, spacingEm: 0.16, align: 'center' });
     drawLine(ctx, data.certId, 430, 414 + 132 + 6 + cap + 1.6, 5.6, MONO, '#6b6580', { spacingEm: 0.04, align: 'center' });
 
-    // School of AI
-    ctx.font = `400 34px ${ROUND}`;
-    const textW = ctx.measureText('School of').width;
-    const grad = ctx.createLinearGradient(640, 0, 640 + textW, 0);
-    grad.addColorStop(0, '#7aa9f2');
-    grad.addColorStop(1, '#78c2f3');
-    drawLine(ctx, 'School of', 640, 509 + (40 - 34) / 2, 34, ROUND, grad as unknown as string, { lineHeight: 1 });
-    ctx.drawImage(icon, 640 + textW + 7, 509, (40 * icon.naturalWidth) / icon.naturalHeight, 40);
+    // School of AI logo
+    ctx.drawImage(logo, 585, 498, 190, (190 * logo.naturalHeight) / logo.naturalWidth);
 
     return canvas;
 }
