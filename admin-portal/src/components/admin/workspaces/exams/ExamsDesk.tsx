@@ -6,7 +6,7 @@ import { BackBar, Card, Empty, ErrorBox } from '../marketing/agentUi';
 import { PagedList } from '../../Pagination';
 
 type Audience = 'public' | 'registered' | 'off';
-interface Exam { id: string; slug: string; title: string; subtitle: string | null; instructions: string | null; duration_minutes: number | null; audience: Audience; show_score: boolean }
+interface Exam { id: string; slug: string; title: string; subtitle: string | null; instructions: string | null; duration_minutes: number | null; audience: Audience; show_score: boolean; listed: boolean }
 interface Question { id: string; exam_id: string; position: number; section: string | null; kind: 'choice' | 'truefalse' | 'written'; prompt: string; options: string[]; correct: number | boolean | null; marks: number; model_answer: string | null; lines: number }
 interface Submission {
     id: string; exam_id: string; taker_name: string; school: string | null; class_name: string | null; contact: string | null;
@@ -72,6 +72,11 @@ const ExamList: React.FC<{ onOpen: (id: string) => void; onEdit: (id: string) =>
         const { error: e } = await supabaseClient.from('exams').update({ audience, updated_at: new Date().toISOString() }).eq('id', ex.id);
         if (e) { setError(e.message); void load(); }
     };
+    const setListed = async (ex: Exam, listed: boolean) => {
+        setExams(l => l.map(x => x.id === ex.id ? { ...x, listed } : x));
+        const { error: e } = await supabaseClient.from('exams').update({ listed, updated_at: new Date().toISOString() }).eq('id', ex.id);
+        if (e) { setError(e.message); void load(); }
+    };
     const create = async () => {
         const slug = `exam-${Math.random().toString(36).slice(2, 8)}`;
         const { data, error: e } = await supabaseClient.from('exams').insert({ slug, title: 'New exam', audience: 'off' }).select('id').single();
@@ -105,6 +110,10 @@ const ExamList: React.FC<{ onOpen: (id: string) => void; onEdit: (id: string) =>
                                 ))}
                             </div>
                             <p className="m-0 mt-1.5 text-[12px] text-[#6B6680] dark:text-slate-400">{AUDIENCES.find(a => a.id === x.audience)?.hint}</p>
+                            <label className="mt-3 flex items-center gap-3 min-h-[44px] cursor-pointer">
+                                <input type="checkbox" className="w-5 h-5" checked={x.listed} onChange={e => void setListed(x, e.target.checked)} />
+                                <span className="text-[14px] font-bold">Show on the home page and student dashboard</span>
+                            </label>
                             <div className="mt-3 grid grid-cols-3 gap-2">
                                 <button type="button" onClick={() => onOpen(x.id)} className={btnDark}>Results</button>
                                 <button type="button" onClick={() => onEdit(x.id)} className={btnLight}>Edit</button>
@@ -299,7 +308,7 @@ const Editor: React.FC<{ examId: string; onBack: () => void }> = ({ examId, onBa
             if (q.kind === 'choice' && (q.options.filter(o => o.trim()).length < 2 || !q.options[Number(q.correct)]?.trim())) { setError(`Question ${i + 1} needs at least two answers, and the right one must be filled in.`); return; }
         }
         setSaving(true);
-        const { error: e1 } = await supabaseClient.from('exams').update({ slug: exam.slug, title: exam.title.trim(), subtitle: exam.subtitle?.trim() || null, instructions: exam.instructions?.trim() || null, duration_minutes: exam.duration_minutes || null, audience: exam.audience, show_score: exam.show_score, updated_at: new Date().toISOString() }).eq('id', exam.id);
+        const { error: e1 } = await supabaseClient.from('exams').update({ slug: exam.slug, title: exam.title.trim(), subtitle: exam.subtitle?.trim() || null, instructions: exam.instructions?.trim() || null, duration_minutes: exam.duration_minutes || null, audience: exam.audience, show_score: exam.show_score, listed: exam.listed, updated_at: new Date().toISOString() }).eq('id', exam.id);
         if (e1) { setSaving(false); setError(e1.message.includes('duplicate') ? 'Another exam already uses that link name.' : e1.message); return; }
         const gone = orig.filter(id => !qs.some(q => q.id === id));
         if (gone.length) { const { error: e2 } = await supabaseClient.from('exam_questions').delete().in('id', gone); if (e2) { setSaving(false); setError(e2.message); return; } }
@@ -334,6 +343,7 @@ const Editor: React.FC<{ examId: string; onBack: () => void }> = ({ examId, onBa
                         <p className={lab}>Who can take it</p>
                         <div className="grid grid-cols-3 gap-2">{AUDIENCES.map(a => <button key={a.id} type="button" onClick={() => setE({ audience: a.id })} aria-pressed={exam.audience === a.id} className={`press min-h-[44px] rounded-[14px] border-0 cursor-pointer text-[14px] font-extrabold ${exam.audience === a.id ? (a.id === 'off' ? 'bg-stone-700 text-white' : 'bg-emerald-600 text-white') : 'bg-stone-100 dark:bg-slate-800 text-ink dark:text-white'}`}>{a.label}</button>)}</div>
                     </div>
+                    <label className="flex items-center gap-2 text-[14px] font-semibold"><input type="checkbox" checked={exam.listed} onChange={e => setE({ listed: e.target.checked })} /> Show on the home page and student dashboard</label>
                     <label className="flex items-center gap-2 text-[14px] font-semibold"><input type="checkbox" checked={exam.show_score} onChange={e => setE({ show_score: e.target.checked })} /> Show the child their computer-marked score when they hand in</label>
                 </div>
             </Card>

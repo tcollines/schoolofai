@@ -34,6 +34,7 @@ import {
 } from 'lucide-react';
 import { formatAmount, getCurrencyPreference, setCurrencyPreference, getExchangeRate, CurrencyType } from '../src/lib/currency';
 import ProgrammeBanner from './programmes/ProgrammeBanner';
+import ExamBanner from './exam/ExamBanner';
 
 interface LandingPageProps {
     onLoginClick?: () => void;
@@ -259,6 +260,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onLoginClick, onSignupClick, 
             </nav>
 
             <main className="max-w-[1280px] mx-auto px-3 sm:px-6 pt-[88px] pb-10 flex flex-col gap-6 sm:gap-8">
+                <ExamBanner />
                 <ProgrammeBanner />
                 {/* HERO */}
                 <section className="relative overflow-hidden rounded-[32px] sm:rounded-[40px] bg-night text-white px-6 sm:px-10 lg:px-14 py-10 sm:py-12 lg:py-14 flex flex-col md:flex-row md:items-center gap-8 lg:gap-10">
