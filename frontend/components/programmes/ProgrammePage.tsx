@@ -105,9 +105,12 @@ const ProgrammePage: React.FC = () => {
                         {signedIn && !registered && p.registration_open && <button onClick={oneTap} disabled={busy} className="px-5 py-3 rounded-[14px] border border-brand text-brand font-semibold">{busy ? 'Enrolling…' : 'Enrol with my account'}</button>}
                     </div>
                 </div>
-                <div className={`${CARD} p-3 shadow-sm border border-stone-200/70 dark:border-slate-800`}>
+                <div className={p.poster_url ? 'relative mx-auto w-full max-w-[460px]' : `${CARD} p-3 shadow-sm border border-stone-200/70 dark:border-slate-800`}>
                     {p.poster_url
-                        ? <img src={p.poster_url} alt={`${p.short_title} poster`} className="w-full rounded-[16px]" />
+                        ? (<>
+                            <span aria-hidden="true" className="absolute -inset-4 rounded-[36px] bg-gradient-to-br from-[#0A1A5C]/30 to-[#0F6B4C]/30 blur-2xl pointer-events-none" />
+                            <img src={p.poster_url} alt={`${p.short_title} poster`} className="relative w-full rounded-[24px] shadow-[0_20px_50px_rgba(10,26,92,0.35)]" />
+                        </>)
                         : (
                             <div className="rounded-[16px] bg-gradient-to-br from-brand to-violet-500 text-white p-8 min-h-[320px] flex flex-col justify-between">
                                 <p className="text-xs font-bold tracking-widest uppercase opacity-80">{p.organiser}</p>
