@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import QRCode from 'qrcode';
+import { certBodyLines } from '../../src/lib/certificateCanvas';
 
 interface Props {
     name: string;
@@ -12,13 +13,6 @@ interface Props {
 
 // The certificate is drawn on a 842 x 595 canvas (A4 landscape in points) and scales with its container.
 const u = (n: number) => `${((n * 100) / 842).toFixed(3)}cqw`;
-
-const monthYear = (iso: string) => {
-    const d = new Date(iso);
-    const month = d.toLocaleDateString('en-GB', { month: 'long', timeZone: 'Africa/Kampala' });
-    const year = d.toLocaleDateString('en-GB', { year: 'numeric', timeZone: 'Africa/Kampala' });
-    return `${month}, ${year}`;
-};
 
 // Where the QR code leads: the public page that confirms this certificate is real
 export const verifyUrlFor = (certId: string) => {
@@ -61,11 +55,10 @@ const VerifyQr: React.FC<{ url: string }> = ({ url }) => {
 
 /**
  * The certificate. Layout, wording, artwork and signature follow the approved Welile School of AI template;
- * only the name, issue month and certificate ID change per learner. The QR code (where the seal used to be) opens the verify page.
+ * only the name, issue year and certificate ID change per learner. The QR code (where the seal used to be) opens the verify page.
  */
 const CertificateDocument: React.FC<Props> = ({ name, issuedAt, certId, sample, provisional, courseTitle }) => {
-    // "AI Fundamentals: Use AI with Confidence" -> "AI Fundamentals"
-    const programName = (courseTitle || 'AI Fundamentals').split(':')[0].trim();
+    const lines = certBodyLines(courseTitle, issuedAt);
     const shown = (name || 'Your Name').toUpperCase();
 
     return (
@@ -90,7 +83,6 @@ const CertificateDocument: React.FC<Props> = ({ name, issuedAt, certId, sample, 
             {/* Title */}
             <div className="absolute" style={{ left: u(88), top: u(108) }}>
                 <p style={{ fontFamily: HEAD, fontSize: u(62), lineHeight: 1.05, fontWeight: 400, letterSpacing: '-0.005em' }}>Certificate</p>
-                <p style={{ fontFamily: HEAD, fontSize: u(24.5), lineHeight: 1.2, fontWeight: 400, marginTop: u(0.5) }}>of Completion</p>
             </div>
 
             <p className="absolute" style={{ left: u(90), top: u(232), fontSize: u(13.2) }}>This certificate is awarded to</p>
@@ -103,24 +95,7 @@ const CertificateDocument: React.FC<Props> = ({ name, issuedAt, certId, sample, 
             </p>
 
             <p className="absolute" style={{ left: u(90), top: u(331), fontSize: u(13.3), lineHeight: 1.47, whiteSpace: 'nowrap' }}>
-                {programName.length > 22 ? (
-                    <>
-                        For successfully completing the {programName} Program,<br />
-                        demonstrating strong commitment, performance, and dedication throughout the<br />
-                        training conducted by Welile{' '}
-                        <a href="https://welile.com/" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'none' }}>Technologies</a>{' '}
-                        School of AI in {monthYear(issuedAt)}.
-                    </>
-                ) : (
-                    <>
-                        For successfully completing the {programName} Program, demonstrating strong commitment,<br />
-                        performance, and dedication throughout the training conducted by Welile<br />
-                        <a href="https://welile.com/" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'none' }}>
-                            Technologies
-                        </a>{' '}
-                        School of AI in {monthYear(issuedAt)}.
-                    </>
-                )}
+                {lines.map((l, i) => <React.Fragment key={i}>{l}{i < lines.length - 1 && <br />}</React.Fragment>)}
             </p>
 
             {/* Director */}

@@ -18,13 +18,33 @@ export interface CertificateData {
     issuedAt: string;
     certId: string;
     verifyUrl: string;
+    courseTitle?: string;
 }
 
-const monthYear = (iso: string) => {
-    const d = new Date(iso);
-    const month = d.toLocaleDateString('en-GB', { month: 'long', timeZone: 'Africa/Kampala' });
-    const year = d.toLocaleDateString('en-GB', { year: 'numeric', timeZone: 'Africa/Kampala' });
-    return `${month}, ${year}`;
+const issueYear = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { year: 'numeric', timeZone: 'Africa/Kampala' });
+
+/** The course as it is named on the certificate: "Fundamentals of AI course", "Get Started with Gemini course". */
+export const certCourseName = (courseTitle?: string) => {
+    const base = (courseTitle || 'AI Fundamentals').split(':')[0].trim();
+    const name = /^ai fundamentals$/i.test(base) ? 'Fundamentals of AI' : base;
+    return `${name} course`;
+};
+
+/** The wording under the learner's name, already broken into lines. Used on screen and in the saved PDF/image. */
+export const certBodyLines = (courseTitle: string | undefined, issuedAt: string): string[] => {
+    const course = certCourseName(courseTitle);
+    const year = issueYear(issuedAt);
+    if (course.length > 28) {
+        return [
+            `For successfully completing the ${course},`,
+            'demonstrating strong commitment, performance, and dedication throughout the',
+            `training conducted by Welile School of AI in ${year}.`,
+        ];
+    }
+    return [
+        `For successfully completing the ${course}, demonstrating strong commitment,`,
+        `performance, and dedication throughout the training conducted by Welile School of AI in ${year}.`,
+    ];
 };
 
 const loadImage = (src: string) =>
@@ -119,14 +139,9 @@ export async function renderCertificateCanvas(data: CertificateData, width = 252
     drawLine(ctx, 'TM', 88 + 118, 36 + 2, 11, HEAD, PURPLE, { weight: 600 });
     // Title
     const lh = drawLine(ctx, 'Certificate', 88, 108, 62, HEAD, ink, { lineHeight: 1.05 });
-    drawLine(ctx, 'of Completion', 88, 108 + lh + 0.5, 24.5, HEAD, ink, { lineHeight: 1.2 });
-    drawLine(ctx, 'This certificate is awarded to', 90, 232, 13.2, BODY, ink);
+        drawLine(ctx, 'This certificate is awarded to', 90, 232, 13.2, BODY, ink);
     drawLine(ctx, (data.name || 'Your Name').toUpperCase(), 89, 266, 43.5, HEAD, ink, { weight: 300, lineHeight: 1.1 });
-    const body = [
-        'For successfully completing the AI Fundamentals Program, demonstrating strong commitment,',
-        'performance, and dedication throughout the training conducted by Welile',
-        `Technologies School of AI in ${monthYear(data.issuedAt)}.`,
-    ];
+    const body = certBodyLines(data.courseTitle, data.issuedAt);
     body.forEach((line, i) => drawLine(ctx, line, 90, 331 + i * 13.3 * 1.47, 13.3, BODY, ink, { lineHeight: 1.47 }));
 
     // Director

@@ -109,7 +109,7 @@ const CertificatePage: React.FC = () => {
         setSaving(kind);
         setSaveError(null);
         try {
-            const canvas = await renderCertificateCanvas({ name: cert.name, issuedAt: cert.issuedAt, certId: cert.id, verifyUrl: verifyUrlFor(cert.id) });
+            const canvas = await renderCertificateCanvas({ name: cert.name, issuedAt: cert.issuedAt, courseTitle: cert.courseTitle, certId: cert.id, verifyUrl: verifyUrlFor(cert.id) });
             const base = `Welile-Certificate-${safeFileName(cert.name)}`;
             if (kind === 'pdf') saveBlob(await canvasToPdfBlob(canvas, true), `${base}.pdf`);
             else saveBlob(await canvasToPngBlob(canvas), `${base}.png`);
