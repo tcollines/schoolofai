@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { TrendingUp } from 'lucide-react';
 import { supabaseClient } from '../../../lib/supabaseClient';
 import { GLOSSARY } from '../../../lib/peopleMetrics';
 import RequisitionCard from '../requisitions/RequisitionCard';
-import { HomeProps, NewRequestButton, Notice, Section, StatsStrip } from './WorkspaceUi';
+import { HomeProps, LinkCard, NewRequestButton, Notice, Section, StatsStrip } from './WorkspaceUi';
 import { usePeopleSummary } from './usePeopleSummary';
 
 const CeoHome: React.FC<HomeProps> = ({ go }) => {
@@ -44,6 +45,9 @@ const CeoHome: React.FC<HomeProps> = ({ go }) => {
                     { label: GLOSSARY.completed.label, value: v(metrics?.completed) },
                     { label: GLOSSARY.paid.label, value: v(metrics?.paid) },
                 ]} onClick={() => go('/people')} />
+            </Section>
+            <Section title="Growth">
+                <LinkCard title="Growth report" sub="Daily, weekly and monthly: registered, accounts, studying, completed, graduated" icon={<TrendingUp size={22} />} onClick={() => go('/workspace?tab=growth')} />
             </Section>
             <div className="mt-5"><NewRequestButton go={go} /></div>
         </div>
