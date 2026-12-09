@@ -166,35 +166,46 @@ const SignupRoute = ({ isAuthenticated, session }: { isAuthenticated: boolean; s
   );
 };
 
-const AdminRoute = () => {
+// The admin console is a separate app served at /admin/. If that address ever serves this student app instead (the console
+// was not part of the last deploy), redirecting there again would loop forever: detect it and say so instead.
+const useConsoleRedirect = (path: string, localUrl: string) => {
+  const [stuck, setStuck] = useState(false);
   useEffect(() => {
-    // Live site: the admin console is served from the same address at /admin/. Local development keeps its own port.
-    const adminUrl = window.location.hostname.includes('localhost')
-      ? `${window.location.protocol}//admin.localhost:4002`
-      : `${window.location.origin}/admin/`;
-    window.location.href = adminUrl;
-  }, []);
-  return (
-    <div className="flex flex-col items-center justify-center h-screen space-y-4 bg-slate-900 text-white">
-      <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-violet-500"></div>
-      <p className="text-sm text-slate-400">Redirecting to Admin Portal...</p>
-    </div>
-  );
+    const key = `console-redirect:${path}`;
+    const last = Number(sessionStorage.getItem(key) || 0);
+    if (Date.now() - last < 20000) { setStuck(true); return; }
+    sessionStorage.setItem(key, String(Date.now()));
+    // Live site: the console is served from the same address. Local development keeps its own port.
+    window.location.href = window.location.hostname.includes('localhost') ? localUrl : `${window.location.origin}${path}`;
+  }, [path, localUrl]);
+  return stuck;
+};
+
+const ConsoleRedirect = ({ stuck, what }: { stuck: boolean; what: string }) => (
+  <div className="flex flex-col items-center justify-center h-screen space-y-4 bg-slate-900 text-white px-6 text-center">
+    {stuck ? (
+      <>
+        <p className="text-lg font-bold">The {what} is not available right now</p>
+        <p className="text-sm text-slate-400 max-w-sm">It is being updated. Please try again in a few minutes.</p>
+        <button type="button" onClick={() => { sessionStorage.clear(); window.location.reload(); }} className="px-5 h-11 rounded-xl bg-violet-600 text-white font-bold border-0 cursor-pointer">Try again</button>
+      </>
+    ) : (
+      <>
+        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-violet-500"></div>
+        <p className="text-sm text-slate-400">Redirecting to {what}...</p>
+      </>
+    )}
+  </div>
+);
+
+const AdminRoute = () => {
+  const stuck = useConsoleRedirect('/admin/', `${window.location.protocol}//admin.localhost:4002`);
+  return <ConsoleRedirect stuck={stuck} what="Admin Portal" />;
 };
 
 const InstructorRoute = () => {
-  useEffect(() => {
-    const instructorUrl = window.location.hostname.includes('localhost')
-      ? `${window.location.protocol}//admin.localhost:4002/instructor/courses`
-      : `${window.location.origin}/admin/instructor/courses`;
-    window.location.href = instructorUrl;
-  }, []);
-  return (
-    <div className="flex flex-col items-center justify-center h-screen space-y-4 bg-slate-900 text-white">
-      <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-violet-500"></div>
-      <p className="text-sm text-slate-400">Redirecting to Instructor Portal...</p>
-    </div>
-  );
+  const stuck = useConsoleRedirect('/admin/instructor/courses', `${window.location.protocol}//admin.localhost:4002/instructor/courses`);
+  return <ConsoleRedirect stuck={stuck} what="Instructor Portal" />;
 };
 
 // Once someone is back on the page they were sent away from, forget it.
