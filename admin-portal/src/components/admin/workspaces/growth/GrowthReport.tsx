@@ -1,19 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Download, Loader2, RefreshCw } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, FileSpreadsheet, FileText, Loader2, RefreshCw } from 'lucide-react';
 import { addDay, addMonth, todayDay } from '../../../../lib/marketingAgents';
 import { supabaseClient } from '../../../../lib/supabaseClient';
 import { KINDS, periodOf, type Kind } from '../marketing/MarketingReports';
 import { Card, ErrorBox } from '../marketing/agentUi';
-
-type Channel = 'own' | 'link' | 'agent';
-type Split = Record<Channel | 'total', number>;
-type Stage = 'registered' | 'account' | 'started' | 'completed' | 'graduated';
-type Stages = Partial<Record<Stage, Split>>;
-interface CourseRow { slug: string; title: string; registered: Split; started: Split; completed: Split; graduated: Split }
-interface AgentRow { staff_id: string; name: string; registered_by_agent: number; registered_by_link: number; registered: number; account: number; started: number; completed: number; graduated: number }
-interface DayRow { day: string; registered: number; account: number; started: number; completed: number; graduated: number }
-interface Report { from: string; to: string; days: number; totals: Stages; previous: Stages; all_time: Stages; by_course: CourseRow[]; agents: AgentRow[]; daily: DayRow[] }
+import { saveBlob } from '../../../../lib/pdfDownload';
+import { buildGrowthPdf, buildGrowthXlsx, exportFileName, type Channel, type GrowthPerson, type Report, type Split, type Stage, type Stages } from '../../../../lib/growthExport';
 
 const ZERO: Split = { own: 0, link: 0, agent: 0, total: 0 };
 const n = (v: number | undefined) => (v ?? 0).toLocaleString('en-GB');
@@ -86,6 +79,9 @@ const GrowthReport: React.FC = () => {
     const [error, setError] = useState<string | null>(null);
     const [series, setSeries] = useState<Stage>('registered');
     const [open, setOpen] = useState<string | null>(null);
+    const [menu, setMenu] = useState(false);
+    const [exporting, setExporting] = useState<null | 'xlsx' | 'pdf'>(null);
+    const [exportError, setExportError] = useState<string | null>(null);
 
     const go = (patch: Record<string, string | null>) => {
         const next = new URLSearchParams(params);
@@ -108,6 +104,22 @@ const GrowthReport: React.FC = () => {
     const daily = r?.daily || [];
     const maxDay = Math.max(1, ...daily.map(d => d[series]));
     const iconBtn = 'press shrink-0 w-12 h-12 rounded-[16px] bg-white dark:bg-night-2 text-brand dark:text-violet-300 inline-flex items-center justify-center border-0 cursor-pointer';
+
+    /** Excel or PDF with the summary and every person behind it: contact details, who registered them, how and when. */
+    const exportFile = async (fmt: 'xlsx' | 'pdf') => {
+        if (!r || exporting) return;
+        setMenu(false); setExportError(null); setExporting(fmt);
+        try {
+            const { data, error: e } = await supabaseClient.rpc('admin_growth_people', { p_from: from, p_to: to });
+            if (e) throw new Error(/admin_growth_people|schema cache|does not exist/i.test(e.message) ? 'The people list is not set up on the database yet. Ask the engineer to apply the latest database update.' : e.message);
+            const input = { report: r, people: (data || []) as GrowthPerson[], label, kindLabel: KINDS.find(k => k.id === kind)?.label || 'Weekly' };
+            const blob = fmt === 'xlsx' ? await buildGrowthXlsx(input) : await buildGrowthPdf(input);
+            saveBlob(blob, exportFileName(input, fmt));
+        } catch (err) {
+            setExportError(err instanceof Error ? err.message : 'Could not create the file. Please try again.');
+        }
+        setExporting(null);
+    };
 
     const downloadCsv = () => {
         if (!r) return;
@@ -133,7 +145,32 @@ const GrowthReport: React.FC = () => {
                     <h2 className="m-0 text-[22px] font-extrabold tracking-[-0.01em]">Growth report</h2>
                     <p className={`m-0 text-[13px] ${MUTED}`}>From registering to graduating, and how each person came.</p>
                 </div>
-                <button type="button" onClick={downloadCsv} disabled={!r} aria-label="Download as a spreadsheet" title="Download as a spreadsheet" className={`${iconBtn} disabled:opacity-30`}><Download size={20} /></button>
+                <div className="relative">
+                    <button type="button" onClick={() => setMenu(m => !m)} disabled={!r || !!exporting} aria-haspopup="menu" aria-expanded={menu}
+                        className="press h-12 px-4 rounded-[16px] bg-brand text-white inline-flex items-center gap-2 border-0 cursor-pointer text-[15px] font-extrabold disabled:opacity-40">
+                        {exporting ? <Loader2 size={18} className="animate-spin" /> : <Download size={18} />}
+                        <span className="hidden sm:inline">{exporting ? 'Preparing...' : 'Download'}</span>
+                    </button>
+                    {menu && (
+                        <>
+                            <button type="button" aria-label="Close menu" onClick={() => setMenu(false)} className="fixed inset-0 z-30 cursor-default bg-transparent border-0" />
+                            <div role="menu" className="absolute right-0 top-14 z-40 w-[290px] rounded-[18px] bg-white dark:bg-night-2 shadow-xl border border-stone-100 dark:border-slate-700 p-2">
+                                <button type="button" role="menuitem" onClick={() => void exportFile('xlsx')} className="press w-full text-left flex items-start gap-3 rounded-[14px] px-3 py-3 bg-transparent border-0 cursor-pointer text-inherit hover:bg-[#F6F4FB] dark:hover:bg-night-3">
+                                    <FileSpreadsheet size={22} className="shrink-0 mt-0.5 text-emerald-600" />
+                                    <span><span className="block text-[15px] font-extrabold">Excel</span><span className={`block text-[12px] leading-snug ${MUTED}`}>Summary, courses, agents and every person with phone, email, location and who registered them.</span></span>
+                                </button>
+                                <button type="button" role="menuitem" onClick={() => void exportFile('pdf')} className="press w-full text-left flex items-start gap-3 rounded-[14px] px-3 py-3 bg-transparent border-0 cursor-pointer text-inherit hover:bg-[#F6F4FB] dark:hover:bg-night-3">
+                                    <FileText size={22} className="shrink-0 mt-0.5 text-red-500" />
+                                    <span><span className="block text-[15px] font-extrabold">PDF</span><span className={`block text-[12px] leading-snug ${MUTED}`}>Branded report to share or print, with the people list.</span></span>
+                                </button>
+                                <button type="button" role="menuitem" onClick={() => { setMenu(false); downloadCsv(); }} className="press w-full text-left flex items-start gap-3 rounded-[14px] px-3 py-3 bg-transparent border-0 cursor-pointer text-inherit hover:bg-[#F6F4FB] dark:hover:bg-night-3">
+                                    <Download size={22} className="shrink-0 mt-0.5 text-brand" />
+                                    <span><span className="block text-[15px] font-extrabold">Summary only (CSV)</span><span className={`block text-[12px] leading-snug ${MUTED}`}>Just the numbers on this page.</span></span>
+                                </button>
+                            </div>
+                        </>
+                    )}
+                </div>
                 <button type="button" onClick={() => void load()} aria-label="Refresh" className={iconBtn}>{busy ? <Loader2 size={20} className="animate-spin" /> : <RefreshCw size={20} />}</button>
             </div>
 
@@ -149,6 +186,7 @@ const GrowthReport: React.FC = () => {
                 <button type="button" onClick={() => shift(1)} disabled={isCurrent} aria-label="Later" className={`${iconBtn} disabled:opacity-30`}><ChevronRight size={24} /></button>
             </div>
 
+            {exportError && <ErrorBox>{exportError}</ErrorBox>}
             {error && <ErrorBox>{/admin_growth_report|schema cache|does not exist/i.test(error) ? 'The growth report is not set up on the database yet. Ask the engineer to apply the latest database update.' : error}</ErrorBox>}
 
             {/* The journey */}
