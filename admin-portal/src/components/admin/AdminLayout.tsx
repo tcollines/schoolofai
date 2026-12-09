@@ -36,7 +36,7 @@ import AdminAnalytics from './AdminAnalytics';
 import DashboardSwitcher from './DashboardSwitcher';
 import { clearDashboardsCache } from '../../lib/dashboards';
 import { supabaseClient } from '../../lib/supabaseClient';
-import { verifyConsoleSession, clearConsoleFlags } from '../../lib/consoleAuth';
+import { verifyConsoleSession, clearConsoleFlags, type ConsoleRoleCheck } from '../../lib/consoleAuth';
 
 interface AdminLayoutProps {
     onExit: () => void;
@@ -132,34 +132,49 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ onExit, isInstructor, isAdmin
     useEffect(() => {
         let cancelled = false;
         const sessionKey = isInstructor ? 'instructor-session' : 'admin-session';
+        let running = false, again = false, everOk = localStorage.getItem(sessionKey) === 'true';
         const revalidate = async () => {
-            const res = await verifyConsoleSession(!!isInstructor);
-            if (cancelled) return;
-            if (res.ok) {
-                if (isInstructor) {
-                    localStorage.setItem('instructor-session', 'true');
-                    localStorage.setItem('instructor-email', res.email);
-                    localStorage.setItem('instructor-name', res.name);
+            // One check at a time: auth events arrive in bursts (initial session, token refresh) and must not race.
+            if (running) { again = true; return; }
+            running = true;
+            try {
+                let res: ConsoleRoleCheck = await verifyConsoleSession(!!isInstructor);
+                if (!res.ok && (res as { reason?: string }).reason === 'error') { await new Promise(r => setTimeout(r, 600)); res = await verifyConsoleSession(!!isInstructor); }
+                if (cancelled) return;
+                if (res.ok) {
+                    everOk = true;
+                    if (isInstructor) {
+                        localStorage.setItem('instructor-session', 'true');
+                        localStorage.setItem('instructor-email', res.email);
+                        localStorage.setItem('instructor-name', res.name);
+                    } else {
+                        localStorage.setItem('admin-session', 'true');
+                        localStorage.setItem('admin-email', res.email);
+                    }
+                    setIsAdminAuthenticated(true);
+                } else if ((res as { reason?: string }).reason === 'error' && everOk) {
+                    // Transient lookup failure: keep the console open rather than flashing the sign-in page.
                 } else {
-                    localStorage.setItem('admin-session', 'true');
-                    localStorage.setItem('admin-email', res.email);
+                    clearConsoleFlags();
+                    everOk = false;
+                    setIsAdminAuthenticated(false);
                 }
-                setIsAdminAuthenticated(true);
-            } else if (res.reason === 'error' && localStorage.getItem(sessionKey) === 'true') {
-                // Transient lookup failure: keep the current state rather than logging out on a network blip.
-            } else {
-                clearConsoleFlags();
-                setIsAdminAuthenticated(false);
+                setSessionChecked(true);
+            } finally {
+                running = false;
+                if (again && !cancelled) { again = false; setTimeout(revalidate, 0); }
             }
-            setSessionChecked(true);
         };
         revalidate();
         const { data: sub } = supabaseClient.auth.onAuthStateChange((event) => {
             if (event === 'SIGNED_OUT') {
                 clearConsoleFlags();
+                everOk = false;
                 setIsAdminAuthenticated(false);
                 return;
             }
+            // The initial session was just checked above, and refreshed tokens don't change who the person is.
+            if (event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED') return;
             // Defer: never call supabase from inside the auth callback synchronously.
             setTimeout(revalidate, 0);
         });
@@ -220,7 +235,7 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ onExit, isInstructor, isAdmin
         }
     };
 
-    if (!sessionChecked && isAdminAuthenticated) {
+    if (!sessionChecked) {
         return (
             <div className="min-h-screen flex items-center justify-center bg-panel dark:bg-night">
                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand"></div>
