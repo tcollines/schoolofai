@@ -2,6 +2,7 @@
 // Adding a course = one content file (COURSE + MODULES), one entry here, and one row in learn_course_requirements.
 import * as fundamentals from './aiFundamentals';
 import * as gemini from './geminiCourse';
+import * as digital from './digitalLiteracy';
 import type { CourseItem, CourseModuleDef } from './aiFundamentals';
 
 export type CourseInfo = typeof fundamentals.COURSE;
@@ -46,7 +47,8 @@ const build = (COURSE: CourseInfo, MODULES: CourseModuleDef[], opts: { launchGat
 
 export const COURSE_DEFS: CourseDef[] = [
     build(fundamentals.COURSE, fundamentals.MODULES, { launchGate: true, hasLive: true, certPrefix: 'FUND', badge: 'Start here', pitch: 'Start with AI Fundamentals: six hours, at your own pace, on any phone. Understand AI, use it for real work, stay safe, and earn a certificate.', heroImage: '/hero/ai-fundamentals.webp' }),
-    build(gemini.COURSE as unknown as CourseInfo, gemini.MODULES, { launchGate: false, hasLive: false, certPrefix: 'GEMI', badge: 'New', pitch: 'Get Started with Gemini: about two hours. Put AI to work in your business with quotes, receipts, voice and your own tools, and earn a certificate.', heroImage: '/hero/gemini.webp' })
+    build(gemini.COURSE as unknown as CourseInfo, gemini.MODULES, { launchGate: false, hasLive: false, certPrefix: 'GEMI', badge: 'New', pitch: 'Get Started with Gemini: about two hours. Put AI to work in your business with quotes, receipts, voice and your own tools, and earn a certificate.', heroImage: '/hero/gemini.webp' }),
+    build(digital.COURSE as unknown as CourseInfo, digital.MODULES, { launchGate: false, hasLive: false, certPrefix: 'DIGI', badge: 'For beginners', pitch: 'Digital Literacy: about an hour and a half, made for P7 pupils and anyone who has never used a computer. Meet the computer, the internet and AI, stay safe online, and earn a certificate.', heroImage: '/hero/digital-literacy.webp' })
 ];
 
 export const DEFAULT_COURSE_SLUG = fundamentals.COURSE.slug;

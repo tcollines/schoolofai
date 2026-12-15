@@ -2,6 +2,7 @@
 // Lessons without an entry have no transcript tab.
 
 import { GEMINI_TRANSCRIPTS } from './geminiTranscripts';
+import { DIGITAL_TRANSCRIPTS } from './digitalTranscripts';
 
 export const TRANSCRIPTS: Record<string, string[]> = {
     "m0-l1": [
@@ -820,4 +821,4 @@ export const TRANSCRIPTS: Record<string, string[]> = {
     ]
 };
 
-export const getTranscript = (itemId: string): string[] | undefined => TRANSCRIPTS[itemId] ?? GEMINI_TRANSCRIPTS[itemId];
+export const getTranscript = (itemId: string): string[] | undefined => TRANSCRIPTS[itemId] ?? GEMINI_TRANSCRIPTS[itemId] ?? DIGITAL_TRANSCRIPTS[itemId];

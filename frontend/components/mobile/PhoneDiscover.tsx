@@ -19,6 +19,8 @@ const PhoneDiscover: React.FC<{ user: any; courses: Course[] }> = ({ user, cours
     const fc = useFreeCourse(uid);
     const GEM = getCourseDef('get-started-with-gemini')!.COURSE;
     const gfc = useFreeCourse(uid, GEM.slug);
+    const DIG = getCourseDef('digital-literacy')!.COURSE;
+    const dfc = useFreeCourse(uid, DIG.slug);
     const [params] = useSearchParams();
     const [q, setQ] = useState(params.get('q') || '');
     const [chip, setChip] = useState<Chip>('All');
@@ -27,6 +29,8 @@ const PhoneDiscover: React.FC<{ user: any; courses: Course[] }> = ({ user, cours
     const freeMatches = (!term || `${COURSE.title} ${COURSE.tagline} ai`.toLowerCase().includes(term)) && (chip === 'All' || chip === 'Free' || chip === 'Self-paced');
 
     const gemMatches = (!term || `${GEM.title} ${GEM.tagline} ai gemini`.toLowerCase().includes(term)) && (chip === 'All' || chip === 'Free' || chip === 'Self-paced');
+
+    const digMatches = (!term || `${DIG.title} ${DIG.tagline} computer internet digital literacy p7 beginner`.toLowerCase().includes(term)) && (chip === 'All' || chip === 'Free' || chip === 'Self-paced');
 
     const list = useMemo(() => courses
         .filter(c => !c.isDraft && c.isVerified !== false)
@@ -89,6 +93,27 @@ const PhoneDiscover: React.FC<{ user: any; courses: Course[] }> = ({ user, cours
                             </div>
                         ) : (
                             <p className="mt-2 mb-0 text-[13px] text-[#E6DEFF]">{GEM.hours} · sponsored by {GEM.sponsor}</p>
+                        )}
+                    </div>
+                </Link>
+            )}
+
+            {digMatches && (
+                <Link to={dfc.enrolled ? `/learn/${DIG.slug}` : `/free/${DIG.slug}`} className="press relative overflow-hidden block rounded-[26px] bg-brand text-white no-underline">
+                    <img src="/thumb/d1-l1.jpg" alt="" className="w-full aspect-video object-cover block bg-brand-mid" onError={e => { (e.currentTarget as HTMLImageElement).style.visibility = 'hidden'; }} />
+                    <div className="px-[18px] pt-4 pb-[18px]">
+                        <div className="flex gap-1.5">
+                            <span className="px-2 py-[3px] rounded-[6px] bg-lime-200 text-ink text-[11px] font-extrabold uppercase">Free</span>
+                            <span className="px-2 py-[3px] rounded-[6px] bg-brand-light text-white text-[11px] font-bold uppercase">Certificate</span>
+                        </div>
+                        <p className="mt-2.5 mb-0 text-[19px] leading-[1.25] font-extrabold tracking-[-0.01em]">{DIG.title}</p>
+                        {dfc.enrolled ? (
+                            <div className="flex items-center gap-2.5 mt-3">
+                                <div className="flex-1 h-1.5 rounded-full bg-brand-light overflow-hidden"><div className="h-full bg-lime-200" style={{ width: `${dfc.pct}%` }} /></div>
+                                <span className="text-[12px] font-bold">Enrolled · {dfc.pct}%</span>
+                            </div>
+                        ) : (
+                            <p className="mt-2 mb-0 text-[13px] text-[#E6DEFF]">{DIG.hours} · sponsored by {DIG.sponsor}</p>
                         )}
                     </div>
                 </Link>
