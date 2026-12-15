@@ -33,8 +33,45 @@ import {
     Menu
 } from 'lucide-react';
 import { formatAmount, getCurrencyPreference, setCurrencyPreference, getExchangeRate, CurrencyType } from '../src/lib/currency';
-import ProgrammeBanner from './programmes/ProgrammeBanner';
+import { Programme, loadProgrammes, programmeDates, programmePhase } from '../src/lib/programmes';
 import ExamBanner from './exam/ExamBanner';
+import { COURSE_DEFS, CourseDef } from '../src/content/courses';
+
+/** One slide of the front page showcase: a free course or a free programme (such as Beyond Class). */
+interface ShowSlide {
+    key: string; tab: string; badge: string; pitch: string; cta: string; to: string; chips: string[]; hasLive: boolean;
+    /** photo that fades into the dark background; 'portrait' photos stand on the right at their own width */
+    image?: string; imageFit?: 'wide' | 'portrait'; imagePos?: string;
+}
+
+/** The four short facts under the showcase headline, for any free course. */
+const courseChips = (d: CourseDef): string[] => {
+    const unit = ((d.COURSE as { unit?: string }).unit) || 'module';
+    const n = d.MODULES.filter(m => m.number > 0).length;
+    return [`${n} short ${unit}s`, unit === 'module' ? 'Quiz after every module' : 'Quizzes as you go', d.hasLive ? 'Live classes or self-paced' : 'Self-paced, any time', 'Free certificate'];
+};
+
+const courseSlide = (d: CourseDef, i: number): ShowSlide => ({
+    key: d.slug, tab: d.COURSE.short, badge: d.badge, pitch: d.pitch, to: `/free/${d.slug}`, chips: courseChips(d), hasLive: d.hasLive,
+    cta: i === 0 ? 'Study AI for free' : `Study ${d.COURSE.short} for free`, image: d.heroImage, imageFit: 'wide',
+});
+
+/** Hero photos for programmes we have a cut-out for; any other programme uses its poster. */
+const PROGRAMME_HERO: Record<string, string> = { 'beyond-class': '/hero/beyond-class.webp' };
+
+const programmeSlide = (p: Programme): ShowSlide => {
+    const phase = programmePhase(p);
+    const dates = programmeDates(p);
+    return {
+        key: `programme:${p.slug}`, tab: p.short_title, badge: phase === 'running' ? 'On now' : phase === 'ended' ? 'Recordings' : 'Coming up',
+        pitch: `${p.short_title}: ${p.tagline || p.title}.${p.summary ? ` ${p.summary}` : ''}`.replace('..', '.'),
+        to: `/programmes/${p.slug}`, cta: p.registration_open ? `Register free for ${p.short_title}` : `See ${p.short_title}`,
+        chips: [dates, '100% online', 'Free certificate'].filter(Boolean), hasLive: false,
+        image: PROGRAMME_HERO[p.slug] || p.poster_url, imageFit: 'portrait',
+    };
+};
+
+const SHOWCASE_MS = 8000;
 
 interface LandingPageProps {
     onLoginClick?: () => void;
@@ -119,6 +156,23 @@ const LandingPage: React.FC<LandingPageProps> = ({ onLoginClick, onSignupClick, 
 
     const [showInquiryModal, setShowInquiryModal] = useState(false);
     const [mobileNav, setMobileNav] = useState(false);
+    // Front page showcase of the running free courses: moves on by itself, stops while someone is reading or pointing at it
+    // Featured free programmes (Beyond Class and later ones) join the showcase right after the first course
+    const [programmes, setProgrammes] = useState<Programme[]>([]);
+    useEffect(() => { void loadProgrammes().then(l => setProgrammes(l.filter(x => x.featured && programmePhase(x) !== 'ended'))); }, []);
+    const slides: ShowSlide[] = React.useMemo(() => {
+        const courses = COURSE_DEFS.map(courseSlide);
+        return [courses[0], ...programmes.map(programmeSlide), ...courses.slice(1)].filter(Boolean);
+    }, [programmes]);
+    const [showIdx, setShowIdx] = useState(0);
+    const [showPaused, setShowPaused] = useState(false);
+    const show = slides[showIdx] || slides[0];
+    useEffect(() => {
+        if (showPaused || slides.length < 2) return;
+        if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+        const t = window.setTimeout(() => setShowIdx(i => (i + 1) % slides.length), SHOWCASE_MS);
+        return () => window.clearTimeout(t);
+    }, [showIdx, showPaused, slides.length]);
     const [inquiryName, setInquiryName] = useState('');
     const [inquiryEmail, setInquiryEmail] = useState('');
     const [inquiryMessage, setInquiryMessage] = useState('');
@@ -202,7 +256,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onLoginClick, onSignupClick, 
         { q: 'Which AI tool do I need?', a: 'Any major chatbot works. The course is tool-neutral and shows you how to pick one.' },
     ];
     const navLinks = [
-        { href: '#course', label: 'Free course' },
+        { href: '#free-courses', label: 'Free courses' },
         { href: '#how', label: 'How it works' },
         { href: '#features', label: 'Features' },
         { href: '#pricing', label: 'Pricing' },
@@ -259,51 +313,81 @@ const LandingPage: React.FC<LandingPageProps> = ({ onLoginClick, onSignupClick, 
 
             <main className="max-w-[1280px] mx-auto px-3 sm:px-6 pt-[88px] pb-10 flex flex-col gap-6 sm:gap-8">
                 <ExamBanner />
-                <ProgrammeBanner />
                 {/* HERO */}
                 <section className="relative overflow-hidden rounded-[32px] sm:rounded-[40px] bg-night text-white px-6 sm:px-10 lg:px-14 py-10 sm:py-12 lg:py-14 flex flex-col md:flex-row md:items-center gap-8 lg:gap-10">
+                    {/* the slide's photo, faded into the dark background behind the orb */}
+                    {show.image && (
+                        <div key={`img-${show.key}`} aria-hidden="true" className="pointer-events-none absolute inset-0 motion-safe:animate-[tour-in_.6s_ease-out]">
+                            <img src={show.image} alt="" className={show.imageFit === 'portrait'
+                                ? 'absolute right-0 bottom-0 h-[60%] md:h-full w-auto max-w-none opacity-35 md:opacity-60 [mask-image:linear-gradient(to_bottom,transparent,black_40%)] md:[mask-image:linear-gradient(to_right,transparent,black_45%)] [-webkit-mask-image:linear-gradient(to_bottom,transparent,black_40%)] md:[-webkit-mask-image:linear-gradient(to_right,transparent,black_45%)]'
+                                : 'absolute right-0 bottom-0 h-[55%] md:h-full w-full md:w-[68%] object-cover opacity-35 md:opacity-55 [mask-image:linear-gradient(to_bottom,transparent,black_45%)] md:[mask-image:linear-gradient(to_right,transparent,black_40%,black_85%,transparent)] [-webkit-mask-image:linear-gradient(to_bottom,transparent,black_45%)] md:[-webkit-mask-image:linear-gradient(to_right,transparent,black_40%,black_85%,transparent)]'}
+                                style={show.imagePos ? { objectPosition: show.imagePos } : undefined} />
+                            <span className="absolute inset-0 bg-night/25 mix-blend-multiply" />
+                        </div>
+                    )}
                     <span aria-hidden="true" className="absolute -left-24 -bottom-40 w-[420px] h-[420px] rounded-full bg-night-2" />
                     <div className="relative min-w-0 md:flex-[1.2_1_0%]">
                         <p className="m-0 inline-flex flex-wrap items-center gap-1.5 px-3.5 py-2 rounded-full bg-night-3 text-[12px] font-extrabold tracking-[0.08em] uppercase text-lime-200">
-                            Free course, sponsored by <WelileTechLink />
+                            Free courses, sponsored by <WelileTechLink />
                         </p>
                         <h1 className="mt-5 mb-0 text-[40px] sm:text-[48px] lg:text-[56px] xl:text-[64px] leading-[1.02] font-extrabold tracking-[-0.035em]">
                             Learn to use AI<br /><span className="text-lime-200">with confidence.</span>
                         </h1>
-                        <p className="mt-5 mb-0 text-[16px] lg:text-[18px] leading-relaxed text-[#CFC8DC] max-w-[520px]">
-                            Start with AI Fundamentals: six hours, at your own pace, on any phone. Understand AI, use it for real work, stay safe, and earn a certificate.
-                        </p>
-                        <div className="mt-8 flex flex-wrap gap-3">
-                            <Link to="/free/ai-fundamentals" className="press inline-flex items-center gap-2.5 h-14 pl-6 pr-2 rounded-full bg-lime-200 text-night text-[16px] font-extrabold no-underline">
-                                Study AI for free
-                                <span className="w-10 h-10 rounded-full bg-night text-lime-200 inline-flex items-center justify-center"><ArrowRight size={18} /></span>
-                            </Link>
-                            <button onClick={onGetStarted} className="press inline-flex items-center h-14 px-6 rounded-full bg-night-3 text-white text-[16px] font-bold">
-                                {isAuthenticated ? 'Go to my dashboard' : 'Create an account'}
-                            </button>
+                        {/* Running free courses: one slide per course, rotating; the orb and colours stay the same */}
+                        <div aria-roledescription="carousel" aria-label="Free courses" onMouseEnter={() => setShowPaused(true)} onMouseLeave={() => setShowPaused(false)} onFocus={() => setShowPaused(true)} onBlur={() => setShowPaused(false)}>
+                            <div key={show.key} aria-live={showPaused ? 'polite' : 'off'} className="motion-safe:animate-[tour-in_.35s_ease-out]">
+                                <p className="mt-5 mb-0 text-[16px] lg:text-[18px] leading-relaxed text-[#CFC8DC] max-w-[520px]">{show.pitch}</p>
+                                <div className="mt-8 flex flex-wrap gap-3">
+                                    <Link to={show.to} className="press inline-flex items-center gap-2.5 h-14 pl-6 pr-2 rounded-full bg-lime-200 text-night text-[16px] font-extrabold no-underline">
+                                        {show.cta}
+                                        <span className="w-10 h-10 rounded-full bg-night text-lime-200 inline-flex items-center justify-center"><ArrowRight size={18} /></span>
+                                    </Link>
+                                    <button onClick={onGetStarted} className="press inline-flex items-center h-14 px-6 rounded-full bg-night-3 text-white text-[16px] font-bold">
+                                        {isAuthenticated ? 'Go to my dashboard' : 'Create an account'}
+                                    </button>
+                                </div>
+                                <ul className="mt-8 p-0 list-none flex flex-wrap gap-2.5">
+                                    {show.chips.map(t => (
+                                        <li key={t} className="inline-flex items-center gap-2 px-3 py-2 rounded-[12px] bg-night-2 text-[13px] font-semibold text-[#E6E1EE]">{tick}{t}</li>
+                                    ))}
+                                </ul>
+                            </div>
+                            {slides.length > 1 && (
+                                <div role="tablist" aria-label="Choose a free course or programme" className="mt-6 flex flex-wrap items-center gap-2">
+                                    {slides.map((d, i) => (
+                                        <button key={d.key} type="button" role="tab" aria-selected={i === showIdx} onClick={() => setShowIdx(i)}
+                                            className={`press h-9 px-3.5 rounded-full text-[13px] font-extrabold inline-flex items-center gap-2 ${i === showIdx ? 'bg-lime-200 text-night' : 'bg-night-3 text-[#CFC8DC] hover:text-white'}`}>
+                                            {d.tab}
+                                            <span className={`px-1.5 py-0.5 rounded-full text-[10px] ${i === showIdx ? 'bg-night text-lime-200' : 'bg-night-2 text-lime-200'}`}>{d.badge}</span>
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
                         </div>
-                        <ul className="mt-8 p-0 list-none flex flex-wrap gap-2.5">
-                            {['6 short modules', 'Quiz after every module', 'Live classes or self-paced', 'Free certificate'].map(t => (
-                                <li key={t} className="inline-flex items-center gap-2 px-3 py-2 rounded-[12px] bg-night-2 text-[13px] font-semibold text-[#E6E1EE]">{tick}{t}</li>
-                            ))}
-                        </ul>
                     </div>
                     <div className="relative md:flex-[1_1_0%] min-w-0 flex justify-center">
-                        <LandingOrb className="max-w-[300px] sm:max-w-[380px] md:max-w-[460px]" />
+                        <LandingOrb className="max-w-[300px] sm:max-w-[380px] md:max-w-[460px]" showLive={show.hasLive} />
                     </div>
                 </section>
 
-                {/* MORE FREE COURSES */}
-                <section aria-label="More free courses" className="rounded-[28px] bg-white dark:bg-night-2 px-6 sm:px-8 py-6 flex flex-wrap items-center justify-between gap-4">
-                    <div className="min-w-0">
-                        <p className="m-0 text-[12px] font-extrabold tracking-[0.08em] uppercase text-brand dark:text-violet-300">New free course</p>
-                        <h2 className="mt-1 mb-0 text-[22px] sm:text-[26px] font-extrabold tracking-[-0.02em] leading-tight">Get Started with Gemini</h2>
-                        <p className="mt-1 mb-0 text-[15px] text-[#6B6680] dark:text-slate-400 max-w-[560px]">Put AI to work in your business: quotes, receipts, voice and your own tools. About 2 hours, quizzes and a free certificate.</p>
+                {/* FREE COURSES: every running free course, same card for each */}
+                <section id="free-courses" aria-labelledby="free-courses-title" className="scroll-mt-24 rounded-[28px] bg-white dark:bg-night-2 px-6 sm:px-8 py-6">
+                    <p className="m-0 text-[12px] font-extrabold tracking-[0.08em] uppercase text-brand dark:text-violet-300">Free courses</p>
+                    <h2 id="free-courses-title" className="mt-1 mb-0 text-[22px] sm:text-[26px] font-extrabold tracking-[-0.02em] leading-tight">Pick a course. Every one is free, with a certificate.</h2>
+                    <div className="mt-5 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+                        {COURSE_DEFS.map(d => (
+                            <Link key={d.slug} to={`/free/${d.slug}`} className="lift press rounded-[22px] bg-panel dark:bg-night-3/60 p-5 flex flex-col no-underline text-ink dark:text-white">
+                                <span className="self-start px-2.5 py-1 rounded-full bg-brand-soft dark:bg-night-3 text-brand dark:text-violet-200 text-[11px] font-extrabold">{d.badge}</span>
+                                <h3 className="mt-3 mb-0 text-[18px] font-extrabold tracking-[-0.01em] leading-snug">{d.COURSE.short}</h3>
+                                <p className="mt-1 mb-0 text-[14px] leading-relaxed text-[#6B6680] dark:text-slate-400 flex-1">{d.COURSE.tagline}</p>
+                                <p className="mt-3 mb-0 text-[13px] font-bold text-[#4A4560] dark:text-slate-300">Free · {d.COURSE.hours} · {d.COURSE.level} · Certificate</p>
+                                <span className="mt-4 self-start inline-flex items-center gap-2 h-10 pl-4 pr-1.5 rounded-full bg-brand text-white text-[14px] font-extrabold">
+                                    See the course
+                                    <span className="w-7 h-7 rounded-full bg-white text-brand inline-flex items-center justify-center"><ArrowRight size={14} /></span>
+                                </span>
+                            </Link>
+                        ))}
                     </div>
-                    <Link to="/free/get-started-with-gemini" className="press inline-flex items-center gap-2.5 h-12 pl-5 pr-2 rounded-full bg-brand text-white text-[15px] font-extrabold no-underline">
-                        See the course
-                        <span className="w-8 h-8 rounded-full bg-white text-brand inline-flex items-center justify-center"><ArrowRight size={16} /></span>
-                    </Link>
                 </section>
 
                 {/* TRUST STRIP */}
@@ -415,7 +499,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onLoginClick, onSignupClick, 
                             ))}
                             <div className="rounded-[20px] bg-night text-white p-4">
                                 <span className="w-10 h-10 rounded-[12px] inline-flex items-center justify-center bg-night-3 text-lime-200"><Wallet size={19} /></span>
-                                <h3 className="mt-3 mb-0 text-[15px] font-extrabold">Smart IT Training Wallet</h3>
+                                <h3 className="mt-3 mb-0 text-[15px] font-extrabold">Wallet</h3>
                                 <p className="mt-1 mb-0 text-[13px] leading-relaxed text-[#C9C3E6]">Fund your wallet, track transactions and buy specialty modules, paid with MTN MoMo or Airtel Money.</p>
                                 <div className="mt-3 flex gap-2"><span className="px-2.5 py-1 rounded-full bg-[#FFCC00] text-night text-[11px] font-extrabold">MTN MoMo</span><span className="px-2.5 py-1 rounded-full bg-[#E40000] text-white text-[11px] font-extrabold">Airtel Money</span></div>
                             </div>
@@ -455,9 +539,9 @@ const LandingPage: React.FC<LandingPageProps> = ({ onLoginClick, onSignupClick, 
                         <div className="bg-white dark:bg-night-2 rounded-[28px] p-6 flex flex-col">
                             <h3 className="m-0 text-[18px] font-extrabold">Basic</h3>
                             <p className="mt-3 mb-0 text-[38px] font-extrabold tracking-[-0.03em]">Free</p>
-                            <p className="m-0 text-[13px] text-[#6B6680] dark:text-slate-400">AI Fundamentals and certificate</p>
+                            <p className="m-0 text-[13px] text-[#6B6680] dark:text-slate-400">Free courses and certificates</p>
                             <ul className="mt-5 mb-6 p-0 list-none space-y-2.5 text-[14px] flex-1">
-                                <li className="flex gap-2.5">{planTick()}AI Fundamentals and certificate</li>
+                                <li className="flex gap-2.5">{planTick()}All free courses and certificates</li>
                                 <li className="flex gap-2.5">{planTick()}Introduction modules</li>
                                 <li className="flex gap-2.5">{planTick()}Community discussions</li>
                             </ul>
@@ -513,7 +597,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onLoginClick, onSignupClick, 
                         <h2 className="mt-2 mb-0 text-[28px] sm:text-[34px] font-extrabold tracking-[-0.03em] leading-tight text-brand-ink dark:text-white">Train your whole team in AI.</h2>
                         <p className="mt-2 mb-0 text-[15px] text-[#4A3B7A] dark:text-slate-300">Branded seats, email invites and a dashboard to follow everyone's progress.</p>
                     </div>
-                    <button onClick={() => setShowInquiryModal(true)} className="press h-[52px] px-6 rounded-full bg-brand text-white text-[15px] font-extrabold inline-flex items-center gap-2"><Building2 size={17} />Request a business quote</button>
+                    <button onClick={() => setShowInquiryModal(true)} className="press h-[52px] px-6 rounded-full bg-brand text-white text-[15px] font-extrabold inline-flex items-center gap-2"><Building2 size={17} />Request a quote</button>
                 </section>
 
                 {/* FAQ */}
@@ -588,8 +672,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onLoginClick, onSignupClick, 
                 <div className="rounded-[28px] bg-white dark:bg-night-2 px-6 py-6 flex flex-col md:flex-row justify-between items-center gap-4">
                     <img src="/schoolofai-logo.png" alt="Welile School of AI" className="h-11 object-contain" />
                     <div className="flex flex-wrap gap-x-6 gap-y-2 items-center justify-center text-[14px]">
-                        <Link to="/free/ai-fundamentals" className="font-bold text-ink dark:text-white no-underline hover:text-brand">Free course</Link>
-                        <Link to="/free/get-started-with-gemini" className="font-bold text-ink dark:text-white no-underline hover:text-brand">Gemini course</Link>
+                        {COURSE_DEFS.map(d => <Link key={d.slug} to={`/free/${d.slug}`} className="font-bold text-ink dark:text-white no-underline hover:text-brand">{d.COURSE.short}</Link>)}
                         <span className="text-[#6B6680] dark:text-slate-400">© {new Date().getFullYear()} Welile School of AI. All rights reserved.</span>
                     </div>
                 </div>

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useTourOpen } from '../src/lib/overlayGate';
 import { Smartphone, X } from 'lucide-react';
 import { supabase } from '../src/lib/supabaseClient';
 import { fetchMyPortalRoles } from '../src/lib/roles';
@@ -35,6 +36,7 @@ const StudentInstallBanner: React.FC<{ uid?: string | null; email?: string | nul
     const [hiddenAt, setHiddenAt] = useState<number | null>(null);
     const [now, setNow] = useState(() => Date.now());
     const [sheet, setSheet] = useState(false);
+    const tourOpen = useTourOpen();
     const [, tick] = useState(0);
     useEffect(() => subscribePwa(() => tick(n => n + 1)), []);
 
@@ -82,7 +84,7 @@ const StudentInstallBanner: React.FC<{ uid?: string | null; email?: string | nul
         }
     }, [uid, eligible, deviceCanInstall, snoozed]);
 
-    if (!uid || !eligible || !deviceCanInstall || snoozed) return null;
+    if (!uid || !eligible || !deviceCanInstall || snoozed || tourOpen) return null;
 
     const hide = () => { const t = Date.now(); write(hiddenKey(uid), String(t)); setHiddenAt(t); setNow(t); trackInstall('app_install_dismissed', uid); };
     const install = async () => {

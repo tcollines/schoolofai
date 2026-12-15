@@ -8,7 +8,7 @@ import {
 import { clearFreeCourseIntent } from '../../src/lib/acquisition';
 import { setReturnTo } from '../../src/lib/returnTo';
 import DashboardSwitcher from '../ui/DashboardSwitcher';
-import { LearnContext } from './learnContext';
+import { LAST_FREE_COURSE_KEY, LearnContext } from './learnContext';
 import CourseHome from './CourseHome';
 import ItemPage from './ItemPage';
 import FinalExam from './FinalExam';
@@ -110,6 +110,7 @@ const LearnRoute: React.FC<Props> = ({ session, userProfile }) => {
 
     useEffect(() => {
         document.title = `${COURSE.short} | Welile School of AI`;
+        if (def) { try { localStorage.setItem(LAST_FREE_COURSE_KEY, COURSE.slug); } catch { /* private mode */ } }
         if (!uid) return;
         let cancelled = false;
         (async () => {

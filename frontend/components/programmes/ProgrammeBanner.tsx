@@ -9,7 +9,8 @@ const ProgrammeBanner: React.FC<{ featuredOnly?: boolean; className?: string }> 
     const [mine, setMine] = useState<string[]>([]);
     const [zoom, setZoom] = useState<Programme | null>(null);
     useEffect(() => {
-        loadProgrammes().then(l => setList(featuredOnly ? l.filter(x => x.featured) : l));
+        // A programme drops off the banner the day after it ends (Kampala time)
+        loadProgrammes().then(l => setList(l.filter(x => (!featuredOnly || x.featured) && programmePhase(x) !== 'ended')));
         myProgrammeSlugs().then(setMine);
     }, [featuredOnly]);
     useEffect(() => {

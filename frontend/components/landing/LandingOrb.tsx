@@ -5,7 +5,7 @@ import Orb from '../Orb';
  * Welile's orb character: the WebGL orb with a face.
  * Calm by default; when someone points at it (mouse or touch) it gets wobbly and its eyes jitter.
  */
-const LandingOrb: React.FC<{ size?: 'lg' | 'md'; className?: string; showBadges?: boolean; showSays?: boolean }> = ({ size = 'lg', className = '', showBadges = true, showSays = true }) => {
+const LandingOrb: React.FC<{ size?: 'lg' | 'md'; className?: string; showBadges?: boolean; showSays?: boolean; showLive?: boolean }> = ({ size = 'lg', className = '', showBadges = true, showSays = true, showLive = true }) => {
     const [unstable, setUnstable] = useState(false);
     const timer = useRef<number | undefined>(undefined);
     const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -38,9 +38,9 @@ const LandingOrb: React.FC<{ size?: 'lg' | 'md'; className?: string; showBadges?
             </div>
             {showBadges && (
                 <>
-                    <span className="floaty absolute left-0 top-[18%] inline-flex items-center gap-2 px-3.5 py-2.5 rounded-[16px] bg-white text-ink text-[13px] font-extrabold shadow-[0_14px_30px_rgba(0,0,0,0.25)]">
+                    {showLive && <span className="floaty absolute left-0 top-[18%] inline-flex items-center gap-2 px-3.5 py-2.5 rounded-[16px] bg-white text-ink text-[13px] font-extrabold shadow-[0_14px_30px_rgba(0,0,0,0.25)]">
                         <span className="w-2 h-2 rounded-full bg-[#F0533A]" aria-hidden="true" />Live Wed · Fri, 2 pm EAT
-                    </span>
+                    </span>}
                     <span className="floaty absolute right-0 bottom-[20%] px-3.5 py-2.5 rounded-[16px] bg-lime-200 text-night text-[13px] font-extrabold shadow-[0_14px_30px_rgba(0,0,0,0.25)]" style={{ animationDelay: '-3s' }}>
                         Free certificate
                     </span>

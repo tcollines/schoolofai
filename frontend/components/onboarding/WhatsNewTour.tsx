@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { setTourOpen } from '../../src/lib/overlayGate';
 import { ArrowLeft, ArrowRight, Award, Check, Download, Headphones, Home, BookOpen, Pause, Play, Sparkles, Video } from 'lucide-react';
 import LandingOrb from '../landing/LandingOrb';
 
@@ -160,6 +161,8 @@ const buildSteps = (first: string): Step[] => [
 const btn = 'press inline-flex items-center justify-center gap-2 h-[50px] px-[22px] rounded-[14px] text-[15px] font-extrabold border-0 cursor-pointer';
 
 const WhatsNewTour: React.FC<{ session: any; onClose: () => void }> = ({ session, onClose }) => {
+    // install messages wait while the tour is on screen
+    useEffect(() => { setTourOpen(true); return () => setTourOpen(false); }, []);
     const meta = session?.user?.user_metadata || {};
     const fullName = String(meta.full_name || meta.name || '').trim();
     const first = fullName.split(/\s+/)[0];

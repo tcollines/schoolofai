@@ -37,7 +37,7 @@ const PhoneDiscover: React.FC<{ user: any; courses: Course[] }> = ({ user, cours
 
     return (
         <PhonePage>
-            <PageTitle>Discover</PageTitle>
+            <PageTitle>Browse courses</PageTitle>
 
             <label className="flex items-center gap-2.5 h-[46px] px-3.5 rounded-[14px] bg-white dark:bg-night-2 text-[#6B6680] dark:text-slate-400">
                 {Ico.search()}

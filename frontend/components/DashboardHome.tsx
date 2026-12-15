@@ -5,8 +5,9 @@ import { Course, CourseStatus, UserRole } from '../types';
 import { useSessions } from './learn/LivePanel';
 import { formatEAT } from './learn/learnUi';
 import { useFreeCourse } from '../src/hooks/useFreeCourse';
-import { getCourseDef } from '../src/content/courses';
-import { ALL_ITEMS, COURSE, moduleOfItem } from '../src/content/aiFundamentals';
+import { COURSE_DEFS, courseDefOrDefault, getCourseDef } from '../src/content/courses';
+import { COURSE } from '../src/content/aiFundamentals';
+import { LAST_FREE_COURSE_KEY } from './learn/learnContext';
 import { ProgressMap, loadAttempts, loadProgress } from '../src/lib/learnApi';
 import { hasFullAccess, lockReason } from '../src/lib/courseAccess';
 import { Bar, Card, Ring, Segmented, SectionTitle, Tag, cx } from './ui/welile';
@@ -39,7 +40,16 @@ const DashboardHome: React.FC<DashboardHomeProps> = ({ courses, userId }) => {
     const user = outlet?.displayUser;
     const firstName = (user?.name || '').split(' ')[0];
     const sessions = useSessions();
-    const fc = useFreeCourse(userId);
+    // The free course this page is about: the one the student opened last (they can switch). AI Fundamentals by default.
+    const [focusSlug, setFocusSlug] = useState<string>(() => {
+        try { return getCourseDef(localStorage.getItem(LAST_FREE_COURSE_KEY))?.slug || COURSE.slug; } catch { return COURSE.slug; }
+    });
+    const focus = courseDefOrDefault(focusSlug);
+    const { ALL_ITEMS, moduleOfItem } = focus;
+    const FBASE = `/learn/${focus.slug}`;
+    const pickCourse = (slug: string) => { setFocusSlug(slug); try { localStorage.setItem(LAST_FREE_COURSE_KEY, slug); } catch { /* private mode */ } };
+    const fc = useFreeCourse(userId, focus.slug);
+    const fund = useFreeCourse(userId);
     const GEM = getCourseDef('get-started-with-gemini')!.COURSE;
     const gem = useFreeCourse(userId, GEM.slug);
 
@@ -47,11 +57,13 @@ const DashboardHome: React.FC<DashboardHomeProps> = ({ courses, userId }) => {
     const [progress, setProgress] = useState<ProgressMap>({});
     useEffect(() => {
         if (!userId || userId === 'guest') return;
-        const load = () => { void loadProgress(userId).then(setProgress); };
+        let live = true;
+        const load = () => { void loadProgress(userId, focus.slug).then(p => { if (live) setProgress(p); }); };
+        setProgress({});
         load();
         window.addEventListener('learn-progress-update', load);
-        return () => window.removeEventListener('learn-progress-update', load);
-    }, [userId]);
+        return () => { live = false; window.removeEventListener('learn-progress-update', load); };
+    }, [userId, focus.slug]);
 
     // Module quiz results, saved on this device by the course player
     const [quizGrades, setQuizGrades] = useState<any[]>([]);
@@ -70,7 +82,7 @@ const DashboardHome: React.FC<DashboardHomeProps> = ({ courses, userId }) => {
     const [statTab, setStatTab] = useState<'time' | 'scores'>('time');
 
     const fullAccess = hasFullAccess(user?.email, user?.role);
-    const quizItems = useMemo(() => ALL_ITEMS.filter(i => i.kind === 'quiz'), []);
+    const quizItems = useMemo(() => ALL_ITEMS.filter(i => i.kind === 'quiz'), [ALL_ITEMS]);
     const quizzesPassed = quizItems.filter(q => progress[q.id]?.status === 'completed').length;
     const attempts = useMemo(() => (userId && userId !== 'guest' ? loadAttempts(userId) : []), [userId, progress]);
     const bestByQuiz = useMemo(() => {
@@ -107,7 +119,7 @@ const DashboardHome: React.FC<DashboardHomeProps> = ({ courses, userId }) => {
     const upNext = useMemo(() => {
         const startIdx = Math.max(0, ALL_ITEMS.findIndex(i => progress[i.id]?.status !== 'completed'));
         return ALL_ITEMS.slice(startIdx, startIdx + 3);
-    }, [progress]);
+    }, [progress, ALL_ITEMS]);
 
     const enrolled = courses.filter(c => c.status === CourseStatus.IN_PROGRESS || c.status === CourseStatus.COMPLETED);
     const explore = courses.filter(c => !c.isDraft && c.isVerified !== false && c.status === CourseStatus.NOT_STARTED).slice(0, 2);
@@ -120,10 +132,10 @@ const DashboardHome: React.FC<DashboardHomeProps> = ({ courses, userId }) => {
     const isCorporate = role === UserRole.SPONSORED || Boolean(user?.companyName);
     const isPremium = role === UserRole.PRO || role === UserRole.ADMIN || role === 'PREMIUM';
 
-    const cta = fc.cert ? { label: 'View your certificate', to: `${BASE}/certificate` }
-        : fc.finalPassed ? { label: 'Get your certificate', to: `${BASE}/certificate` }
-        : fc.started ? { label: 'Resume lesson', to: fc.nextItemId ? `${BASE}/item/${fc.nextItemId}` : `${BASE}/final` }
-        : { label: 'Start the course', to: BASE };
+    const cta = fc.cert ? { label: 'View your certificate', to: `${FBASE}/certificate` }
+        : fc.finalPassed ? { label: 'Get your certificate', to: `${FBASE}/certificate` }
+        : fc.started ? { label: 'Continue learning', to: fc.nextItemId ? `${FBASE}/item/${fc.nextItemId}` : `${FBASE}/final` }
+        : { label: 'Start the course', to: FBASE };
 
     const liveChip = nextLive
         ? (isToday(nextLive.starts_at) ? `Live today · ${formatEAT(nextLive.starts_at, { weekday: undefined, day: undefined, month: undefined })}` : `Next live · ${formatEAT(nextLive.starts_at)}`)
@@ -144,6 +156,10 @@ const DashboardHome: React.FC<DashboardHomeProps> = ({ courses, userId }) => {
             <div className="flex-[999_1_520px] min-w-0 flex flex-col gap-[22px]">
                 <ExamBanner />
                 <ProgrammeBanner />
+                {COURSE_DEFS.length > 1 && (
+                    <Segmented label="Show progress for" size="sm" value={focus.slug} onChange={pickCourse} className="self-start max-w-full overflow-x-auto no-scrollbar"
+                        options={COURSE_DEFS.map(d => ({ value: d.slug, label: d.COURSE.short }))} />
+                )}
                 <section aria-label="Continue your free course" className="relative overflow-hidden rounded-[24px] bg-brand text-white px-6 sm:px-8 py-7 sm:py-[30px] min-h-[196px] flex items-center">
                     <span aria-hidden="true" className="absolute -right-[60px] -top-20 w-[280px] h-[280px] rounded-full bg-brand-mid" />
                     <span aria-hidden="true" className="absolute right-[120px] -bottom-[110px] w-[220px] h-[220px] rounded-full bg-brand-mid" />
@@ -161,9 +177,9 @@ const DashboardHome: React.FC<DashboardHomeProps> = ({ courses, userId }) => {
                     </div>
                     <div className="relative ml-auto hidden md:flex items-center gap-3.5">
                         <div className="flex flex-col gap-2.5">
-                            <Link to={nextLive ? `${BASE}/live` : '/events'} className="press px-3 py-2 rounded-xl bg-white text-ink text-[13px] font-bold inline-flex items-center gap-2 no-underline">
+                            {focus.hasLive && <Link to={nextLive ? `${BASE}/live` : '/events'} className="press px-3 py-2 rounded-xl bg-white text-ink text-[13px] font-bold inline-flex items-center gap-2 no-underline">
                                 <span className="w-2 h-2 rounded-full bg-[#F0533A]" aria-hidden="true" />{liveChip}
-                            </Link>
+                            </Link>}
                             <span className="px-3 py-2 rounded-xl bg-lime-200 text-ink text-[13px] font-bold">{fc.pct}% done</span>
                         </div>
                         <img src="/instructor/timothy.webp" alt="Your instructor, Timothy Christian Waniaye" className="w-[150px] h-[150px] rounded-full object-cover border-[6px] border-brand-light" />
@@ -173,14 +189,14 @@ const DashboardHome: React.FC<DashboardHomeProps> = ({ courses, userId }) => {
                 <section aria-labelledby="cont">
                     <div className="flex items-center justify-between mb-3">
                         <h2 id="cont" className="m-0 text-[18px] font-bold">{fc.cert ? 'Review the course' : 'Continue learning'}</h2>
-                        <Link to={BASE} className="text-[14px] font-bold text-brand dark:text-violet-300 no-underline hover:underline">See all lessons</Link>
+                        <Link to={FBASE} className="text-[14px] font-bold text-brand dark:text-violet-300 no-underline hover:underline">See all lessons</Link>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         {upNext.map((it, idx) => {
-                            const reason = lockReason(it.id, progress, fullAccess);
+                            const reason = lockReason(it.id, progress, fullAccess, Date.now(), focus);
                             const locked = reason !== null;
                             const mod = moduleOfItem(it.id);
-                            const href = `${BASE}/item/${it.id}`;
+                            const href = `${FBASE}/item/${it.id}`;
                             const thumb = it.kind === 'video' ? `/thumb/${it.id}.jpg` : null;
                             const done = progress[it.id]?.status === 'completed';
                             return (
@@ -249,7 +265,7 @@ const DashboardHome: React.FC<DashboardHomeProps> = ({ courses, userId }) => {
                         </div>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <Link to={fc.enrolled ? BASE : '/free/ai-fundamentals'} className="lift bg-white dark:bg-night-2 rounded-[20px] p-2.5 text-ink dark:text-white no-underline flex flex-col gap-2.5">
+                        <Link to={fund.enrolled ? BASE : '/free/ai-fundamentals'} className="lift bg-white dark:bg-night-2 rounded-[20px] p-2.5 text-ink dark:text-white no-underline flex flex-col gap-2.5">
                             <img src="/thumb/m1-l1.jpg" alt="" className="w-full aspect-video object-cover rounded-[14px] bg-brand-soft" loading="lazy" />
                             <div className="px-1 pb-1 flex flex-col gap-2">
                                 <Tag tone="lime" className="self-start">Beginner</Tag>
@@ -298,7 +314,7 @@ const DashboardHome: React.FC<DashboardHomeProps> = ({ courses, userId }) => {
             <aside className="flex-[1_1_340px] lg:max-w-[420px] w-full flex flex-col gap-[18px]">
                 <div className="grid grid-cols-2 gap-3.5">
                     {[
-                        { pct: fc.total ? (fc.done / fc.total) * 100 : 0, label: <>{fc.done}<span className="text-[10px] text-stone-600">/{fc.total}</span></>, text: 'Lessons completed' },
+                        { pct: fc.total ? (fc.done / fc.total) * 100 : 0, label: <>{fc.done}<span className="text-[10px] text-stone-600">/{fc.total}</span></>, text: 'Steps done' },
                         { pct: quizItems.length ? (quizzesPassed / quizItems.length) * 100 : 0, label: <>{quizzesPassed}<span className="text-[10px] text-stone-600">/{quizItems.length}</span></>, text: 'Quizzes passed' },
                         { pct: Math.min(100, (hours / 6) * 100), label: <span className="flex flex-col items-center leading-none">{hours < 10 ? hours.toFixed(1) : Math.round(hours)}<span className="text-[10px] text-stone-600">hrs</span></span>, text: 'Total learning time' },
                         { pct: Math.min(100, (streak / 7) * 100), label: <span className="flex flex-col items-center leading-none">{streak}<span className="text-[10px] text-stone-600">{streak === 1 ? 'day' : 'days'}</span></span>, text: 'Learning streak', lime: true },
@@ -383,7 +399,7 @@ const DashboardHome: React.FC<DashboardHomeProps> = ({ courses, userId }) => {
                         <div className="flex-1 min-w-0">
                             <h2 className="m-0 text-[18px] font-extrabold text-brand-ink dark:text-white">Learn even more!</h2>
                             <p className="mt-1.5 mb-0 text-[13px] leading-relaxed text-[#4A3B7A] dark:text-slate-300">Live cohorts, every Pro course and verified certificates. Pay with MTN MoMo or Airtel Money.</p>
-                            <Link to="/plans" className="press inline-flex items-center h-[38px] mt-3.5 px-[18px] rounded-[10px] bg-brand text-white text-[13px] font-bold no-underline">Go Pro</Link>
+                            <Link to="/plans" className="press inline-flex items-center h-[38px] mt-3.5 px-[18px] rounded-[10px] bg-brand text-white text-[13px] font-bold no-underline">See plans</Link>
                         </div>
                         <span aria-hidden="true" className="shrink-0 w-[92px] h-[92px] rounded-[26px] bg-brand text-lime-200 flex items-center justify-center -rotate-[8deg]"><Megaphone size={44} strokeWidth={1.7} /></span>
                     </section>

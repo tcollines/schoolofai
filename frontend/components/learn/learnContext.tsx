@@ -32,3 +32,6 @@ export const useLearn = (): LearnCtx => {
     if (!ctx) throw new Error('useLearn must be used inside <LearnRoute>');
     return ctx;
 };
+
+/** localStorage key for the free course the student opened last (the dashboard opens on it) */
+export const LAST_FREE_COURSE_KEY = 'welile_last_free_course';

@@ -26,7 +26,13 @@ export interface NavLeaf {
 export interface NavGroup { id: string; label: string; icon: NavIcon; items: NavLeaf[] }
 
 export const ADMIN_NAV: NavGroup[] = [
-    { id: 'today', label: 'Today', icon: Home, items: [{ id: 'today', label: 'Today', icon: Home, route: 'today' }] },
+    {
+        // The two home pages sit together: the short daily view and the page with every number
+        id: 'today', label: 'Today', icon: Home, items: [
+            { id: 'today', label: 'Today', icon: Home, route: 'today' },
+            { id: 'x-dashboard', label: 'Full dashboard', icon: LayoutGrid, route: 'dashboard' },
+        ],
+    },
     {
         id: 'people', label: 'People', icon: UsersRound, items: [
             { id: 'p-everyone', label: 'Everyone', icon: UsersRound, route: 'people', tab: 'everyone', isDefault: true },
@@ -35,16 +41,21 @@ export const ADMIN_NAV: NavGroup[] = [
         ],
     },
     {
-        id: 'learning', label: 'Learning', icon: GraduationCap, items: [
+        // Learning is split in two short lists: the courses themselves, and the teaching around them. Same pages, same addresses.
+        id: 'learning', label: 'Courses', icon: GraduationCap, items: [
             { id: 'l-all', label: 'All courses', icon: Library, route: 'learning', tab: 'all', isDefault: true },
+            { id: 'l-free', label: 'Free courses', icon: GraduationCap, route: 'learning', tab: 'free' },
             { id: 'l-stats', label: 'Course stats', icon: LineChart, route: 'learning', tab: 'stats' },
-            { id: 'l-free', label: 'Fundamentals of AI', icon: GraduationCap, route: 'learning', tab: 'free' },
-            { id: 'l-live', label: 'Live classes', icon: Radio, route: 'learning', tab: 'live' },
             { id: 'l-cohorts', label: 'Cohorts', icon: Layers, route: 'learning', tab: 'cohorts' },
+            { id: 'l-courses', label: 'Course setup', icon: Settings2, route: 'learning', tab: 'courses' },
+        ],
+    },
+    {
+        id: 'teaching', label: 'Teaching', icon: Radio, items: [
+            { id: 'l-live', label: 'Live classes', icon: Radio, route: 'learning', tab: 'live' },
             { id: 'l-exams', label: 'Exams', icon: FileQuestion, route: 'learning', tab: 'exams' },
             { id: 'l-events', label: 'Events', icon: Calendar, route: 'learning', tab: 'events' },
             { id: 'l-instructors', label: 'Instructors', icon: UserCheck, route: 'learning', tab: 'instructors' },
-            { id: 'l-courses', label: 'Course setup', icon: Settings2, route: 'learning', tab: 'courses' },
         ],
     },
     {
@@ -76,7 +87,6 @@ export const ADMIN_NAV: NavGroup[] = [
     {
         id: 'more', label: 'More', icon: LayoutGrid, items: [
             { id: 'x-week', label: 'My week', icon: CalendarDays, route: 'week' },
-            { id: 'x-dashboard', label: 'Full dashboard', icon: Home, route: 'dashboard' },
         ],
     },
 ];
@@ -125,7 +135,9 @@ const BOTTOM_GROUPS = ['today', 'people', 'learning', 'team'];
 export const groupOf = (tab: string, tabParam?: string | null): string => {
     const id = activeLeafId(tab, tabParam);
     const group = ADMIN_NAV.find(g => g.items.some(i => i.id === id));
-    return group && BOTTOM_GROUPS.includes(group.id) ? group.id : 'menu';
+    // Teaching pages live on the Learning page, so they light up Learning on the phone bar
+    const gid = group?.id === 'teaching' ? 'learning' : group?.id;
+    return gid && BOTTOM_GROUPS.includes(gid) ? gid : 'menu';
 };
 
 /** Plain titles for the top bar on a phone. */
@@ -133,7 +145,7 @@ export const PAGE_TITLES: Record<string, string> = {
     requisitions: 'Requests for money',
     today: 'Today', week: 'My week', more: 'Menu', dashboard: 'Full dashboard',
     people: 'People', enrollments: 'Directory', registrations: 'Outreach sign-ups',
-    learning: 'Learning', 'free-course': 'Fundamentals of AI', 'live-classes': 'Live classes',
+    learning: 'Learning', 'free-course': 'Free courses', 'live-classes': 'Live classes',
     courses: 'Course setup', cohorts: 'Cohorts', exams: 'Exams', events: 'Events', instructors: 'Instructors',
     team: 'Team', agents: 'Agents', staff: 'Staff and links',
     analytics: 'Traffic and clicks', partners: 'Partners', mails: 'Mails', wallet: 'Wallet and ledger',

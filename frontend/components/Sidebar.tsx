@@ -2,10 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Home, GraduationCap, BookOpen, Video, Compass, Award, Building2, CreditCard, User, SlidersHorizontal,
-  LogOut, Shield, PanelLeftClose, PanelLeftOpen, X, ClipboardCheck, Presentation, ConciergeBell, Handshake, MessageSquare, Bell
+  LogOut, Shield, PanelLeftClose, PanelLeftOpen, X, ClipboardCheck, ConciergeBell, Handshake, MessageSquare, Bell
 } from 'lucide-react';
 import { supabaseClient } from '../src/lib/supabaseClient';
-import { clearPortalRolesCache, adminConsoleUrl, frontDeskConsoleUrl, instructorConsoleUrl, fetchMyPortalRoles, type PortalRoles } from '../src/lib/roles';
+import { clearPortalRolesCache, adminConsoleUrl, frontDeskConsoleUrl, fetchMyPortalRoles, type PortalRoles } from '../src/lib/roles';
 import { useFreeCourse } from '../src/hooks/useFreeCourse';
 import { COURSE } from '../src/content/aiFundamentals';
 import { useTranslation } from './translations';
@@ -58,10 +58,10 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpen, onCl
   const learn: Item[] = [
     { id: 'dashboard', to: '/dashboard', label: t('dashboard') || 'Home', icon: Home },
     { id: 'learn', to: base, label: COURSE.short || 'AI Fundamentals', icon: GraduationCap, badge: fc.enrolled ? <span className="relative px-2 py-0.5 rounded-full bg-lime-200 text-lime-900 text-[11px] font-extrabold">{fc.pct}%</span> : undefined },
-    { id: 'courses', to: '/courses', label: t('my_courses') || 'My courses', icon: BookOpen },
+    { id: 'courses', to: '/courses', label: t('my_courses') || 'My learning', icon: BookOpen },
     { id: 'events', to: '/events', label: 'Live classes', icon: Video, badge: <span className="relative w-2 h-2 rounded-full bg-[#F0533A]" aria-hidden="true" /> },
-    { id: 'discover', to: '/discover', label: t('discover') || 'Discover', icon: Compass },
-    { id: 'career', to: '/career', label: 'Certificates', icon: Award },
+    { id: 'discover', to: '/discover', label: t('discover') || 'Browse courses', icon: Compass },
+    { id: 'career', to: '/career', label: 'My certificates', icon: Award },
     { id: 'discussions', to: '/discussions', label: 'Discussions', icon: MessageSquare },
   ];
   const work: Item[] = [
@@ -141,19 +141,12 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpen, onCl
             <span aria-hidden="true" className="absolute -right-8 -top-8 w-[100px] h-[100px] rounded-full bg-brand-mid" />
             <p className="relative m-0 text-[14px] font-extrabold">Go Pro</p>
             <p className="relative mt-1 mb-0 text-[12px] leading-relaxed text-violet-100">Live cohorts, every Pro course and verified certificates.</p>
-            <Link to="/plans" className="press relative mt-2.5 h-[34px] rounded-[10px] bg-lime-200 text-ink text-[12px] font-extrabold flex items-center justify-center no-underline">Upgrade</Link>
+            <Link to="/plans" className="press relative mt-2.5 h-[34px] rounded-[10px] bg-lime-200 text-ink text-[12px] font-extrabold flex items-center justify-center no-underline">See plans</Link>
           </div>
         )}
 
-        {isInstructor && (
-          <a href={instructorConsoleUrl()}
-            title={expanded ? undefined : 'Instructor console'} aria-label={expanded ? undefined : 'Instructor console'}
-            className={cx('press flex items-center gap-3 min-h-[44px] rounded-[14px] text-[13px] font-bold text-brand-ink dark:text-violet-200 bg-brand-soft dark:bg-night-3 mb-2 no-underline', expanded ? 'px-3' : 'w-12 mx-auto justify-center')}>
-            <Presentation size={18} className="shrink-0" />{expanded && <span>Instructor console</span>}
-          </a>
-        )}
-
-        {isAdmin && (
+        {/* Instructor, Admin and Front desk are reached through the dashboard switch above. The two admin links below only show if the switch doesn't know this person is an admin. */}
+        {isAdmin && !roles?.is_admin && (
           <a href={adminConsoleUrl()}
             title={expanded ? undefined : 'Admin console'} aria-label={expanded ? undefined : 'Admin console'}
             className={cx('press flex items-center gap-3 min-h-[44px] rounded-[14px] text-[13px] font-bold text-brand-ink dark:text-violet-200 bg-brand-soft dark:bg-night-3 mb-2 no-underline', expanded ? 'px-3' : 'w-12 mx-auto justify-center')}>
@@ -161,7 +154,7 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpen, onCl
           </a>
         )}
 
-        {isAdmin && (
+        {isAdmin && !roles?.is_admin && (
           <a href={frontDeskConsoleUrl()}
             title={expanded ? undefined : 'Front desk'} aria-label={expanded ? undefined : 'Front desk'}
             className={cx('press flex items-center gap-3 min-h-[44px] rounded-[14px] text-[13px] font-bold text-brand-ink dark:text-violet-200 bg-brand-soft dark:bg-night-3 mb-2 no-underline', expanded ? 'px-3' : 'w-12 mx-auto justify-center')}>

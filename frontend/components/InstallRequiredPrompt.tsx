@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useTourOpen } from '../src/lib/overlayGate';
 import { Share, Smartphone } from 'lucide-react';
 import { supabaseClient } from '../src/lib/supabaseClient';
 import { canPromptInstall, flushPwaEvents, initPwa, isIOS, isStandalone, promptInstall, subscribePwa, trackInstall } from '../src/lib/pwa';
@@ -12,6 +13,7 @@ const InstallRequiredPrompt: React.FC<{ uid?: string; email?: string }> = ({ uid
     const [, tick] = useState(0);
     const [done, setDone] = useState(true); // hidden until we know
     const [snoozed, setSnoozed] = useState(false);
+    const tourOpen = useTourOpen();
     const target = !!uid && !!email && MUST_INSTALL.includes(email.trim().toLowerCase());
 
     useEffect(() => { initPwa(); return subscribePwa(() => tick(n => n + 1)); }, []);
@@ -58,7 +60,7 @@ const InstallRequiredPrompt: React.FC<{ uid?: string; email?: string }> = ({ uid
         return () => window.removeEventListener('appinstalled', onInstalled);
     }, [target, uid]);
 
-    if (!target || done || snoozed) return null;
+    if (!target || done || snoozed || tourOpen) return null;
 
     const canPrompt = canPromptInstall();
     const ios = isIOS();

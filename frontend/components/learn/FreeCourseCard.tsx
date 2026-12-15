@@ -28,7 +28,7 @@ const FreeCourseCard: React.FC<Props> = ({ uid, variant = 'featured', slug, only
     const signedIn = !!uid && uid !== 'guest';
     const cta = !signedIn ? { label: 'Start the course', to: PAGE } : s.cert ? { label: 'View your certificate', to: `${BASE}/certificate` }
         : s.finalPassed ? { label: 'Get your certificate', to: `${BASE}/certificate` }
-        : s.started ? { label: 'Resume', to: s.nextItemId ? `${BASE}/item/${s.nextItemId}` : `${BASE}/final` }
+        : s.started ? { label: 'Continue learning', to: s.nextItemId ? `${BASE}/item/${s.nextItemId}` : `${BASE}/final` }
         : { label: 'Start the course', to: BASE };
 
     const status = s.cert ? 'Completed' : s.started ? 'In progress' : 'Not started';
@@ -93,7 +93,7 @@ const FreeCourseCard: React.FC<Props> = ({ uid, variant = 'featured', slug, only
                     <ProgressRing pct={s.pct} size={104} stroke={9} />
                     <div className="text-sm md:text-center">
                         <p className="font-semibold">{status}</p>
-                        <p className="text-stone-600 dark:text-slate-400">{s.done} of {s.total} items done</p>
+                        <p className="text-stone-600 dark:text-slate-400">{s.done} of {s.total} steps done</p>
                     </div>
                 </div>
             </div>

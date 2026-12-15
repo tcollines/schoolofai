@@ -3,8 +3,8 @@ import { useState, useEffect } from 'react';
 export const translations = {
     en: {
         dashboard: "Dashboard",
-        discover: "Discover",
-        my_courses: "My Courses",
+        discover: "Browse courses",
+        my_courses: "My learning",
         career_growth: "Career Growth",
         my_profile: "My Profile",
         events: "Upcoming Classes",
@@ -67,7 +67,7 @@ export const translations = {
         start_exam: "Start Exam",
         exam_locked: "Exam Locked",
         exam_locked_desc: "Complete all syllabus sections before attempting the final exam.",
-        discover_courses: "Discover Courses",
+        discover_courses: "Browse courses",
         explore_catalog: "Explore our catalog and start learning today.",
         search_placeholder: "Search for courses, skills, or instructors...",
         no_courses_found: "No courses found",

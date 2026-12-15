@@ -49,7 +49,7 @@ const Certificates: React.FC<CertificatesProps> = ({ courses }) => {
     return (
         <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
             <div className="flex flex-col gap-2">
-                <h2 className="m-0 text-[26px] sm:text-[30px] font-extrabold text-ink dark:text-white tracking-[-0.02em]">Your Certificates</h2>
+                <h2 className="m-0 text-[26px] sm:text-[30px] font-extrabold text-ink dark:text-white tracking-[-0.02em]">My certificates</h2>
                 <p className="text-stone-600 dark:text-slate-400">View and download certificates for your completed courses.</p>
             </div>
 

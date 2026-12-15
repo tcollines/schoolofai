@@ -23,15 +23,15 @@ export const PhoneOr: React.FC<{ phone: React.ReactNode; children: React.ReactNo
     <>{usePhone() ? phone : children}</>;
 
 /** Full progress map for the free course; refreshes when a lesson is completed. */
-export const useProgressMap = (uid?: string) => {
+export const useProgressMap = (uid?: string, slug?: string) => {
     const [progress, setProgress] = useState<ProgressMap>({});
     useEffect(() => {
         if (!uid || uid === 'guest') return;
-        const load = () => { void loadProgress(uid).then(setProgress); };
+        const load = () => { void (slug ? loadProgress(uid, slug) : loadProgress(uid)).then(setProgress); };
         load();
         window.addEventListener('learn-progress-update', load);
         return () => window.removeEventListener('learn-progress-update', load);
-    }, [uid]);
+    }, [uid, slug]);
     return progress;
 };
 

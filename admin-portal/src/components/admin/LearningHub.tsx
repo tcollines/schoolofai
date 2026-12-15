@@ -15,7 +15,7 @@ const TABS: HubTab[] = [
     { id: 'all', label: 'All courses' },
     { id: 'stats', label: 'Course stats' },
     { id: 'hq', label: 'HQ attendance' },
-    { id: 'free', label: 'Fundamentals of AI' },
+    { id: 'free', label: 'Free courses' },
     { id: 'live', label: 'Live classes' },
     { id: 'cohorts', label: 'Cohorts' },
     { id: 'exams', label: 'Exams' },
@@ -24,11 +24,22 @@ const TABS: HubTab[] = [
     { id: 'courses', label: 'Course setup' },
 ];
 
+/** The tab row only shows the tabs of the list the open tab belongs to, matching the menu (Courses / Teaching / Front desk). */
+const TAB_GROUPS: string[][] = [
+    ['all', 'free', 'stats', 'cohorts', 'courses'],
+    ['live', 'exams', 'events', 'instructors'],
+    ['hq'],
+];
+const tabsFor = (active: string): HubTab[] => {
+    const ids = TAB_GROUPS.find(g => g.includes(active)) || TAB_GROUPS[0];
+    return ids.map(id => TABS.find(t => t.id === id)!).filter(Boolean);
+};
+
 const LearningHub: React.FC = () => {
     const [tab, setTab] = useHubTab(TABS);
     return (
         <div>
-            <HubTabs tabs={TABS} active={tab} onChange={setTab} label="Learning" />
+            {tabsFor(tab).length > 1 && <HubTabs tabs={tabsFor(tab)} active={tab} onChange={setTab} label="Learning" />}
             {tab === 'all' && <CoursesOverview />}
             {tab === 'stats' && <CourseStats />}
             {tab === 'hq' && <HqAttendance />}

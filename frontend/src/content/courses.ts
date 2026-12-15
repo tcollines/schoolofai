@@ -20,13 +20,17 @@ export interface CourseDef {
     certPrefix: string;
     /** short line for cards */
     badge: string;
+    /** one or two sentences for the front page showcase of running free courses */
+    pitch: string;
+    /** wide photo that fades into the front page showcase behind the orb */
+    heroImage?: string;
     moduleOfItem: (id: string) => CourseModuleDef | undefined;
     findItem: (id: string) => CourseItem | undefined;
     nextItemId: (id: string) => string | null;
     prevItemId: (id: string) => string | null;
 }
 
-const build = (COURSE: CourseInfo, MODULES: CourseModuleDef[], opts: { launchGate: boolean; hasLive: boolean; certPrefix: string; badge: string }): CourseDef => {
+const build = (COURSE: CourseInfo, MODULES: CourseModuleDef[], opts: { launchGate: boolean; hasLive: boolean; certPrefix: string; badge: string; pitch: string; heroImage?: string }): CourseDef => {
     const ALL_ITEMS = MODULES.flatMap(m => m.items);
     return {
         slug: COURSE.slug, COURSE, MODULES, ALL_ITEMS,
@@ -41,8 +45,8 @@ const build = (COURSE: CourseInfo, MODULES: CourseModuleDef[], opts: { launchGat
 };
 
 export const COURSE_DEFS: CourseDef[] = [
-    build(fundamentals.COURSE, fundamentals.MODULES, { launchGate: true, hasLive: true, certPrefix: 'FUND', badge: 'Start here' }),
-    build(gemini.COURSE as unknown as CourseInfo, gemini.MODULES, { launchGate: false, hasLive: false, certPrefix: 'GEMI', badge: 'New' })
+    build(fundamentals.COURSE, fundamentals.MODULES, { launchGate: true, hasLive: true, certPrefix: 'FUND', badge: 'Start here', pitch: 'Start with AI Fundamentals: six hours, at your own pace, on any phone. Understand AI, use it for real work, stay safe, and earn a certificate.', heroImage: '/hero/ai-fundamentals.webp' }),
+    build(gemini.COURSE as unknown as CourseInfo, gemini.MODULES, { launchGate: false, hasLive: false, certPrefix: 'GEMI', badge: 'New', pitch: 'Get Started with Gemini: about two hours. Put AI to work in your business with quotes, receipts, voice and your own tools, and earn a certificate.', heroImage: '/hero/gemini.webp' })
 ];
 
 export const DEFAULT_COURSE_SLUG = fundamentals.COURSE.slug;

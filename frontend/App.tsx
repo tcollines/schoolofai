@@ -385,7 +385,7 @@ function App() {
       <AnalyticsTracker />
       <ReturnToCleaner />
       <InstallRequiredPrompt uid={session?.user?.id} email={session?.user?.email} />
-      <InstallNudge uid={session?.user?.id} />
+      <InstallNudge uid={session?.user?.id} email={session?.user?.email} />
       <StudentInstallBanner uid={session?.user?.id} email={session?.user?.email} />
       <AccountSetupGate session={session} />
       <Routes>

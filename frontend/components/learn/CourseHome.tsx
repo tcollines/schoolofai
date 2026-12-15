@@ -22,7 +22,7 @@ const CourseHome: React.FC = () => {
     const nextLive = (sessions || []).find(s => new Date(s.ends_at).getTime() > Date.now());
 
     const resumeTo = cert ? `${base}/certificate` : nextItem ? `${base}/item/${nextItem.id}` : `${base}/final`;
-    const resumeLabel = cert ? 'View your certificate' : nextItem ? (started ? 'Resume' : 'Start the course') : state.finalPassed ? 'Get your certificate' : 'Take the final assessment';
+    const resumeLabel = cert ? 'View your certificate' : nextItem ? (started ? 'Continue learning' : 'Start the course') : state.finalPassed ? 'Get your certificate' : 'Take the final assessment';
     const first = (fullName || '').split(' ')[0];
 
     const quizzes = ALL_ITEMS.filter(i => i.kind === 'quiz');

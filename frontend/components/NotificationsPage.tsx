@@ -128,7 +128,7 @@ const NotificationsPage: React.FC = () => {
             case 'assignment':
                 return { label: 'Go to Assignments', path: '/assignments' };
             case 'course':
-                return { label: 'Go to My Courses', path: '/courses' };
+                return { label: 'Go to My learning', path: '/courses' };
             case 'profile':
                 return { label: 'View Profile Settings', path: '/profile' };
             default:

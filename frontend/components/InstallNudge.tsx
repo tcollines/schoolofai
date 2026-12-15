@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { useTourOpen } from '../src/lib/overlayGate';
+import { MUST_INSTALL } from './InstallRequiredPrompt';
 import { Check, Copy, Plus, Share, Smartphone, X } from 'lucide-react';
 import { supabase } from '../src/lib/supabaseClient';
 import { canPromptInstall, isIOS, isStandalone, promptInstall, subscribePwa, trackInstall } from '../src/lib/pwa';
@@ -78,7 +80,10 @@ export const InstallSheet: React.FC<{ uid: string; onClose: () => void }> = ({ u
  * A reminder, shown only to people an admin or supervisor has marked, until they have installed the app.
  * It comes back on every visit (it can only be hidden for the page you are on) and stops once the app has been opened from the home screen.
  */
-const InstallNudge: React.FC<{ uid?: string | null }> = ({ uid }) => {
+const InstallNudge: React.FC<{ uid?: string | null; email?: string | null }> = ({ uid, email }) => {
+    const tourOpen = useTourOpen();
+    // people who must install already see the stronger install prompt, so this reminder stays away
+    const mustInstall = !!email && MUST_INSTALL.includes(email.trim().toLowerCase());
     const [show, setShow] = useState(false);
     const [snoozed, setSnoozed] = useState(false);
     const [sheet, setSheet] = useState(false);
@@ -106,7 +111,7 @@ const InstallNudge: React.FC<{ uid?: string | null }> = ({ uid }) => {
         return () => { alive = false; };
     }, [uid]);
 
-    if (!uid || !show) return null;
+    if (!uid || !show || tourOpen || mustInstall) return null;
     return (
         <>
             {!snoozed && !sheet && (

@@ -1,10 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useFreeCourse } from '../../src/hooks/useFreeCourse';
-import { ALL_ITEMS, CourseItem, moduleOfItem } from '../../src/content/aiFundamentals';
+import { CourseItem } from '../../src/content/aiFundamentals';
+import { COURSE_DEFS, courseDefOrDefault, getCourseDef } from '../../src/content/courses';
+import { LAST_FREE_COURSE_KEY } from '../learn/learnContext';
 import { useSessions } from '../learn/LivePanel';
 import { formatEAT } from '../learn/learnUi';
-import { Avatar, BASE, Ico, PhonePage, Ring, greeting, streakOf, useProgressMap } from './phoneKit';
+import { Avatar, Ico, PhonePage, Ring, greeting, streakOf, useProgressMap } from './phoneKit';
 import DashboardSwitcher from '../ui/DashboardSwitcher';
 
 /** Phone · Home (canvas board MobileHome). */
@@ -32,8 +34,16 @@ const timeEAT = (iso: string) => new Date(iso).toLocaleTimeString('en-US', { tim
 const PhoneHome: React.FC<{ user: any }> = ({ user }) => {
     const navigate = useNavigate();
     const uid = user?.id && user.id !== 'guest' ? user.id : undefined;
-    const fc = useFreeCourse(uid);
-    const progress = useProgressMap(uid);
+    // The free course the student opened last (they can switch below). AI Fundamentals by default.
+    const [focusSlug, setFocusSlug] = useState<string>(() => {
+        try { return getCourseDef(localStorage.getItem(LAST_FREE_COURSE_KEY))?.slug || COURSE_DEFS[0].slug; } catch { return COURSE_DEFS[0].slug; }
+    });
+    const focus = courseDefOrDefault(focusSlug);
+    const { ALL_ITEMS, moduleOfItem } = focus;
+    const BASE = `/learn/${focus.slug}`;
+    const pickCourse = (slug: string) => { setFocusSlug(slug); try { localStorage.setItem(LAST_FREE_COURSE_KEY, slug); } catch { /* private mode */ } };
+    const fc = useFreeCourse(uid, focus.slug);
+    const progress = useProgressMap(uid, focus.slug);
     const sessions = useSessions();
     const now = useNow(30000);
 
@@ -54,15 +64,15 @@ const PhoneHome: React.FC<{ user: any }> = ({ user }) => {
     const upNext = useMemo(() => {
         const start = Math.max(0, ALL_ITEMS.findIndex(i => progress[i.id]?.status !== 'completed'));
         return ALL_ITEMS.slice(start, start + 4);
-    }, [progress]);
+    }, [progress, ALL_ITEMS]);
 
     const nextId = fc.nextItemId;
     const mod = nextId ? moduleOfItem(nextId) : undefined;
     const done = !!fc.cert || fc.finalPassed;
     const eyebrow = done ? 'Course complete' : mod ? `${fc.started ? 'Continue' : 'Start'} · ${mod.number ? `Module ${mod.number}` : 'Welcome'}` : 'Final test';
-    const cardTitle = done ? 'You finished AI Fundamentals' : fc.nextItemTitle || 'Take the final test';
+    const cardTitle = done ? `You finished ${focus.COURSE.short}` : fc.nextItemTitle || 'Take the final test';
     const cardTo = done ? `${BASE}/certificate` : nextId ? `${BASE}/item/${nextId}` : `${BASE}/final`;
-    const cardCta = done ? 'View certificate' : fc.started ? 'Resume' : 'Start';
+    const cardCta = done ? 'View certificate' : fc.started ? 'Continue learning' : 'Start';
 
     const live = (sessions || []).find(s => new Date(s.ends_at).getTime() > now);
     const firstName = String(user?.name || '').split(' ')[0];
@@ -85,6 +95,16 @@ const PhoneHome: React.FC<{ user: any }> = ({ user }) => {
                 </button>
             </header>
 
+            {COURSE_DEFS.length > 1 && (
+                <div role="radiogroup" aria-label="Show progress for" className="no-scrollbar flex gap-2 overflow-x-auto -mx-5 px-5 -mb-1">
+                    {COURSE_DEFS.map(d => (
+                        <button key={d.slug} type="button" role="radio" aria-checked={d.slug === focus.slug} onClick={() => pickCourse(d.slug)}
+                            className={`press shrink-0 h-9 px-4 rounded-full border-0 text-[13px] cursor-pointer ${d.slug === focus.slug ? 'bg-ink dark:bg-white text-white dark:text-ink font-extrabold' : 'bg-white dark:bg-night-2 text-[#4A4560] dark:text-slate-300 font-semibold'}`}>
+                            {d.COURSE.short}
+                        </button>
+                    ))}
+                </div>
+            )}
             <section className="relative overflow-hidden rounded-[24px] bg-brand text-white p-5">
                 <span aria-hidden="true" className="absolute -right-[50px] -top-[60px] w-[180px] h-[180px] rounded-full bg-brand-mid" />
                 <p className="relative m-0 text-[11px] font-bold tracking-[0.12em] uppercase text-[#D9CCFF]">{eyebrow}</p>
@@ -115,7 +135,7 @@ const PhoneHome: React.FC<{ user: any }> = ({ user }) => {
             <div className="grid grid-cols-2 gap-3">
                 <div className="bg-white dark:bg-night-2 rounded-[20px] p-3.5 flex items-center gap-2.5">
                     <Ring pct={fc.total ? fc.done / fc.total : 0} color="#5B2BC4" track="#EEE8FD" label={fc.done} />
-                    <span className="text-[12px] font-semibold text-[#4A4560] dark:text-slate-300 leading-[1.3]">of {fc.total} items done</span>
+                    <span className="text-[12px] font-semibold text-[#4A4560] dark:text-slate-300 leading-[1.3]">of {fc.total} steps done</span>
                 </div>
                 <div className="bg-white dark:bg-night-2 rounded-[20px] p-3.5 flex items-center gap-2.5">
                     <Ring pct={streak / 7} color="#8DB31A" track="#EFF7D6" label={streak} />

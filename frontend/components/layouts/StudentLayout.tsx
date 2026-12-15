@@ -90,7 +90,7 @@ const StudentLayout: React.FC<StudentLayoutProps> = ({ session, isAuthenticated,
 
     const activeKey = currentPath === 'plans' ? 'plans' : (currentPath || 'dashboard');
     const TITLES: Record<string, string> = {
-        profile: 'Me', courses: 'My learning', career: 'Certificates', events: 'Live classes', discover: 'Discover',
+        profile: 'Me', courses: 'My learning', career: 'My certificates', events: 'Live classes', discover: 'Browse courses',
         plans: 'Plans and payments', settings: 'Settings', notifications: 'Notifications', discussions: 'Discussions',
         corporate: 'Corporate portal'
     };

@@ -21,7 +21,7 @@ const TABS: { id: TabId; to: string; label: string }[] = [
     { id: 'home', to: '/dashboard', label: 'Home' },
     { id: 'learn', to: '/courses', label: 'Learn' },
     { id: 'live', to: '/events', label: 'Live' },
-    { id: 'discover', to: '/discover', label: 'Discover' },
+    { id: 'discover', to: '/discover', label: 'Browse' },
     { id: 'me', to: '/profile', label: 'Me' },
 ];
 

@@ -47,14 +47,16 @@ const DiscoverCourses: React.FC<DiscoverCoursesProps> = ({ courses, onEnroll, is
     }, [searchParams]);
 
     // Extract unique categories from available courses
-    const categories = ['All', ...Array.from(new Set(courses.map(c => c.category)))];
+    // 'Free' sits next to 'All' so every free course (ours and the catalogue's) is one tap away
+    const categories = ['All', 'Free', ...Array.from(new Set(courses.map(c => c.category))).filter(c => c && c !== 'All' && c !== 'Free')];
+    const isFreeCourse = (c: Course) => c.accessTier !== 'PAID' && !c.price;
 
     const filteredCourses = courses.filter(course => {
         if (course.isDraft) return false;
         if (course.isVerified === false) return false;
         const matchesSearch = course.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
                               course.instructor.toLowerCase().includes(searchQuery.toLowerCase());
-        const matchesCategory = selectedCategory === 'All' || course.category === selectedCategory;
+        const matchesCategory = selectedCategory === 'All' || (selectedCategory === 'Free' ? isFreeCourse(course) : course.category === selectedCategory);
         return matchesSearch && matchesCategory;
     });
 
@@ -102,13 +104,13 @@ const DiscoverCourses: React.FC<DiscoverCoursesProps> = ({ courses, onEnroll, is
 
             <ProgrammeBanner featuredOnly={false} className="mb-5" />
 
-            {/* The free flagship course, with the student's own progress */}
-            {selectedCategory === 'All' && COURSE_DEFS.filter(d => !searchQuery.trim() || `${d.COURSE.title} ${d.COURSE.short} free course`.toLowerCase().includes(searchQuery.trim().toLowerCase())).map(d => (
+            {/* The free courses, with the student's own progress */}
+            {(selectedCategory === 'All' || selectedCategory === 'Free') && COURSE_DEFS.filter(d => !searchQuery.trim() || `${d.COURSE.title} ${d.COURSE.short} free course`.toLowerCase().includes(searchQuery.trim().toLowerCase())).map(d => (
                 <FreeCourseCard key={d.slug} slug={d.slug} uid={isAuthenticated ? outlet?.displayUser?.id : undefined} variant="featured" />
             ))}
 
             {/* Course Grid */}
-            {filteredCourses.length === 0 ? (
+            {filteredCourses.length === 0 && selectedCategory === 'Free' ? null : filteredCourses.length === 0 ? (
                 <div className="text-center py-16 px-6 bg-white dark:bg-night-2 rounded-[24px]">
                     <div className="w-16 h-16 bg-brand-soft dark:bg-night-3 rounded-[20px] flex items-center justify-center mx-auto mb-4">
                         <Search className="w-7 h-7 text-brand dark:text-violet-300" />
@@ -193,7 +195,7 @@ const DiscoverCourses: React.FC<DiscoverCoursesProps> = ({ courses, onEnroll, is
                                                         : 'bg-brand text-white'
                                             }`}
                                         >
-                                            {enrolledHere ? <>Enrolled</> : isPremiumLocked ? <><Lock className="w-3.5 h-3.5" />Upgrade</> : <><Eye className="w-4 h-4" />View course</>}
+                                            {enrolledHere ? <>Enrolled</> : isPremiumLocked ? <><Lock className="w-3.5 h-3.5" />See plans</> : <><Eye className="w-4 h-4" />View course</>}
                                         </button>
                                     </div>
                                 </div>
