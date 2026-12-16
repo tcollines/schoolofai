@@ -59,7 +59,7 @@ async function main() {
     if (!(env('SMTP_HOST') && env('SMTP_USER') && env('SMTP_PASS'))) throw new Error('SMTP settings are not all set.');
     const nodemailer = (await import('nodemailer')).default;
     const port = Number(env('SMTP_PORT', '587'));
-    const tx = nodemailer.createTransport({ host: env('SMTP_HOST'), port, secure: port === 465, auth: { user: env('SMTP_USER'), pass: env('SMTP_PASS') } });
+    const tx = nodemailer.createTransport({ pool: true, maxConnections: 1, maxMessages: 1000, host: env('SMTP_HOST'), port, secure: port === 465, auth: { user: env('SMTP_USER'), pass: env('SMTP_PASS') } });
     const fromName = env('SMTP_FROM_NAME', BRAND).replace(/"/g, '');
     const results = []; let sent = 0, failed = 0;
     for (const r of due) {
