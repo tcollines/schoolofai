@@ -25,7 +25,7 @@ def mean_db(path):
     return float(re.findall(r'mean_volume: (-?[\d.]+) dB', out)[-1])
 
 # One narrator for a whole course (never mixed inside a course); courses alternate female and male.
-COURSE_VOICE = {'chatgpt': 0, 'meta-ai': 1, 'digital-marketing': 0, 'stay-safe': 1, 'get-hired': 0}
+COURSE_VOICE = {'chatgpt': 0, 'meta-ai': 1, 'digital-marketing': 0, 'stay-safe': 1, 'get-hired': 0, 'study-smarter': 1, 'small-business': 0}
 
 def voice_of(L, si):
     return VOICES[COURSE_VOICE.get(os.path.basename(os.path.normpath(CDIR)), 0)]

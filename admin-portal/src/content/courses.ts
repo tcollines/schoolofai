@@ -7,6 +7,8 @@ import * as metaAi from './metaAiCourse';
 import * as marketing from './digitalMarketing';
 import * as staySafe from './staySafeCourse';
 import * as getHired from './getHiredCourse';
+import * as studySmarter from './studySmarterCourse';
+import * as smallBusiness from './smallBusinessCourse';
 
 export interface AdminCourse {
     slug: string;
@@ -18,6 +20,6 @@ export interface AdminCourse {
 const make = (COURSE: any, MODULES: fundamentals.CourseModuleDef[]): AdminCourse => ({ slug: COURSE.slug, COURSE, MODULES, ALL_ITEMS: MODULES.flatMap(m => m.items) });
 
 export const ADMIN_COURSES: AdminCourse[] = [make(fundamentals.COURSE, fundamentals.MODULES), make(gemini.COURSE, gemini.MODULES), make(digital.COURSE, digital.MODULES),
-    make(chatgpt.COURSE, chatgpt.MODULES), make(metaAi.COURSE, metaAi.MODULES), make(marketing.COURSE, marketing.MODULES), make(staySafe.COURSE, staySafe.MODULES), make(getHired.COURSE, getHired.MODULES)];
+    make(chatgpt.COURSE, chatgpt.MODULES), make(metaAi.COURSE, metaAi.MODULES), make(marketing.COURSE, marketing.MODULES), make(staySafe.COURSE, staySafe.MODULES), make(getHired.COURSE, getHired.MODULES), make(studySmarter.COURSE, studySmarter.MODULES), make(smallBusiness.COURSE, smallBusiness.MODULES)];
 export const adminCourse = (slug?: string | null): AdminCourse => ADMIN_COURSES.find(c => c.slug === slug) || ADMIN_COURSES[0];
 export const ALL_COURSE_ITEMS = ADMIN_COURSES.flatMap(c => c.ALL_ITEMS);

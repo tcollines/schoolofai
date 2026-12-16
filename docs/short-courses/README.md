@@ -9,6 +9,8 @@ Five short certified courses built on the same engine as AI Fundamentals, Gemini
 | digital-marketing | digital-marketing | DMKT | 12 |
 | stay-safe | stay-safe-online | SAFE | 6 |
 | get-hired | get-hired-with-ai | HIRE | 6 |
+| study-smarter | study-smarter-with-ai | STDY | 6 |
+| small-business | small-business-with-ai | BUSN | 6 |
 
 Each course is one source file, `<folder>/course.mjs` (META, MODULES with quizzes, LESSONS with slides and spoken beats, FINAL pool of 30+ questions). Everything else is generated from it.
 
@@ -22,7 +24,7 @@ docs/short-courses/engine/run.sh get-hired            # all lessons
 docs/short-courses/engine/run.sh get-hired gh3-l1     # one lesson
 ```
 
-`run.sh` does: `dump.mjs` (beats.json) → `tts.py` (narration: Ava and Andrew voices alternating per slide, slowed, level-matched, mastered to -16 LUFS) → `build.mjs` (slide frames in Chrome, then `frontend/public/video|audio|thumb/<id>`) → `gen.mjs`.
+`run.sh` does: `dump.mjs` (beats.json) → `tts.py` (narration: one narrator per course, Ava or Andrew per COURSE_VOICE in tts.py, slowed, level-matched, mastered to -16 LUFS) → `build.mjs` (slide frames in Chrome, then `frontend/public/video|audio|thumb/<id>`) → `gen.mjs`.
 
 `gen.mjs` writes `frontend/src/content/<file>.ts`, the admin copy in `admin-portal/src/content/`, the transcripts file, and `<folder>/migration.sql` (certificate rule plus final question pool). Lesson minutes come from the rendered audio.
 

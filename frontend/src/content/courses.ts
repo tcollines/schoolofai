@@ -8,6 +8,8 @@ import * as metaAi from './metaAiCourse';
 import * as marketing from './digitalMarketing';
 import * as staySafe from './staySafeCourse';
 import * as getHired from './getHiredCourse';
+import * as studySmarter from './studySmarterCourse';
+import * as smallBusiness from './smallBusinessCourse';
 import type { CourseItem, CourseModuleDef } from './aiFundamentals';
 
 export type CourseInfo = typeof fundamentals.COURSE;
@@ -58,7 +60,9 @@ export const COURSE_DEFS: CourseDef[] = [
     build(metaAi.COURSE as unknown as CourseInfo, metaAi.MODULES, { launchGate: false, hasLive: false, certPrefix: 'META', badge: 'Short course', pitch: 'Meta AI: about two hours. Use the AI already inside WhatsApp, Facebook and Instagram for answers, images and your business, safely.', heroImage: '/hero/meta-ai.webp' }),
     build(marketing.COURSE as unknown as CourseInfo, marketing.MODULES, { launchGate: false, hasLive: false, certPrefix: 'DMKT', badge: 'For business', pitch: 'Social Media and Digital Marketing for Small Business: twelve practical lessons. Get found, make content that sells, use WhatsApp Business, and measure what works.', heroImage: '/hero/digital-marketing.webp' }),
     build(staySafe.COURSE as unknown as CourseInfo, staySafe.MODULES, { launchGate: false, hasLive: false, certPrefix: 'SAFE', badge: 'For everyone', pitch: 'Stay Safe Online: about two hours. Spot mobile money scams, AI voice and video fakes, and protect your accounts and money.', heroImage: '/hero/stay-safe-online.webp' }),
-    build(getHired.COURSE as unknown as CourseInfo, getHired.MODULES, { launchGate: false, hasLive: false, certPrefix: 'HIRE', badge: 'Careers', pitch: 'Get Hired with AI: about two hours. Write an honest CV and cover letter that fit the job, avoid job scams, and practise interviews with AI.', heroImage: '/hero/get-hired-with-ai.webp' })
+    build(getHired.COURSE as unknown as CourseInfo, getHired.MODULES, { launchGate: false, hasLive: false, certPrefix: 'HIRE', badge: 'Careers', pitch: 'Get Hired with AI: about two hours. Write an honest CV and cover letter that fit the job, avoid job scams, and practise interviews with AI.', heroImage: '/hero/get-hired-with-ai.webp' }),
+    build(studySmarter.COURSE as unknown as CourseInfo, studySmarter.MODULES, { launchGate: false, hasLive: false, certPrefix: 'STDY', badge: 'For students', pitch: 'Study Smarter with AI: about two hours. Use AI as an honest study partner: understand hard topics, make flashcards, plan your week and revise for exams.', heroImage: '/hero/study-smarter-with-ai.webp' }),
+    build(smallBusiness.COURSE as unknown as CourseInfo, smallBusiness.MODULES, { launchGate: false, hasLive: false, certPrefix: 'BUSN', badge: 'Entrepreneurs', pitch: 'Small Business with AI: about two hours. Test an idea, find customers, price for profit, keep simple records and check your profit every week.', heroImage: '/hero/small-business-with-ai.webp' })
 ];
 
 export const DEFAULT_COURSE_SLUG = fundamentals.COURSE.slug;

@@ -22,7 +22,9 @@ const EXTRA_WORDS: Record<string, string> = {
     'meta-ai': 'ai meta whatsapp facebook instagram',
     'digital-marketing': 'marketing social media business whatsapp sell',
     'stay-safe-online': 'scam fraud mobile money safety deepfake privacy security',
-    'get-hired-with-ai': 'cv resume job interview career cover letter'
+    'get-hired-with-ai': 'cv resume job interview career cover letter',
+    'study-smarter-with-ai': 'study exam revision students school flashcards uce uace',
+    'small-business-with-ai': 'business start profit price records money shop entrepreneur'
 };
 
 /** First lesson's thumbnail (the welcome video is item 0). */

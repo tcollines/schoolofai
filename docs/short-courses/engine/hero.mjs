@@ -17,7 +17,13 @@ const SCENES = {
     props: [['🛡️', 70, 110, 160, -8], ['🔒', 970, 110, 140, 8], ['🕵️', 980, 600, 140, -6], ['📵', 90, 620, 130, 10]] },
   'get-hired-with-ai': { bg: ['#f5f3ff', '#ddd6fe', '#7c3aed'], app: 'Career coach', dot: '#7c3aed',
     chat: [['ai', 'Tell me about a time you solved a problem at work.'], ['me', 'During the Christmas rush, customers waited too long...'], ['ai', 'Great STAR answer! Add a number to your result.'], ['ok', '✓ CV ready · Cover letter ready']],
-    props: [['📄', 70, 110, 150, -8], ['💼', 960, 110, 150, 8], ['🤝', 980, 600, 140, -6], ['🎓', 90, 620, 130, 10]] }
+    props: [['📄', 70, 110, 150, -8], ['💼', 960, 110, 150, 8], ['🤝', 980, 600, 140, -6], ['🎓', 90, 620, 130, 10]] },
+  'study-smarter-with-ai': { bg: ['#eef2ff', '#c7d2fe', '#4f46e5'], app: 'Study partner', dot: '#4f46e5',
+    chat: [['me', 'I am in Senior 3. Quiz me on cell division, one question at a time'], ['ai', 'Question 1: What happens to the chromosomes in mitosis?'], ['me', 'They are copied, then split into two new cells'], ['ok', '✓ Correct! 7 of 10 · 3 cards to practise again']],
+    props: [['📚', 70, 110, 150, -8], ['🧠', 960, 110, 150, 8], ['🗂️', 980, 600, 140, -6], ['✏️', 90, 620, 130, 10]] },
+  'small-business-with-ai': { bg: ['#fefce8', '#fde68a', '#ca8a04'], app: 'Business coach', dot: '#ca8a04',
+    chat: [['me', 'Chapati costs me 600 to make. I sell at 1,000. Rent is 300,000 a month'], ['ai', 'Profit is 400 per chapati. Break-even: 750 chapatis a month, about 25 a day.'], ['me', 'This week: sales 210,000, costs 150,000'], ['ok', '✓ Weekly profit 60,000']],
+    props: [['🏪', 70, 110, 150, -8], ['🧮', 960, 110, 150, 8], ['📒', 980, 600, 140, -6], ['🛒', 90, 620, 130, 10]] }
 };
 const page = (s) => `<html><head><style>
 *{box-sizing:border-box;margin:0}
@@ -47,7 +53,8 @@ ${s.props.map(([e, x, y, sz, r]) => `<div class="e" style="left:${x}px;top:${y}p
 </body></html>`;
 const b = await chromium.launch({ executablePath: process.env.CHROME, headless: true });
 const p = await b.newPage({ viewport: { width: 1200, height: 896 } });
-for (const [slug, s] of Object.entries(SCENES)) {
+const ONLY = process.argv.slice(3);
+for (const [slug, s] of Object.entries(SCENES).filter(([k]) => !ONLY.length || ONLY.includes(k))) {
   await p.setContent(page(s)); await p.waitForTimeout(300);
   await p.screenshot({ path: `${OUT}/${slug}.png` });
   console.log('hero', slug);
