@@ -57,13 +57,16 @@ import { useCourses } from './src/hooks/useCourses';
 import { useProfile } from './src/hooks/useProfile';
 import { UserRole } from './types';
 
-const LandingRoute = ({ isAuthenticated, session }: { isAuthenticated: boolean; session: any }) => {
+const LandingRoute = ({ isAuthenticated, session, courses = [] }: { isAuthenticated: boolean; session: any; courses?: any[] }) => {
+  // Paid courses that are ready (not drafts, not unverified) also roll through the front page "Inside" showcase
+  const paidCourses = React.useMemo(() => courses.filter((c, i, all) => !c.isDraft && c.isVerified !== false && c.title && all.findIndex(o => o.title === c.title && !o.isDraft && o.isVerified !== false) === i), [courses]);
   const navigate = useNavigate();
   // The public home page stays open to everyone, signed in or not. Signed-in visitors go to /portal
   // which auto-routes single-role users straight to their portal and shows role cards to multi-role users.
   return (
     <LandingPage
       isAuthenticated={isAuthenticated}
+      paidCourses={paidCourses}
       onGetStarted={() => navigate(isAuthenticated ? '/portal' : '/signup')}
       onLoginClick={() => navigate(isAuthenticated ? '/portal' : '/login')}
       onSignupClick={() => navigate(isAuthenticated ? '/portal' : '/signup')}
@@ -390,7 +393,7 @@ function App() {
       <AccountSetupGate session={session} />
       <Routes>
         {/* Public Routes */}
-        <Route path="/" element={<LandingRoute isAuthenticated={isAuthenticated} session={session} />} />
+        <Route path="/" element={<LandingRoute isAuthenticated={isAuthenticated} session={session} courses={courses} />} />
         <Route path="/welcome" element={<WelcomeRoute isAuthenticated={isAuthenticated} session={session} />} />
         <Route path="/checkout" element={<ProtectedRoute isAuthenticated={isAuthenticated} userProfile={userProfile}><CheckoutPage user={userProfile} courses={courses} /></ProtectedRoute>} />
         <Route path="/login" element={<LoginRoute isAuthenticated={isAuthenticated} session={session} />} />

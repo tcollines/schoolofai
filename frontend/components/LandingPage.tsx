@@ -38,6 +38,7 @@ import { formatAmount, getCurrencyPreference, setCurrencyPreference, getExchange
 import { Programme, loadProgrammes, programmeDates, programmePhase } from '../src/lib/programmes';
 import ExamBanner from './exam/ExamBanner';
 import { COURSE_DEFS, CourseDef } from '../src/content/courses';
+import type { Course } from '../types';
 
 /** One slide of the front page showcase: a free course or a free programme (such as Beyond Class). */
 interface ShowSlide {
@@ -83,9 +84,116 @@ interface LandingPageProps {
     onSignupClick?: () => void;
     onGetStarted?: () => void;
     isAuthenticated?: boolean;
+    /** published paid courses (not drafts), shown in the "Inside" showcase after the free ones */
+    paidCourses?: Course[];
 }
 
-const LandingPage: React.FC<LandingPageProps> = ({ onLoginClick, onSignupClick, onGetStarted, isAuthenticated = false }) => {
+/** One slide of the "Inside" showcase: what a course covers, with up to three picture cards and a few smaller topics. */
+interface InsideSlide { key: string; kicker: string; title: string; text: string; to: string; cta: string; cards: { k: string; label: string; title: string; text: string; img?: string }[]; more: { k: string; label: string; title: string }[] }
+
+const insideFree = (d: CourseDef): InsideSlide => {
+    const unit = ((d.COURSE as { unit?: string }).unit) || 'module';
+    const label = unit === 'part' ? 'PART' : 'MODULE';
+    const mods = d.MODULES.filter(m => m.number > 0);
+    const first = (m: typeof mods[number]) => m.items.find(i => i.kind === 'video');
+    return {
+        key: d.slug, kicker: `Inside ${d.COURSE.short}`, title: (d.COURSE as { heroTitle?: string }).heroTitle || d.COURSE.short,
+        text: d.COURSE.tagline, to: `/free/${d.slug}`, cta: 'See the course',
+        cards: mods.slice(0, 3).map(m => ({ k: m.id, label: `${label} ${m.number}`, title: m.title, text: m.blurb, img: first(m) ? `/thumb/${first(m)!.id}.jpg` : undefined })),
+        more: mods.slice(3, 6).map(m => ({ k: m.id, label: `${label} ${m.number}`, title: m.title })),
+    };
+};
+
+const insidePaid = (c: Course, signedIn: boolean): InsideSlide => {
+    const secs = (Array.isArray(c.sections) ? c.sections : []) as { id?: string; title?: string; description?: string }[];
+    const named = secs.filter(x => x && x.title);
+    return {
+        key: `paid:${c.id}`, kicker: `Inside ${c.title} · Pro`, title: c.title,
+        text: c.description || `${c.lessonsTotal || ''} lessons with ${c.instructor}.`.trim(), to: signedIn ? '/discover' : '/signup', cta: signedIn ? 'See the course' : 'Create an account to enrol',
+        cards: [{ k: 'cover', label: [c.category, c.duration && c.duration !== '0h' ? c.duration : ''].filter(Boolean).join(' · ').toUpperCase(), title: c.title, text: c.instructor && c.instructor !== 'Unknown Instructor' ? `With ${c.instructor}` : '', img: c.image },
+            ...named.slice(0, 2).map((x, i) => ({ k: x.id || `s${i}`, label: `SECTION ${i + 1}`, title: String(x.title), text: String(x.description || '').slice(0, 120) }))],
+        more: named.length > 2 ? named.slice(2, 5).map((x, i) => ({ k: x.id || `m${i}`, label: `SECTION ${i + 3}`, title: String(x.title) }))
+            : (c.outcomes || []).filter(Boolean).slice(0, 3).map((o, i) => ({ k: `o${i}`, label: 'YOU WILL', title: String(o) })),
+    };
+};
+
+const INSIDE_MS = 9000;
+
+/** "Inside" showcase: rolls through every course on the site, free first, then paid courses that are ready. */
+const InsideCourses: React.FC<{ slides: InsideSlide[] }> = ({ slides }) => {
+    const [idx, setIdx] = useState(0);
+    const [paused, setPaused] = useState(false);
+    const n = slides.length;
+    useEffect(() => {
+        if (paused || n < 2) return;
+        const t = window.setTimeout(() => setIdx(i => (i + 1) % n), INSIDE_MS);
+        return () => window.clearTimeout(t);
+    }, [idx, paused, n]);
+    const go = (step: number) => setIdx(i => (i + step + n) % n);
+    const swipe = useRef<{ x: number; y: number } | null>(null);
+    if (!n) return null;
+    const s = slides[Math.min(idx, n - 1)];
+    return (
+        <section id="course" aria-roledescription="carousel" aria-label="What each course covers"
+            onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}
+            onTouchStart={e => { swipe.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }}
+            onTouchEnd={e => { const s0 = swipe.current; swipe.current = null; if (!s0) return; const dx = e.changedTouches[0].clientX - s0.x, dy = e.changedTouches[0].clientY - s0.y; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) { setPaused(true); go(dx < 0 ? 1 : -1); } }}
+            className="scroll-mt-24 relative overflow-hidden rounded-[32px] sm:rounded-[36px] bg-brand text-white px-6 sm:px-14 py-10 sm:py-[52px]">
+            <span aria-hidden="true" className="absolute -right-[120px] -top-[140px] w-[440px] h-[440px] rounded-full bg-brand-mid" />
+            <div key={s.key} aria-live={paused ? 'polite' : 'off'} className="relative motion-safe:animate-[tour-in_.35s_ease-out]">
+                <div className="flex flex-wrap items-end justify-between gap-5">
+                    <div className="max-w-[680px]">
+                        <p className="m-0 text-[13px] font-extrabold tracking-[0.14em] uppercase text-lime-200">{s.kicker}</p>
+                        <h2 className="mt-2.5 mb-0 text-[30px] sm:text-[42px] leading-[1.08] font-extrabold tracking-[-0.03em]">{s.title}</h2>
+                        <p className="mt-3 mb-0 text-[16px] sm:text-[17px] leading-relaxed text-[#E6DEFF] line-clamp-3">{s.text}</p>
+                    </div>
+                    <Link to={s.to} className="press inline-flex items-center h-[52px] px-6 rounded-full bg-white text-brand text-[15px] font-extrabold no-underline">{s.cta}</Link>
+                </div>
+                <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                    {s.cards.map(m => (
+                        <article key={m.k} className="lift bg-white text-ink rounded-[24px] p-2.5">
+                            {m.img && <img src={m.img} alt="" loading="lazy" className="w-full aspect-video object-cover rounded-[16px] block bg-brand-soft" onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }} />}
+                            <div className="px-2 pt-3 pb-2">
+                                {m.label && <p className="m-0 text-[12px] font-extrabold text-brand">{m.label}</p>}
+                                <h3 className="mt-1 mb-0 text-[17px] font-extrabold tracking-[-0.01em]">{m.title}</h3>
+                                {m.text && <p className="mt-1 mb-0 text-[13px] leading-normal text-[#6B6680] line-clamp-3">{m.text}</p>}
+                            </div>
+                        </article>
+                    ))}
+                </div>
+                {s.more.length > 0 && (
+                    <div className="mt-3.5 grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                        {s.more.map(m => (
+                            <div key={m.k} className="bg-brand-mid rounded-[20px] p-[18px]">
+                                <p className="m-0 text-[12px] font-extrabold text-lime-200">{m.label}</p>
+                                <p className="mt-1 mb-0 text-[16px] font-extrabold">{m.title}</p>
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </div>
+            {n > 1 && (
+                <div className="relative mt-7 flex items-center gap-3">
+                    <button type="button" aria-label="Previous course" onClick={() => { setPaused(true); go(-1); }} className="press shrink-0 w-10 h-10 rounded-full bg-brand-mid text-white inline-flex items-center justify-center"><ChevronLeft size={18} /></button>
+                    <div role="tablist" aria-label="Choose a course" className="no-scrollbar min-w-0 flex-1 flex items-center gap-1.5 overflow-x-auto">
+                        {slides.map((x, i) => (
+                            <button key={x.key} type="button" role="tab" aria-selected={i === idx} aria-label={x.kicker.replace(/^Inside /, '')} onClick={() => { setPaused(true); setIdx(i); }}
+                                className={`shrink-0 h-2.5 rounded-full transition-all ${i === idx ? 'w-8 bg-lime-200' : 'w-2.5 bg-white/40 hover:bg-white/70'}`} />
+                        ))}
+                    </div>
+                    <span className="shrink-0 text-[13px] font-bold text-[#E6DEFF]">{idx + 1} / {n}</span>
+                    <button type="button" aria-label="Next course" onClick={() => { setPaused(true); go(1); }} className="press shrink-0 w-10 h-10 rounded-full bg-brand-mid text-white inline-flex items-center justify-center"><ChevronRight size={18} /></button>
+                </div>
+            )}
+        </section>
+    );
+};
+
+const FREE_SHOWN = 3;
+
+const LandingPage: React.FC<LandingPageProps> = ({ onLoginClick, onSignupClick, onGetStarted, isAuthenticated = false, paidCourses = [] }) => {
+    const [allFree, setAllFree] = useState(false);
+    const insideSlides = React.useMemo(() => [...COURSE_DEFS.map(insideFree), ...paidCourses.map(c => insidePaid(c, isAuthenticated))], [paidCourses, isAuthenticated]);
     const [isDark, setIsDark] = useState(() => {
         return document.documentElement.classList.contains('dark');
     });
@@ -262,14 +370,6 @@ const LandingPage: React.FC<LandingPageProps> = ({ onLoginClick, onSignupClick, 
     };
 
     const start = onSignupClick || onGetStarted;
-    const modules = [
-        { n: 1, title: 'What AI really is', text: 'AI, machine learning, deep learning and generative AI, in plain language.', img: '/thumb/m1-l1.jpg' },
-        { n: 2, title: 'How to talk to AI', text: 'Ask clearly, improve answers, and work from your own text.', img: '/thumb/m2-l1.jpg' },
-        { n: 3, title: 'Make AI work for you', text: 'Four everyday jobs: brainstorm, draft, summarise and automate.', img: '/thumb/m3-l1.jpg' },
-        { n: 4, title: 'When AI gets it wrong', text: 'Hallucinations, real cases, and how to fact-check.' },
-        { n: 5, title: 'Fair and private', text: 'How bias gets in, and how to protect information.' },
-        { n: 6, title: 'Using AI responsibly', text: 'Green, amber, red, and your 30-day plan.' },
-    ];
     const features = [
         { icon: BookOpen, tone: 'bg-brand-soft text-brand', title: 'AI ICT Syllabus Generator', text: 'Type any technology topic and AI drafts a structured syllabus, from networking and databases to cybersecurity and programming.' },
         { icon: MessageSquare, tone: 'bg-lime-100 text-lime-800', title: 'Real-time ICT Code Tutor', text: 'Instant explanations of code, bugs and database schemas, right beside the video.' },
@@ -414,7 +514,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onLoginClick, onSignupClick, 
                     <p className="m-0 text-[12px] font-extrabold tracking-[0.08em] uppercase text-brand dark:text-violet-300">Free courses</p>
                     <h2 id="free-courses-title" className="mt-1 mb-0 text-[22px] sm:text-[26px] font-extrabold tracking-[-0.02em] leading-tight">Pick a course. Every one is free, with a certificate.</h2>
                     <div className="mt-5 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
-                        {COURSE_DEFS.map(d => (
+                        {(allFree ? COURSE_DEFS : COURSE_DEFS.slice(0, FREE_SHOWN)).map(d => (
                             <Link key={d.slug} to={`/free/${d.slug}`} className="lift press rounded-[22px] bg-panel dark:bg-night-3/60 p-5 flex flex-col no-underline text-ink dark:text-white">
                                 <span className="self-start px-2.5 py-1 rounded-full bg-brand-soft dark:bg-night-3 text-brand dark:text-violet-200 text-[11px] font-extrabold">{d.badge}</span>
                                 <h3 className="mt-3 mb-0 text-[18px] font-extrabold tracking-[-0.01em] leading-snug">{d.COURSE.short}</h3>
@@ -427,6 +527,15 @@ const LandingPage: React.FC<LandingPageProps> = ({ onLoginClick, onSignupClick, 
                             </Link>
                         ))}
                     </div>
+                    {COURSE_DEFS.length > FREE_SHOWN && (
+                        <div className="mt-5 flex justify-center">
+                            <button type="button" onClick={() => { if (allFree) document.getElementById('free-courses')?.scrollIntoView({ behavior: 'smooth' }); setAllFree(v => !v); }} aria-expanded={allFree}
+                                className="press inline-flex items-center gap-2 h-12 pl-6 pr-2 rounded-full bg-night text-white dark:bg-lime-200 dark:text-night text-[15px] font-extrabold">
+                                {allFree ? 'Show fewer courses' : `See all ${COURSE_DEFS.length} free courses`}
+                                <span className="w-8 h-8 rounded-full bg-lime-200 text-night dark:bg-night dark:text-lime-200 inline-flex items-center justify-center"><ArrowRight size={15} className={allFree ? '-rotate-90' : 'rotate-90'} /></span>
+                            </button>
+                        </div>
+                    )}
                 </section>
 
                 {/* TRUST STRIP */}
@@ -444,39 +553,8 @@ const LandingPage: React.FC<LandingPageProps> = ({ onLoginClick, onSignupClick, 
                     ))}
                 </section>
 
-                {/* COURSE BANNER */}
-                <section id="course" className="scroll-mt-24 relative overflow-hidden rounded-[32px] sm:rounded-[36px] bg-brand text-white px-6 sm:px-14 py-10 sm:py-[52px]">
-                    <span aria-hidden="true" className="absolute -right-[120px] -top-[140px] w-[440px] h-[440px] rounded-full bg-brand-mid" />
-                    <div className="relative flex flex-wrap items-end justify-between gap-5">
-                        <div className="max-w-[640px]">
-                            <p className="m-0 text-[13px] font-extrabold tracking-[0.14em] uppercase text-lime-200">Inside AI Fundamentals</p>
-                            <h2 className="mt-2.5 mb-0 text-[32px] sm:text-[44px] leading-[1.08] font-extrabold tracking-[-0.03em]">From "what is AI?" to using it every day.</h2>
-                            <p className="mt-3 mb-0 text-[16px] sm:text-[17px] leading-relaxed text-[#E6DEFF]">Short videos, a "Try it" exercise in every lesson, and examples from everyday life here.</p>
-                        </div>
-                        <Link to="/free/ai-fundamentals" className="press inline-flex items-center h-[52px] px-6 rounded-full bg-white text-brand text-[15px] font-extrabold no-underline">Start module 1</Link>
-                    </div>
-                    <div className="relative mt-8 grid grid-cols-1 md:grid-cols-3 gap-3.5">
-                        {modules.slice(0, 3).map(m => (
-                            <article key={m.n} className="lift bg-white text-ink rounded-[24px] p-2.5">
-                                <img src={m.img} alt="" loading="lazy" className="w-full aspect-video object-cover rounded-[16px] block bg-brand-soft" />
-                                <div className="px-2 pt-3 pb-2">
-                                    <p className="m-0 text-[12px] font-extrabold text-brand">MODULE {m.n}</p>
-                                    <h3 className="mt-1 mb-0 text-[17px] font-extrabold tracking-[-0.01em]">{m.title}</h3>
-                                    <p className="mt-1 mb-0 text-[13px] leading-normal text-[#6B6680]">{m.text}</p>
-                                </div>
-                            </article>
-                        ))}
-                    </div>
-                    <div className="relative mt-3.5 grid grid-cols-1 md:grid-cols-3 gap-3.5">
-                        {modules.slice(3).map(m => (
-                            <div key={m.n} className="bg-brand-mid rounded-[20px] p-[18px]">
-                                <p className="m-0 text-[12px] font-extrabold text-lime-200">MODULE {m.n}</p>
-                                <p className="mt-1 mb-0 text-[16px] font-extrabold">{m.title}</p>
-                                <p className="mt-1 mb-0 text-[13px] text-[#E6DEFF]">{m.text}</p>
-                            </div>
-                        ))}
-                    </div>
-                </section>
+                {/* INSIDE EACH COURSE: rolls through every course, free and ready paid ones */}
+                <InsideCourses slides={insideSlides} />
 
                 {/* HOW IT WORKS */}
                 <section id="how" className="scroll-mt-24">
@@ -507,19 +585,6 @@ const LandingPage: React.FC<LandingPageProps> = ({ onLoginClick, onSignupClick, 
                             <h3 className="mt-5 mb-0 text-[19px] font-extrabold">3. Earn your certificate</h3>
                             <p className="mt-1.5 mb-0 text-[14px] leading-relaxed text-[#6B6680] dark:text-slate-400">Pass each module quiz and the final test. Your certificate is issued instantly and can be verified online.</p>
                         </div>
-                    </div>
-                    <div className="mt-4 grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-                        {[
-                            { v: '6 hrs', t: 'Total learning time, most finish in 1–2 weeks', c: 'bg-white dark:bg-night-2' },
-                            { v: '3×', t: 'Live classes every week', c: 'bg-white dark:bg-night-2' },
-                            { v: '20', t: 'Questions in the final test, 80% to pass', c: 'bg-white dark:bg-night-2' },
-                            { v: 'UGX 0', t: 'For the course and the certificate', c: 'bg-lime-200 text-night' },
-                        ].map(x => (
-                            <div key={x.v} className={`${x.c} rounded-[22px] px-5 py-[18px]`}>
-                                <p className="m-0 text-[30px] font-extrabold tracking-[-0.03em]">{x.v}</p>
-                                <p className={`mt-0.5 mb-0 text-[13px] font-semibold ${x.c.includes('lime') ? 'text-lime-900' : 'text-[#6B6680] dark:text-slate-400'}`}>{x.t}</p>
-                            </div>
-                        ))}
                     </div>
                 </section>
 
