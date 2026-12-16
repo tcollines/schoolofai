@@ -6,7 +6,7 @@ export const META = {
   title: 'Get Hired with AI: CV, Cover Letter and Interview',
   short: 'Get Hired with AI',
   tagline: 'Use AI as your career coach: read job adverts like a recruiter, write an honest CV and cover letter that fit the job, apply smartly, avoid job scams, and practise interviews until you feel ready. Free, with a certificate.',
-  hours: 'About 2 hours',
+  hours: '2 hours',
   level: 'Beginner',
   heroTitle: 'Your skills, clearly told. Your next job, closer.',
   spokenToWritten: [['C V', 'CV'], ['Chat G P T', 'ChatGPT'], ['What\'s App', 'WhatsApp'], ['P D F', 'PDF'], ['S T A R', 'STAR']],

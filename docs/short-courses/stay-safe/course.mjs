@@ -6,7 +6,7 @@ export const META = {
   title: 'Stay Safe: Spot Scams, AI Fakes and Protect Your Money',
   short: 'Stay Safe Online',
   tagline: 'Scammers now use AI voices, fake videos and clever messages. Learn the tricks, practise spotting them, protect your mobile money and accounts, and know exactly what to do if you are tricked. Free, for everyone, with a certificate.',
-  hours: 'About 2 hours',
+  hours: '2 hours',
   level: 'Everyone',
   heroTitle: 'Stop. Check. Talk. Keep your money and your family safe.',
   spokenToWritten: [['What\'s App', 'WhatsApp'], ['P I N', 'PIN'], ['O T P', 'OTP'], ['S I M', 'SIM'], ['S M S', 'SMS']],

@@ -6,7 +6,7 @@ export const META = {
   title: 'Social Media and Digital Marketing for Small Business',
   short: 'Digital Marketing',
   tagline: 'Grow a small business online: know your customer, get found on Google Maps, sell on WhatsApp, make posts and short videos with your phone, plan, advertise on a small budget, and measure what works. Free, practical, with a certificate.',
-  hours: 'About 3 hours',
+  hours: '3 hours',
   level: 'Beginner to intermediate',
   heroTitle: 'Turn your phone into your best salesperson.',
   quizNote: 'A short quiz after each part, then the final assessment.',

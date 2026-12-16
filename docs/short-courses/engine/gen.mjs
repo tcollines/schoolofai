@@ -72,7 +72,7 @@ const totalMinutes = META.totalMinutes || Math.round((videoMin + nLessons * 6 + 
 
 const COURSE = {
     slug: META.slug, title: META.title, short: META.short, tagline: META.tagline,
-    hours: META.hours, totalMinutes, level: META.level, language: 'English', sponsor: 'Welile Technologies', unit: 'lesson',
+    hours: META.hours, totalMinutes, level: META.level, language: 'English', sponsor: 'Welile Technologies', unit: 'part',
     heroTitle: META.heroTitle, trailerUrl: `/video/${P}0-l1.mp4`, trailerPoster: `/thumb/${P}0-l1.jpg`, trailerWide: true,
     quizNote: META.quizNote || (MODULES.every(m => m.lessons.length === 2) ? 'A short quiz after every two lessons, then the final assessment.' : 'A short quiz after each part, then the final assessment.'),
     passModule: 70, passFinal: 80, finalQuestions: 20, finalAttemptsPer24h: 3,

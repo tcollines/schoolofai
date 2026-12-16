@@ -7,7 +7,7 @@ export const META = {
   title: 'ChatGPT Essentials: Get Real Work Done with ChatGPT',
   short: 'ChatGPT Essentials',
   tagline: 'Learn to use ChatGPT well: ask clearly, get useful answers for work, study and business, check what it tells you, and keep your information safe. Free, on any phone, with a certificate at the end.',
-  hours: 'About 2 hours',
+  hours: '2 hours',
   level: 'Beginner',
   heroTitle: 'Use ChatGPT with skill, and stay in charge.',
   welcomeBlurb: 'Who the course is for, what you will be able to do, and how to earn the certificate.',

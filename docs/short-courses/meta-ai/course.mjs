@@ -7,7 +7,7 @@ export const META = {
   title: 'Meta AI: Use the AI Inside WhatsApp, Facebook and Instagram',
   short: 'Meta AI',
   tagline: 'The AI assistant is already inside the apps you use every day. Learn to ask it well, create images, use it for your family and your business, and keep your chats private and safe. Free, on your phone, with a certificate.',
-  hours: 'About 2 hours',
+  hours: '2 hours',
   level: 'Beginner',
   heroTitle: 'The AI already in your WhatsApp, used well.',
   spokenToWritten: [['Meta A I', 'Meta AI'], ['What\'s App', 'WhatsApp'], ['Wi-Fi', 'Wi-Fi']],
