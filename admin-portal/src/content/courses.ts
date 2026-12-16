@@ -9,6 +9,11 @@ import * as staySafe from './staySafeCourse';
 import * as getHired from './getHiredCourse';
 import * as studySmarter from './studySmarterCourse';
 import * as smallBusiness from './smallBusinessCourse';
+import * as teachers from './teachersCourse';
+import * as farming from './farmingCourse';
+import * as familyMoney from './familyMoneyCourse';
+import * as officeSkills from './officeSkillsCourse';
+import * as shortVideos from './shortVideosCourse';
 
 export interface AdminCourse {
     slug: string;
@@ -20,6 +25,7 @@ export interface AdminCourse {
 const make = (COURSE: any, MODULES: fundamentals.CourseModuleDef[]): AdminCourse => ({ slug: COURSE.slug, COURSE, MODULES, ALL_ITEMS: MODULES.flatMap(m => m.items) });
 
 export const ADMIN_COURSES: AdminCourse[] = [make(fundamentals.COURSE, fundamentals.MODULES), make(gemini.COURSE, gemini.MODULES), make(digital.COURSE, digital.MODULES),
-    make(chatgpt.COURSE, chatgpt.MODULES), make(metaAi.COURSE, metaAi.MODULES), make(marketing.COURSE, marketing.MODULES), make(staySafe.COURSE, staySafe.MODULES), make(getHired.COURSE, getHired.MODULES), make(studySmarter.COURSE, studySmarter.MODULES), make(smallBusiness.COURSE, smallBusiness.MODULES)];
+    make(chatgpt.COURSE, chatgpt.MODULES), make(metaAi.COURSE, metaAi.MODULES), make(marketing.COURSE, marketing.MODULES), make(staySafe.COURSE, staySafe.MODULES), make(getHired.COURSE, getHired.MODULES), make(studySmarter.COURSE, studySmarter.MODULES), make(smallBusiness.COURSE, smallBusiness.MODULES),
+    make(teachers.COURSE, teachers.MODULES), make(farming.COURSE, farming.MODULES), make(familyMoney.COURSE, familyMoney.MODULES), make(officeSkills.COURSE, officeSkills.MODULES), make(shortVideos.COURSE, shortVideos.MODULES)];
 export const adminCourse = (slug?: string | null): AdminCourse => ADMIN_COURSES.find(c => c.slug === slug) || ADMIN_COURSES[0];
 export const ALL_COURSE_ITEMS = ADMIN_COURSES.flatMap(c => c.ALL_ITEMS);

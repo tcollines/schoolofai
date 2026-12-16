@@ -11,6 +11,11 @@ Five short certified courses built on the same engine as AI Fundamentals, Gemini
 | get-hired | get-hired-with-ai | HIRE | 6 |
 | study-smarter | study-smarter-with-ai | STDY | 6 |
 | small-business | small-business-with-ai | BUSN | 6 |
+| teachers | ai-for-teachers | TEAC | 6 |
+| farming | farming-with-ai | FARM | 6 |
+| family-money | family-money-and-savings | MONY | 6 |
+| office-skills | office-skills-with-ai | OFIS | 6 |
+| short-videos | short-videos-with-ai | VIDS | 6 |
 
 Each course is one source file, `<folder>/course.mjs` (META, MODULES with quizzes, LESSONS with slides and spoken beats, FINAL pool of 30+ questions). Everything else is generated from it.
 

@@ -24,7 +24,12 @@ const EXTRA_WORDS: Record<string, string> = {
     'stay-safe-online': 'scam fraud mobile money safety deepfake privacy security',
     'get-hired-with-ai': 'cv resume job interview career cover letter',
     'study-smarter-with-ai': 'study exam revision students school flashcards uce uace',
-    'small-business-with-ai': 'business start profit price records money shop entrepreneur'
+    'small-business-with-ai': 'business start profit price records money shop entrepreneur',
+    'ai-for-teachers': 'teacher lesson plan test report school',
+    'farming-with-ai': 'farm farming crops animals harvest market',
+    'family-money-and-savings': 'money budget savings vsla sacco loan fees',
+    'office-skills-with-ai': 'email gmail excel spreadsheet documents office drive calendar',
+    'short-videos-with-ai': 'video tiktok reels shorts capcut content creator'
 };
 
 /** First lesson's thumbnail (the welcome video is item 0). */

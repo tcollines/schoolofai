@@ -10,6 +10,11 @@ import * as staySafe from './staySafeCourse';
 import * as getHired from './getHiredCourse';
 import * as studySmarter from './studySmarterCourse';
 import * as smallBusiness from './smallBusinessCourse';
+import * as teachers from './teachersCourse';
+import * as farming from './farmingCourse';
+import * as familyMoney from './familyMoneyCourse';
+import * as officeSkills from './officeSkillsCourse';
+import * as shortVideos from './shortVideosCourse';
 import type { CourseItem, CourseModuleDef } from './aiFundamentals';
 
 export type CourseInfo = typeof fundamentals.COURSE;
@@ -62,7 +67,12 @@ export const COURSE_DEFS: CourseDef[] = [
     build(staySafe.COURSE as unknown as CourseInfo, staySafe.MODULES, { launchGate: false, hasLive: false, certPrefix: 'SAFE', badge: 'For everyone', pitch: 'Stay Safe Online: about two hours. Spot mobile money scams, AI voice and video fakes, and protect your accounts and money.', heroImage: '/hero/stay-safe-online.webp' }),
     build(getHired.COURSE as unknown as CourseInfo, getHired.MODULES, { launchGate: false, hasLive: false, certPrefix: 'HIRE', badge: 'Careers', pitch: 'Get Hired with AI: about two hours. Write an honest CV and cover letter that fit the job, avoid job scams, and practise interviews with AI.', heroImage: '/hero/get-hired-with-ai.webp' }),
     build(studySmarter.COURSE as unknown as CourseInfo, studySmarter.MODULES, { launchGate: false, hasLive: false, certPrefix: 'STDY', badge: 'For students', pitch: 'Study Smarter with AI: about two hours. Use AI as an honest study partner: understand hard topics, make flashcards, plan your week and revise for exams.', heroImage: '/hero/study-smarter-with-ai.webp' }),
-    build(smallBusiness.COURSE as unknown as CourseInfo, smallBusiness.MODULES, { launchGate: false, hasLive: false, certPrefix: 'BUSN', badge: 'Entrepreneurs', pitch: 'Small Business with AI: about two hours. Test an idea, find customers, price for profit, keep simple records and check your profit every week.', heroImage: '/hero/small-business-with-ai.webp' })
+    build(smallBusiness.COURSE as unknown as CourseInfo, smallBusiness.MODULES, { launchGate: false, hasLive: false, certPrefix: 'BUSN', badge: 'Entrepreneurs', pitch: 'Small Business with AI: about two hours. Test an idea, find customers, price for profit, keep simple records and check your profit every week.', heroImage: '/hero/small-business-with-ai.webp' }),
+    build(teachers.COURSE as unknown as CourseInfo, teachers.MODULES, { launchGate: false, hasLive: false, certPrefix: 'TEAC', badge: 'For teachers', pitch: 'AI for Teachers: about two hours. Plan lessons from your syllabus, make worksheets and tests, write report comments and support every learner.', heroImage: '/hero/ai-for-teachers.webp' }),
+    build(farming.COURSE as unknown as CourseInfo, farming.MODULES, { launchGate: false, hasLive: false, certPrefix: 'FARM', badge: 'For farmers', pitch: 'Farming with AI: about two hours. Plan the season, keep farm records, sell well, describe crop and animal problems and avoid fake inputs.', heroImage: '/hero/farming-with-ai.webp' }),
+    build(familyMoney.COURSE as unknown as CourseInfo, familyMoney.MODULES, { launchGate: false, hasLive: false, certPrefix: 'MONY', badge: 'Money', pitch: 'Family Money and Savings Groups: about two hours. Budget, plan for school fees, borrow carefully and keep clean savings group records.', heroImage: '/hero/family-money-and-savings.webp' }),
+    build(officeSkills.COURSE as unknown as CourseInfo, officeSkills.MODULES, { launchGate: false, hasLive: false, certPrefix: 'OFIS', badge: 'Work skills', pitch: 'Office Skills with AI: about two hours. Write emails and documents, organise files and your calendar, and build simple spreadsheets.', heroImage: '/hero/office-skills-with-ai.webp' }),
+    build(shortVideos.COURSE as unknown as CourseInfo, shortVideos.MODULES, { launchGate: false, hasLive: false, certPrefix: 'VIDS', badge: 'Creators', pitch: 'Short Videos with AI: about two hours. Write hooks and scripts, film on your phone, edit, caption and post honestly.', heroImage: '/hero/short-videos-with-ai.webp' })
 ];
 
 export const DEFAULT_COURSE_SLUG = fundamentals.COURSE.slug;

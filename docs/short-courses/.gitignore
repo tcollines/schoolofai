@@ -1,2 +1,9 @@
 work/
 beats.json
+# final exam pools and their SQL stay off the public repository
+*/final.private.mjs
+teachers/migration.sql
+farming/migration.sql
+family-money/migration.sql
+office-skills/migration.sql
+short-videos/migration.sql

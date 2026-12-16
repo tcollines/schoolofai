@@ -23,7 +23,22 @@ const SCENES = {
     props: [['📚', 70, 110, 150, -8], ['🧠', 960, 110, 150, 8], ['🗂️', 980, 600, 140, -6], ['✏️', 90, 620, 130, 10]] },
   'small-business-with-ai': { bg: ['#fefce8', '#fde68a', '#ca8a04'], app: 'Business coach', dot: '#ca8a04',
     chat: [['me', 'Chapati costs me 600 to make. I sell at 1,000. Rent is 300,000 a month'], ['ai', 'Profit is 400 per chapati. Break-even: 750 chapatis a month, about 25 a day.'], ['me', 'This week: sales 210,000, costs 150,000'], ['ok', '✓ Weekly profit 60,000']],
-    props: [['🏪', 70, 110, 150, -8], ['🧮', 960, 110, 150, 8], ['📒', 980, 600, 140, -6], ['🛒', 90, 620, 130, 10]] }
+    props: [['🏪', 70, 110, 150, -8], ['🧮', 960, 110, 150, 8], ['📒', 980, 600, 140, -6], ['🛒', 90, 620, 130, 10]] },
+  'ai-for-teachers': { bg: ['#fff1f2', '#fecdd3', '#e11d48'], app: 'Teaching assistant', dot: '#e11d48',
+    chat: [['me', 'Plan a 40 minute P6 lesson on the water cycle. 60 learners, board only'], ['ai', 'Objectives, two group activities, and a 3 question check.'], ['me', 'Add a marking guide'], ['ok', '✓ Lesson plan ready · checked by teacher']],
+    props: [['🍎', 70, 110, 150, -8], ['📘', 960, 110, 150, 8], ['✏️', 980, 600, 140, -6], ['🎓', 90, 620, 130, 10]] },
+  'farming-with-ai': { bg: ['#f7fee7', '#d9f99d', '#65a30d'], app: 'Farm helper', dot: '#65a30d',
+    chat: [['me', 'Half an acre of beans near Gulu. Rains start in April'], ['ai', 'Here is a month by month plan and a cost list.'], ['me', 'Write a selling message for 100 kg'], ['ok', '✓ Season plan · Records · Message ready']],
+    props: [['🌱', 70, 110, 150, -8], ['🌽', 960, 110, 150, 8], ['🧺', 980, 600, 140, -6], ['🌦️', 90, 620, 130, 10]] },
+  'family-money-and-savings': { bg: ['#ecfeff', '#a5f3fc', '#0891b2'], app: 'Money helper', dot: '#0891b2',
+    chat: [['me', 'School fees of 600,000 are due in 6 months'], ['ai', 'Set aside 100,000 each month.'], ['me', 'Total our group savings for this meeting'], ['ok', '✓ Book matches cash: 250,000']],
+    props: [['💰', 70, 110, 150, -8], ['🏺', 960, 110, 150, 8], ['📒', 980, 600, 140, -6], ['🤝', 90, 620, 130, 10]] },
+  'office-skills-with-ai': { bg: ['#f8fafc', '#cbd5e1', '#475569'], app: 'Office helper', dot: '#475569',
+    chat: [['me', 'Make this email polite and clear. Keep my facts'], ['ai', 'Subject: March sales report. Good morning...'], ['me', 'What formula totals column E?'], ['ai', '=SUM(E2:E20)']],
+    props: [['✉️', 70, 110, 150, -8], ['📄', 960, 110, 150, 8], ['📊', 980, 600, 140, -6], ['🗂️', 90, 620, 130, 10]] },
+  'short-videos-with-ai': { bg: ['#fdf4ff', '#f5d0fe', '#c026d3'], app: 'Video planner', dot: '#c026d3',
+    chat: [['me', 'Five honest hooks for a video about storing beans'], ['ai', '1. Weevils in your beans? Try this before you store them.'], ['me', 'Write it as a 30 second script'], ['ok', '✓ Script and shot list ready']],
+    props: [['🎬', 70, 110, 150, -8], ['📱', 960, 110, 150, 8], ['✂️', 980, 600, 140, -6], ['💡', 90, 620, 130, 10]] }
 };
 const page = (s) => `<html><head><style>
 *{box-sizing:border-box;margin:0}
