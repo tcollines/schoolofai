@@ -1,6 +1,5 @@
 # Narration for the short courses (docs/short-courses/<course>/course.mjs).
-# Two calm presenters take turns slide by slide (female Ava, male Andrew; the welcome starts with Ava, and each
-# lesson starts with the other voice than the one before). Every beat is spoken slower than normal, levelled so both
+# One calm narrator per course (female Ava or male Andrew, see COURSE_VOICE). Every beat is spoken slower than normal, levelled so both
 # voices sit at the same loudness, joined with unhurried pauses, then mastered (clean-up EQ, gentle de-essing,
 # two-stage compression, loudness to -16 LUFS / -1.5 dBTP). Writes work/<id>.wav and work/<id>.json (beat start times).
 # usage: python tts.py <courseDir> <ffmpeg> [lesson ids...]     (run `node engine/dump.mjs <courseDir>` first)
@@ -25,8 +24,11 @@ def mean_db(path):
     out = subprocess.run([FF, '-hide_banner', '-i', path, '-af', 'volumedetect', '-f', 'null', '-'], capture_output=True, text=True).stderr
     return float(re.findall(r'mean_volume: (-?[\d.]+) dB', out)[-1])
 
+# One narrator for a whole course (never mixed inside a course); courses alternate female and male.
+COURSE_VOICE = {'chatgpt': 0, 'meta-ai': 1, 'digital-marketing': 0, 'stay-safe': 1, 'get-hired': 0}
+
 def voice_of(L, si):
-    return VOICES[(L['n'] + si) % 2]
+    return VOICES[COURSE_VOICE.get(os.path.basename(os.path.normpath(CDIR)), 0)]
 
 async def speak(text, path, v):
     if os.path.exists(path) and os.path.getsize(path) > 1000: return
