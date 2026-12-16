@@ -82,7 +82,7 @@ const FreeCoursePage: React.FC = () => {
                     <ol className="mt-6 grid gap-2.5 max-w-xl" aria-label="How it works">
                         {[
                             ['1', 'Register free', 'One minute, on any phone.'],
-                            ['2', 'Learn your way', def.hasLive ? 'Recorded lessons any time. Two live classes a week, Wed and Fri at 2:00 pm, are optional.' : `Short recorded ${unit}s, any time, on any phone. Try the practice task after each one.`],
+                            ['2', 'Learn your way', def.hasLive ? 'Recorded lessons any time. Two live classes a week, Wed and Fri at 2:00 pm, are optional.' : `Short recorded ${unit === 'part' ? 'lesson' : unit}s, any time, on any phone. Try the practice task after each one.`],
                             ['3', 'Get certified', 'Pass the final assessment and download your free certificate.']
                         ].map(([n, t, d]) => (
                             <li key={n} className="flex items-start gap-3">

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../src/lib/supabaseClient';
 import WelileTechLink from './learn/WelileTechLink';
@@ -30,7 +30,9 @@ import {
     CreditCard,
     Headphones,
     Plus,
-    Menu
+    Menu,
+    ChevronLeft,
+    ChevronRight
 } from 'lucide-react';
 import { formatAmount, getCurrencyPreference, setCurrencyPreference, getExchangeRate, CurrencyType } from '../src/lib/currency';
 import { Programme, loadProgrammes, programmeDates, programmePhase } from '../src/lib/programmes';
@@ -39,7 +41,9 @@ import { COURSE_DEFS, CourseDef } from '../src/content/courses';
 
 /** One slide of the front page showcase: a free course or a free programme (such as Beyond Class). */
 interface ShowSlide {
-    key: string; tab: string; badge: string; pitch: string; cta: string; to: string; chips: string[]; hasLive: boolean;
+    key: string; tab: string; badge: string;
+    /** the big headline (course or programme name) and the lime line under it */
+    title: string; sub: string; pitch: string; cta: string; to: string; chips: string[]; hasLive: boolean;
     /** photo that fades into the dark background; 'portrait' photos stand on the right at their own width */
     image?: string; imageFit?: 'wide' | 'portrait'; imagePos?: string;
 }
@@ -48,11 +52,12 @@ interface ShowSlide {
 const courseChips = (d: CourseDef): string[] => {
     const unit = ((d.COURSE as { unit?: string }).unit) || 'module';
     const n = d.MODULES.filter(m => m.number > 0).length;
-    return [`${n} short ${unit}s`, unit === 'module' ? 'Quiz after every module' : 'Quizzes as you go', d.hasLive ? 'Live classes or self-paced' : 'Self-paced, any time', 'Free certificate'];
+    return [unit === 'part' ? `${d.lessonCount} short lessons` : `${n} short ${unit}s`, unit === 'module' ? 'Quiz after every module' : 'Quizzes as you go', d.hasLive ? 'Live classes or self-paced' : 'Self-paced, any time', 'Free certificate'];
 };
 
 const courseSlide = (d: CourseDef, i: number): ShowSlide => ({
-    key: d.slug, tab: d.COURSE.short, badge: d.badge, pitch: d.pitch, to: `/free/${d.slug}`, chips: courseChips(d), hasLive: d.hasLive,
+    key: d.slug, tab: d.COURSE.short, badge: d.badge,
+    title: d.COURSE.short, sub: (d.COURSE as { heroTitle?: string }).heroTitle || 'Learn to use AI with confidence.', pitch: d.pitch, to: `/free/${d.slug}`, chips: courseChips(d), hasLive: d.hasLive,
     cta: i === 0 ? 'Study AI for free' : `Study ${d.COURSE.short} for free`, image: d.heroImage, imageFit: 'wide',
 });
 
@@ -63,7 +68,7 @@ const programmeSlide = (p: Programme): ShowSlide => {
     const phase = programmePhase(p);
     const dates = programmeDates(p);
     return {
-        key: `programme:${p.slug}`, tab: p.short_title, badge: phase === 'running' ? 'On now' : phase === 'ended' ? 'Recordings' : 'Coming up',
+        key: `programme:${p.slug}`, tab: p.short_title, title: p.short_title, sub: p.tagline || p.title, badge: phase === 'running' ? 'On now' : phase === 'ended' ? 'Recordings' : 'Coming up',
         pitch: `${p.short_title}: ${p.tagline || p.title}.${p.summary ? ` ${p.summary}` : ''}`.replace('..', '.'),
         to: `/programmes/${p.slug}`, cta: p.registration_open ? `Register free for ${p.short_title}` : `See ${p.short_title}`,
         chips: [dates, '100% online', 'Free certificate'].filter(Boolean), hasLive: false,
@@ -173,6 +178,31 @@ const LandingPage: React.FC<LandingPageProps> = ({ onLoginClick, onSignupClick, 
         const t = window.setTimeout(() => setShowIdx(i => (i + 1) % slides.length), SHOWCASE_MS);
         return () => window.clearTimeout(t);
     }, [showIdx, showPaused, slides.length]);
+    const go = (step: number) => setShowIdx(i => (i + step + slides.length) % slides.length);
+    // Keep the chosen course's tab in view in the sideways row
+    const tabRow = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        const row = tabRow.current; const tab = row?.querySelector<HTMLElement>(`[data-idx="${showIdx}"]`);
+        if (row && tab) { const r = row.getBoundingClientRect(), t = tab.getBoundingClientRect(); row.scrollTo({ left: row.scrollLeft + (t.left - r.left) - (r.width - t.width) / 2, behavior: 'smooth' }); }
+    }, [showIdx]);
+    // Mouse drag on the tab row (touch already scrolls natively); a drag never counts as a click
+    const drag = useRef({ on: false, x: 0, left: 0, moved: false });
+    const onDragStart = (e: React.PointerEvent) => { if (e.pointerType !== 'mouse' || !tabRow.current) return; drag.current = { on: true, x: e.clientX, left: tabRow.current.scrollLeft, moved: false }; };
+    const onDragMove = (e: React.PointerEvent) => {
+        if (!drag.current.on || !tabRow.current) return;
+        const dx = e.clientX - drag.current.x; if (Math.abs(dx) > 4) drag.current.moved = true;
+        tabRow.current.scrollLeft = drag.current.left - dx;
+    };
+    const onDragEnd = () => { drag.current.on = false; };
+    const onDragClick = (e: React.MouseEvent) => { if (drag.current.moved) { e.stopPropagation(); e.preventDefault(); drag.current.moved = false; } };
+    // Swipe left or right on the course text to move between courses on a phone
+    const swipe = useRef<{ x: number; y: number } | null>(null);
+    const onSwipeStart = (e: React.TouchEvent) => { if ((e.target as HTMLElement).closest('[role="tablist"]')) return; swipe.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }; };
+    const onSwipeEnd = (e: React.TouchEvent) => {
+        const s0 = swipe.current; swipe.current = null; if (!s0) return;
+        const dx = e.changedTouches[0].clientX - s0.x, dy = e.changedTouches[0].clientY - s0.y;
+        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) { setShowPaused(true); go(dx < 0 ? 1 : -1); }
+    };
     const [inquiryName, setInquiryName] = useState('');
     const [inquiryEmail, setInquiryEmail] = useState('');
     const [inquiryMessage, setInquiryMessage] = useState('');
@@ -330,11 +360,13 @@ const LandingPage: React.FC<LandingPageProps> = ({ onLoginClick, onSignupClick, 
                         <p className="m-0 inline-flex flex-wrap items-center gap-1.5 px-3.5 py-2 rounded-full bg-night-3 text-[12px] font-extrabold tracking-[0.08em] uppercase text-lime-200">
                             Free courses, sponsored by <WelileTechLink />
                         </p>
-                        <h1 className="mt-5 mb-0 text-[40px] sm:text-[48px] lg:text-[56px] xl:text-[64px] leading-[1.02] font-extrabold tracking-[-0.035em]">
-                            Learn to use AI<br /><span className="text-lime-200">with confidence.</span>
+                        {/* The headline follows the course on show: its name, then its promise in lime */}
+                        <h1 key={`h-${show.key}`} className="mt-5 mb-0 motion-safe:animate-[tour-in_.35s_ease-out]">
+                            <span className="block text-[38px] sm:text-[46px] lg:text-[54px] xl:text-[60px] leading-[1.02] font-extrabold tracking-[-0.035em]">{show.title}</span>
+                            <span className="block mt-2 text-[22px] sm:text-[26px] lg:text-[30px] leading-[1.15] font-extrabold tracking-[-0.02em] text-lime-200 max-w-[560px]">{show.sub}</span>
                         </h1>
                         {/* Running free courses: one slide per course, rotating; the orb and colours stay the same */}
-                        <div aria-roledescription="carousel" aria-label="Free courses" onMouseEnter={() => setShowPaused(true)} onMouseLeave={() => setShowPaused(false)} onFocus={() => setShowPaused(true)} onBlur={() => setShowPaused(false)}>
+                        <div aria-roledescription="carousel" aria-label="Free courses" onTouchStart={onSwipeStart} onTouchEnd={onSwipeEnd} onMouseEnter={() => setShowPaused(true)} onMouseLeave={() => setShowPaused(false)} onFocus={() => setShowPaused(true)} onBlur={() => setShowPaused(false)}>
                             <div key={show.key} aria-live={showPaused ? 'polite' : 'off'} className="motion-safe:animate-[tour-in_.35s_ease-out]">
                                 <p className="mt-5 mb-0 text-[16px] lg:text-[18px] leading-relaxed text-[#CFC8DC] max-w-[520px]">{show.pitch}</p>
                                 <div className="mt-8 flex flex-wrap gap-3">
@@ -353,14 +385,21 @@ const LandingPage: React.FC<LandingPageProps> = ({ onLoginClick, onSignupClick, 
                                 </ul>
                             </div>
                             {slides.length > 1 && (
-                                <div role="tablist" aria-label="Choose a free course or programme" className="mt-6 flex flex-wrap items-center gap-2">
-                                    {slides.map((d, i) => (
-                                        <button key={d.key} type="button" role="tab" aria-selected={i === showIdx} onClick={() => setShowIdx(i)}
-                                            className={`press h-9 px-3.5 rounded-full text-[13px] font-extrabold inline-flex items-center gap-2 ${i === showIdx ? 'bg-lime-200 text-night' : 'bg-night-3 text-[#CFC8DC] hover:text-white'}`}>
-                                            {d.tab}
-                                            <span className={`px-1.5 py-0.5 rounded-full text-[10px] ${i === showIdx ? 'bg-night text-lime-200' : 'bg-night-2 text-lime-200'}`}>{d.badge}</span>
-                                        </button>
-                                    ))}
+                                <div className="mt-6 flex items-center gap-2">
+                                    <button type="button" aria-label="Previous course" onClick={() => go(-1)} className="press shrink-0 w-9 h-9 rounded-full bg-night-3 text-white inline-flex items-center justify-center"><ChevronLeft size={18} /></button>
+                                    {/* One row that scrolls sideways: drag it with the mouse, swipe it on a phone */}
+                                    <div ref={tabRow} role="tablist" aria-label="Choose a free course or programme"
+                                        onPointerDown={onDragStart} onPointerMove={onDragMove} onPointerUp={onDragEnd} onPointerLeave={onDragEnd} onClickCapture={onDragClick}
+                                        className="no-scrollbar min-w-0 flex-1 flex items-center gap-2 overflow-x-auto snap-x cursor-grab active:cursor-grabbing select-none [mask-image:linear-gradient(to_right,black_85%,transparent)] [-webkit-mask-image:linear-gradient(to_right,black_85%,transparent)] pr-8">
+                                        {slides.map((d, i) => (
+                                            <button key={d.key} type="button" role="tab" aria-selected={i === showIdx} data-idx={i} onClick={() => setShowIdx(i)} draggable={false}
+                                                className={`press snap-start shrink-0 h-9 px-3.5 rounded-full text-[13px] font-extrabold inline-flex items-center gap-2 whitespace-nowrap ${i === showIdx ? 'bg-lime-200 text-night' : 'bg-night-3 text-[#CFC8DC] hover:text-white'}`}>
+                                                {d.tab}
+                                                <span className={`px-1.5 py-0.5 rounded-full text-[10px] ${i === showIdx ? 'bg-night text-lime-200' : 'bg-night-2 text-lime-200'}`}>{d.badge}</span>
+                                            </button>
+                                        ))}
+                                    </div>
+                                    <button type="button" aria-label="Next course" onClick={() => go(1)} className="press shrink-0 w-9 h-9 rounded-full bg-night-3 text-white inline-flex items-center justify-center"><ChevronRight size={18} /></button>
                                 </div>
                             )}
                         </div>
