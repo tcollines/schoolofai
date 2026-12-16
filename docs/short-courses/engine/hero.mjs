@@ -1,0 +1,55 @@
+// Feature images for the short courses (front page showcase, course cards): frontend/public/hero/<slug>.png (then webp)
+// usage: CHROME=<chrome> node hero.mjs <outDir>
+import { chromium } from 'playwright-core';
+const OUT = process.argv[2];
+const SCENES = {
+  'chatgpt-essentials': { bg: ['#ecfdf5', '#a7f3d0', '#10b981'], app: 'ChatGPT', dot: '#10a37f',
+    chat: [['me', 'Write a polite reminder to a customer who owes 150,000'], ['ai', 'Hello Mr Okello, I hope you are well. A gentle reminder about...'], ['me', 'Make it shorter, for WhatsApp'], ['ai', 'Done ✓ Want a Luganda version too?']],
+    props: [['📝', 70, 120, 140, -10], ['💡', 960, 110, 150, 8], ['📊', 980, 600, 140, -6], ['✉️', 90, 620, 130, 12]] },
+  'meta-ai': { bg: ['#eff6ff', '#c7d2fe', '#6366f1'], app: 'Meta AI', dot: 'linear-gradient(135deg,#0ea5e9,#a855f7,#ec4899)',
+    chat: [['me', '@Meta AI ideas for my juice stall poster'], ['ai', 'Here are 3 ideas: “Fresh every morning”, ...'], ['me', 'Imagine a bright juice stall at sunrise'], ['img', '🍹🌅']],
+    props: [['💬', 80, 110, 140, -8], ['📸', 960, 120, 140, 10], ['🎨', 980, 610, 140, -6], ['👍', 90, 620, 130, 8]] },
+  'digital-marketing': { bg: ['#fff7ed', '#fed7aa', '#f97316'], app: 'Mama Joy Fashions', dot: '#25d366',
+    chat: [['ai', 'New stock in! Kitenge dresses from 45,000 🎉'], ['me', 'Do you deliver to Ntinda?'], ['ai', 'Yes! Same day, 5,000. Which size?'], ['me', 'Medium please 🙏']],
+    props: [['📈', 70, 110, 150, -8], ['🛍️', 960, 110, 150, 8], ['📣', 990, 600, 140, -10], ['⭐', 90, 620, 130, 10]] },
+  'stay-safe-online': { bg: ['#f0fdfa', '#99f6e4', '#0d9488'], app: 'Messages', dot: '#ef4444',
+    chat: [['ai', 'URGENT: You have received 850,000 by mistake. Send it back now or your line is blocked'], ['flag', '⚠️ Stop. Check your real balance. Call the official number.'], ['me', 'Balance checked. No money came in. Blocked and reported 🚫'], ['ok', '✓ You stayed safe']],
+    props: [['🛡️', 70, 110, 160, -8], ['🔒', 970, 110, 140, 8], ['🕵️', 980, 600, 140, -6], ['📵', 90, 620, 130, 10]] },
+  'get-hired-with-ai': { bg: ['#f5f3ff', '#ddd6fe', '#7c3aed'], app: 'Career coach', dot: '#7c3aed',
+    chat: [['ai', 'Tell me about a time you solved a problem at work.'], ['me', 'During the Christmas rush, customers waited too long...'], ['ai', 'Great STAR answer! Add a number to your result.'], ['ok', '✓ CV ready · Cover letter ready']],
+    props: [['📄', 70, 110, 150, -8], ['💼', 960, 110, 150, 8], ['🤝', 980, 600, 140, -6], ['🎓', 90, 620, 130, 10]] }
+};
+const page = (s) => `<html><head><style>
+*{box-sizing:border-box;margin:0}
+body{width:1200px;height:896px;overflow:hidden;font-family:'DM Sans',-apple-system,sans-serif;position:relative;
+background:radial-gradient(circle at 80% 15%,${s.bg[1]} 0,rgba(255,255,255,0) 40%),radial-gradient(circle at 15% 90%,${s.bg[1]} 0,rgba(255,255,255,0) 45%),linear-gradient(160deg,${s.bg[0]} 0%,${s.bg[1]} 100%)}
+.ring{position:absolute;border-radius:50%;border:2px solid ${s.bg[2]};opacity:.18}
+.e{font-family:'Apple Color Emoji',sans-serif;position:absolute;line-height:1;filter:drop-shadow(0 14px 18px rgba(0,0,0,.15))}
+.phone{position:absolute;left:340px;top:60px;width:520px;height:900px;border-radius:64px;background:#111827;padding:18px;box-shadow:0 40px 80px rgba(0,0,0,.25)}
+.scr{width:100%;height:100%;border-radius:48px;background:#f8fafc;overflow:hidden}
+.top{height:120px;background:#fff;display:flex;align-items:center;gap:18px;padding:40px 30px 0;border-bottom:1px solid #e5e7eb}
+.av{width:56px;height:56px;border-radius:50%;background:${s.dot}}
+.top b{font-size:28px;color:#111827}
+.msgs{padding:26px 24px;display:flex;flex-direction:column;gap:18px}
+.m{max-width:82%;padding:18px 22px;border-radius:26px;font-size:25px;line-height:1.35;color:#111827;box-shadow:0 2px 6px rgba(0,0,0,.06)}
+.me{align-self:flex-end;background:${s.bg[2]};color:#fff;border-bottom-right-radius:8px}
+.ai{align-self:flex-start;background:#fff;border-bottom-left-radius:8px}
+.flag{align-self:flex-start;background:#fef3c7;color:#78350f;border-bottom-left-radius:8px}
+.ok{align-self:center;background:#dcfce7;color:#166534;font-weight:700}
+.img{align-self:flex-start;background:linear-gradient(160deg,#fde68a,#f97316);font-size:110px;padding:30px 60px;font-family:'Apple Color Emoji'}
+</style></head><body>
+<div class="ring" style="left:-120px;top:-160px;width:600px;height:600px"></div>
+<div class="ring" style="right:-200px;bottom:-260px;width:760px;height:760px"></div>
+<div class="phone"><div class="scr"><div class="top"><span class="av"></span><b>${s.app}</b></div><div class="msgs">
+${s.chat.map(([k, t]) => `<div class="m ${k}">${t}</div>`).join('')}
+</div></div></div>
+${s.props.map(([e, x, y, sz, r]) => `<div class="e" style="left:${x}px;top:${y}px;font-size:${sz}px;transform:rotate(${r}deg)">${e}</div>`).join('')}
+</body></html>`;
+const b = await chromium.launch({ executablePath: process.env.CHROME, headless: true });
+const p = await b.newPage({ viewport: { width: 1200, height: 896 } });
+for (const [slug, s] of Object.entries(SCENES)) {
+  await p.setContent(page(s)); await p.waitForTimeout(300);
+  await p.screenshot({ path: `${OUT}/${slug}.png` });
+  console.log('hero', slug);
+}
+await b.close();

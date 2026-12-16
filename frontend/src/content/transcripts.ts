@@ -3,6 +3,11 @@
 
 import { GEMINI_TRANSCRIPTS } from './geminiTranscripts';
 import { DIGITAL_TRANSCRIPTS } from './digitalTranscripts';
+import { CHATGPT_TRANSCRIPTS } from './chatgptCourseTranscripts';
+import { META_AI_TRANSCRIPTS } from './metaAiCourseTranscripts';
+import { DIGITAL_MARKETING_TRANSCRIPTS } from './digitalMarketingTranscripts';
+import { STAY_SAFE_TRANSCRIPTS } from './staySafeCourseTranscripts';
+import { GET_HIRED_TRANSCRIPTS } from './getHiredCourseTranscripts';
 
 export const TRANSCRIPTS: Record<string, string[]> = {
     "m0-l1": [
@@ -821,4 +826,5 @@ export const TRANSCRIPTS: Record<string, string[]> = {
     ]
 };
 
-export const getTranscript = (itemId: string): string[] | undefined => TRANSCRIPTS[itemId] ?? GEMINI_TRANSCRIPTS[itemId] ?? DIGITAL_TRANSCRIPTS[itemId];
+export const getTranscript = (itemId: string): string[] | undefined => TRANSCRIPTS[itemId] ?? GEMINI_TRANSCRIPTS[itemId] ?? DIGITAL_TRANSCRIPTS[itemId]
+    ?? CHATGPT_TRANSCRIPTS[itemId] ?? META_AI_TRANSCRIPTS[itemId] ?? DIGITAL_MARKETING_TRANSCRIPTS[itemId] ?? STAY_SAFE_TRANSCRIPTS[itemId] ?? GET_HIRED_TRANSCRIPTS[itemId];

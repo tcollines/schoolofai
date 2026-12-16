@@ -5,7 +5,7 @@ import { Course, CourseStatus, UserRole } from '../types';
 import { useSessions } from './learn/LivePanel';
 import { formatEAT } from './learn/learnUi';
 import { useFreeCourse } from '../src/hooks/useFreeCourse';
-import { COURSE_DEFS, courseDefOrDefault, getCourseDef } from '../src/content/courses';
+import { COURSE_DEFS, CourseDef, courseDefOrDefault, getCourseDef } from '../src/content/courses';
 import { COURSE } from '../src/content/aiFundamentals';
 import { LAST_FREE_COURSE_KEY } from './learn/learnContext';
 import { ProgressMap, loadAttempts, loadProgress } from '../src/lib/learnApi';
@@ -34,6 +34,22 @@ const courseProgress = (c: Course) =>
 const isToday = (iso: string) => new Date(iso).toDateString() === new Date().toDateString();
 const startOfWeek = () => { const d = new Date(); const day = (d.getDay() + 6) % 7; d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - day); return d; };
 
+/** A card for one of the newer free courses, with its own enrolment state. */
+const FreeCourseTile: React.FC<{ def: CourseDef; userId?: string }> = ({ def, userId }) => {
+    const f = useFreeCourse(userId, def.slug);
+    const v = def.ALL_ITEMS.filter(i => i.kind === 'video');
+    return (
+        <Link to={f.enrolled ? `/learn/${def.slug}` : `/free/${def.slug}`} className="lift bg-white dark:bg-night-2 rounded-[20px] p-2.5 text-ink dark:text-white no-underline flex flex-col gap-2.5">
+            <img src={`/thumb/${(v[1] || v[0])?.id}.jpg`} alt="" className="w-full aspect-video object-cover rounded-[14px] bg-brand-soft" loading="lazy" />
+            <div className="px-1 pb-1 flex flex-col gap-2">
+                <Tag tone="lime" className="self-start">{def.badge === 'New' ? 'Beginner' : def.badge}</Tag>
+                <p className="m-0 text-[14px] font-bold leading-snug">{def.COURSE.title}</p>
+                <div className="flex items-center justify-between"><span className="text-[15px] font-extrabold">Free</span><span className="h-8 px-3.5 rounded-full bg-brand-soft dark:bg-night-3 text-brand dark:text-violet-300 text-[12px] font-bold inline-flex items-center">{f.enrolled ? 'Enrolled' : 'Start free'}</span></div>
+            </div>
+        </Link>
+    );
+};
+
 const DashboardHome: React.FC<DashboardHomeProps> = ({ courses, userId }) => {
     const navigate = useNavigate();
     const outlet = useOutletContext<{ displayUser?: any } | undefined>();
@@ -50,10 +66,6 @@ const DashboardHome: React.FC<DashboardHomeProps> = ({ courses, userId }) => {
     const pickCourse = (slug: string) => { setFocusSlug(slug); try { localStorage.setItem(LAST_FREE_COURSE_KEY, slug); } catch { /* private mode */ } };
     const fc = useFreeCourse(userId, focus.slug);
     const fund = useFreeCourse(userId);
-    const GEM = getCourseDef('get-started-with-gemini')!.COURSE;
-    const gem = useFreeCourse(userId, GEM.slug);
-    const DIG = getCourseDef('digital-literacy')!.COURSE;
-    const dig = useFreeCourse(userId, DIG.slug);
 
     // Full progress map: needed for lock states, watch time and the weekly chart
     const [progress, setProgress] = useState<ProgressMap>({});
@@ -158,9 +170,18 @@ const DashboardHome: React.FC<DashboardHomeProps> = ({ courses, userId }) => {
             <div className="flex-[999_1_520px] min-w-0 flex flex-col gap-[22px]">
                 <ExamBanner />
                 <ProgrammeBanner />
-                {COURSE_DEFS.length > 1 && (
+                {COURSE_DEFS.length > 1 && COURSE_DEFS.length <= 4 && (
                     <Segmented label="Show progress for" size="sm" value={focus.slug} onChange={pickCourse} className="self-start max-w-full overflow-x-auto no-scrollbar"
                         options={COURSE_DEFS.map(d => ({ value: d.slug, label: d.COURSE.short }))} />
+                )}
+                {COURSE_DEFS.length > 4 && (
+                    <label className="self-start flex items-center gap-2.5 text-[13px] font-bold text-[#4A4560] dark:text-slate-300">
+                        Show progress for
+                        <select value={focus.slug} onChange={e => pickCourse(e.target.value)}
+                            className="h-9 pl-3.5 pr-8 rounded-full border-0 bg-white dark:bg-night-2 text-ink dark:text-white text-[13px] font-extrabold cursor-pointer">
+                            {COURSE_DEFS.map(d => <option key={d.slug} value={d.slug}>{d.COURSE.short}</option>)}
+                        </select>
+                    </label>
                 )}
                 <section aria-label="Continue your free course" className="relative overflow-hidden rounded-[24px] bg-brand text-white px-6 sm:px-8 py-7 sm:py-[30px] min-h-[196px] flex items-center">
                     <span aria-hidden="true" className="absolute -right-[60px] -top-20 w-[280px] h-[280px] rounded-full bg-brand-mid" />
@@ -275,22 +296,7 @@ const DashboardHome: React.FC<DashboardHomeProps> = ({ courses, userId }) => {
                                 <div className="flex items-center justify-between"><span className="text-[15px] font-extrabold">Free</span><span className="h-8 px-3.5 rounded-full bg-brand-soft dark:bg-night-3 text-brand dark:text-violet-300 text-[12px] font-bold inline-flex items-center">{fc.enrolled ? 'Enrolled' : 'Start free'}</span></div>
                             </div>
                         </Link>
-                        <Link to={gem.enrolled ? `/learn/${GEM.slug}` : `/free/${GEM.slug}`} className="lift bg-white dark:bg-night-2 rounded-[20px] p-2.5 text-ink dark:text-white no-underline flex flex-col gap-2.5">
-                            <img src="/thumb/g1-l1.jpg" alt="" className="w-full aspect-video object-cover rounded-[14px] bg-brand-soft" loading="lazy" />
-                            <div className="px-1 pb-1 flex flex-col gap-2">
-                                <Tag tone="lime" className="self-start">Beginner</Tag>
-                                <p className="m-0 text-[14px] font-bold leading-snug">{GEM.title}</p>
-                                <div className="flex items-center justify-between"><span className="text-[15px] font-extrabold">Free</span><span className="h-8 px-3.5 rounded-full bg-brand-soft dark:bg-night-3 text-brand dark:text-violet-300 text-[12px] font-bold inline-flex items-center">{fc.enrolled ? 'Enrolled' : 'Start free'}</span></div>
-                            </div>
-                        </Link>
-                        <Link to={dig.enrolled ? `/learn/${DIG.slug}` : `/free/${DIG.slug}`} className="lift bg-white dark:bg-night-2 rounded-[20px] p-2.5 text-ink dark:text-white no-underline flex flex-col gap-2.5">
-                            <img src="/thumb/d1-l1.jpg" alt="" className="w-full aspect-video object-cover rounded-[14px] bg-brand-soft" loading="lazy" />
-                            <div className="px-1 pb-1 flex flex-col gap-2">
-                                <Tag tone="lime" className="self-start">For beginners</Tag>
-                                <p className="m-0 text-[14px] font-bold leading-snug">{DIG.title}</p>
-                                <div className="flex items-center justify-between"><span className="text-[15px] font-extrabold">Free</span><span className="h-8 px-3.5 rounded-full bg-brand-soft dark:bg-night-3 text-brand dark:text-violet-300 text-[12px] font-bold inline-flex items-center">{dig.enrolled ? 'Enrolled' : 'Start free'}</span></div>
-                            </div>
-                        </Link>
+                        {COURSE_DEFS.slice(1).map(d => <FreeCourseTile key={d.slug} def={d} userId={userId} />)}
                         {explore.map(c => (
                             <button key={c.id} type="button" onClick={() => navigate(`/discover/${c.id}`)} className="lift bg-white dark:bg-night-2 rounded-[20px] p-2.5 text-left text-ink dark:text-white flex flex-col gap-2.5">
                                 <span className="block w-full aspect-video rounded-[14px] overflow-hidden bg-night">

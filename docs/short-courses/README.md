@@ -1,0 +1,35 @@
+# Short free courses (engine)
+
+Five short certified courses built on the same engine as AI Fundamentals, Gemini and Digital Literacy:
+
+| Folder | Slug | Cert prefix | Lessons |
+|---|---|---|---|
+| chatgpt | chatgpt-essentials | CHAT | 6 |
+| meta-ai | meta-ai | META | 6 |
+| digital-marketing | digital-marketing | DMKT | 12 |
+| stay-safe | stay-safe-online | SAFE | 6 |
+| get-hired | get-hired-with-ai | HIRE | 6 |
+
+Each course is one source file, `<folder>/course.mjs` (META, MODULES with quizzes, LESSONS with slides and spoken beats, FINAL pool of 30+ questions). Everything else is generated from it.
+
+## Rebuild one course
+
+Needs Python with `edge-tts` and `imageio-ffmpeg` (for an ffmpeg with libx264 and loudnorm), Google Chrome, and `playwright-core` (repo root node_modules).
+
+```bash
+export PY=/path/to/venv/bin/python FF=/path/to/ffmpeg CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+docs/short-courses/engine/run.sh get-hired            # all lessons
+docs/short-courses/engine/run.sh get-hired gh3-l1     # one lesson
+```
+
+`run.sh` does: `dump.mjs` (beats.json) → `tts.py` (narration: Ava and Andrew voices alternating per slide, slowed, level-matched, mastered to -16 LUFS) → `build.mjs` (slide frames in Chrome, then `frontend/public/video|audio|thumb/<id>`) → `gen.mjs`.
+
+`gen.mjs` writes `frontend/src/content/<file>.ts`, the admin copy in `admin-portal/src/content/`, the transcripts file, and `<folder>/migration.sql` (certificate rule plus final question pool). Lesson minutes come from the rendered audio.
+
+Cover images: `engine/hero.mjs <outDir>` renders PNGs, converted to `frontend/public/hero/<slug>.webp`.
+
+## Wiring (done once per course)
+
+- `frontend/src/content/courses.ts` (COURSE_DEFS) and `admin-portal/src/content/courses.ts` (ADMIN_COURSES)
+- `frontend/src/content/transcripts.ts` (getTranscript)
+- Live DB: `supabase/migrations/20261216000000_five_short_courses.sql` (all five migration.sql files plus `admin_free_courses_summary()` for the COO and CEO desks)

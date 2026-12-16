@@ -3,6 +3,11 @@
 import * as fundamentals from './aiFundamentals';
 import * as gemini from './geminiCourse';
 import * as digital from './digitalLiteracy';
+import * as chatgpt from './chatgptCourse';
+import * as metaAi from './metaAiCourse';
+import * as marketing from './digitalMarketing';
+import * as staySafe from './staySafeCourse';
+import * as getHired from './getHiredCourse';
 import type { CourseItem, CourseModuleDef } from './aiFundamentals';
 
 export type CourseInfo = typeof fundamentals.COURSE;
@@ -48,7 +53,12 @@ const build = (COURSE: CourseInfo, MODULES: CourseModuleDef[], opts: { launchGat
 export const COURSE_DEFS: CourseDef[] = [
     build(fundamentals.COURSE, fundamentals.MODULES, { launchGate: true, hasLive: true, certPrefix: 'FUND', badge: 'Start here', pitch: 'Start with AI Fundamentals: six hours, at your own pace, on any phone. Understand AI, use it for real work, stay safe, and earn a certificate.', heroImage: '/hero/ai-fundamentals.webp' }),
     build(gemini.COURSE as unknown as CourseInfo, gemini.MODULES, { launchGate: false, hasLive: false, certPrefix: 'GEMI', badge: 'New', pitch: 'Get Started with Gemini: about two hours. Put AI to work in your business with quotes, receipts, voice and your own tools, and earn a certificate.', heroImage: '/hero/gemini.webp' }),
-    build(digital.COURSE as unknown as CourseInfo, digital.MODULES, { launchGate: false, hasLive: false, certPrefix: 'DIGI', badge: 'For beginners', pitch: 'Digital Literacy: about an hour and a half, made for P7 pupils and anyone who has never used a computer. Meet the computer, the internet and AI, stay safe online, and earn a certificate.', heroImage: '/hero/digital-literacy.webp' })
+    build(digital.COURSE as unknown as CourseInfo, digital.MODULES, { launchGate: false, hasLive: false, certPrefix: 'DIGI', badge: 'For beginners', pitch: 'Digital Literacy: about an hour and a half, made for P7 pupils and anyone who has never used a computer. Meet the computer, the internet and AI, stay safe online, and earn a certificate.', heroImage: '/hero/digital-literacy.webp' }),
+    build(chatgpt.COURSE as unknown as CourseInfo, chatgpt.MODULES, { launchGate: false, hasLive: false, certPrefix: 'CHAT', badge: 'Short course', pitch: 'ChatGPT Essentials: about two hours. Ask well, get real work done, check what it tells you, and earn a certificate.', heroImage: '/hero/chatgpt-essentials.webp' }),
+    build(metaAi.COURSE as unknown as CourseInfo, metaAi.MODULES, { launchGate: false, hasLive: false, certPrefix: 'META', badge: 'Short course', pitch: 'Meta AI: about two hours. Use the AI already inside WhatsApp, Facebook and Instagram for answers, images and your business, safely.', heroImage: '/hero/meta-ai.webp' }),
+    build(marketing.COURSE as unknown as CourseInfo, marketing.MODULES, { launchGate: false, hasLive: false, certPrefix: 'DMKT', badge: 'For business', pitch: 'Social Media and Digital Marketing for Small Business: twelve practical lessons. Get found, make content that sells, use WhatsApp Business, and measure what works.', heroImage: '/hero/digital-marketing.webp' }),
+    build(staySafe.COURSE as unknown as CourseInfo, staySafe.MODULES, { launchGate: false, hasLive: false, certPrefix: 'SAFE', badge: 'For everyone', pitch: 'Stay Safe Online: about two hours. Spot mobile money scams, AI voice and video fakes, and protect your accounts and money.', heroImage: '/hero/stay-safe-online.webp' }),
+    build(getHired.COURSE as unknown as CourseInfo, getHired.MODULES, { launchGate: false, hasLive: false, certPrefix: 'HIRE', badge: 'Careers', pitch: 'Get Hired with AI: about two hours. Write an honest CV and cover letter that fit the job, avoid job scams, and practise interviews with AI.', heroImage: '/hero/get-hired-with-ai.webp' })
 ];
 
 export const DEFAULT_COURSE_SLUG = fundamentals.COURSE.slug;

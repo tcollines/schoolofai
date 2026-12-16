@@ -379,7 +379,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onLoginClick, onSignupClick, 
                             <Link key={d.slug} to={`/free/${d.slug}`} className="lift press rounded-[22px] bg-panel dark:bg-night-3/60 p-5 flex flex-col no-underline text-ink dark:text-white">
                                 <span className="self-start px-2.5 py-1 rounded-full bg-brand-soft dark:bg-night-3 text-brand dark:text-violet-200 text-[11px] font-extrabold">{d.badge}</span>
                                 <h3 className="mt-3 mb-0 text-[18px] font-extrabold tracking-[-0.01em] leading-snug">{d.COURSE.short}</h3>
-                                <p className="mt-1 mb-0 text-[14px] leading-relaxed text-[#6B6680] dark:text-slate-400 flex-1">{d.COURSE.tagline}</p>
+                                <p className="mt-1 mb-0 text-[14px] leading-relaxed text-[#6B6680] dark:text-slate-400 flex-1 line-clamp-3">{d.COURSE.tagline}</p>
                                 <p className="mt-3 mb-0 text-[13px] font-bold text-[#4A4560] dark:text-slate-300">Free · {d.COURSE.hours} · {d.COURSE.level} · Certificate</p>
                                 <span className="mt-4 self-start inline-flex items-center gap-2 h-10 pl-4 pr-1.5 rounded-full bg-brand text-white text-[14px] font-extrabold">
                                     See the course

@@ -458,7 +458,11 @@ const CourseStats: React.FC<{ slug: string }> = ({ slug }) => {
 
 /** One page for every free course: pick the course, then the same numbers, people and lessons are shown for it. */
 const AdminFreeCourse: React.FC = () => {
-    const [slug, setSlug] = useState(ADMIN_COURSES[0].slug);
+    // ?course=<slug> opens one course straight away (the COO desk links here)
+    const [slug, setSlug] = useState(() => {
+        const want = new URLSearchParams(window.location.search).get('course');
+        return ADMIN_COURSES.some(c => c.slug === want) ? want! : ADMIN_COURSES[0].slug;
+    });
     return (
         <div className="space-y-4">
             {ADMIN_COURSES.length > 1 && (

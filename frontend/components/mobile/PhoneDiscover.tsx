@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useFreeCourse } from '../../src/hooks/useFreeCourse';
 import { COURSE } from '../../src/content/aiFundamentals';
-import { getCourseDef } from '../../src/content/courses';
+import { COURSE_DEFS, CourseDef } from '../../src/content/courses';
 import { Course } from '../../types';
 import { BASE, Ico, PageTitle, PhonePage } from './phoneKit';
 
@@ -14,13 +14,48 @@ type Chip = typeof CHIPS[number];
 const isPaid = (c: Course) => c.accessTier === 'PAID' || (c.price || 0) > 0;
 const isCohort = (c: Course) => !!(c.startDate || (c.lessonDays && c.lessonDays.length));
 
+/** Extra words people search for, per free course. */
+const EXTRA_WORDS: Record<string, string> = {
+    'get-started-with-gemini': 'ai gemini google business',
+    'digital-literacy': 'computer internet digital literacy p7 beginner',
+    'chatgpt-essentials': 'ai chatgpt openai chat',
+    'meta-ai': 'ai meta whatsapp facebook instagram',
+    'digital-marketing': 'marketing social media business whatsapp sell',
+    'stay-safe-online': 'scam fraud mobile money safety deepfake privacy security',
+    'get-hired-with-ai': 'cv resume job interview career cover letter'
+};
+
+/** First lesson's thumbnail (the welcome video is item 0). */
+export const courseThumb = (d: CourseDef) => { const v = d.ALL_ITEMS.filter(i => i.kind === 'video'); return `/thumb/${(v[1] || v[0])?.id}.jpg`; };
+
+const FreeCourseCard: React.FC<{ def: CourseDef; uid?: string }> = ({ def, uid }) => {
+    const C = def.COURSE;
+    const f = useFreeCourse(uid, def.slug);
+    return (
+        <Link to={f.enrolled ? `/learn/${def.slug}` : `/free/${def.slug}`} className="press relative overflow-hidden block rounded-[26px] bg-brand text-white no-underline">
+            <img src={courseThumb(def)} alt="" loading="lazy" className="w-full aspect-video object-cover block bg-brand-mid" onError={e => { (e.currentTarget as HTMLImageElement).style.visibility = 'hidden'; }} />
+            <div className="px-[18px] pt-4 pb-[18px]">
+                <div className="flex gap-1.5">
+                    <span className="px-2 py-[3px] rounded-[6px] bg-lime-200 text-ink text-[11px] font-extrabold uppercase">Free</span>
+                    <span className="px-2 py-[3px] rounded-[6px] bg-brand-light text-white text-[11px] font-bold uppercase">Certificate</span>
+                </div>
+                <p className="mt-2.5 mb-0 text-[19px] leading-[1.25] font-extrabold tracking-[-0.01em]">{C.title}</p>
+                {f.enrolled ? (
+                    <div className="flex items-center gap-2.5 mt-3">
+                        <div className="flex-1 h-1.5 rounded-full bg-brand-light overflow-hidden"><div className="h-full bg-lime-200" style={{ width: `${f.pct}%` }} /></div>
+                        <span className="text-[12px] font-bold">Enrolled · {f.pct}%</span>
+                    </div>
+                ) : (
+                    <p className="mt-2 mb-0 text-[13px] text-[#E6DEFF]">{C.hours} · sponsored by {C.sponsor}</p>
+                )}
+            </div>
+        </Link>
+    );
+};
+
 const PhoneDiscover: React.FC<{ user: any; courses: Course[] }> = ({ user, courses }) => {
     const uid = user?.id && user.id !== 'guest' ? user.id : undefined;
     const fc = useFreeCourse(uid);
-    const GEM = getCourseDef('get-started-with-gemini')!.COURSE;
-    const gfc = useFreeCourse(uid, GEM.slug);
-    const DIG = getCourseDef('digital-literacy')!.COURSE;
-    const dfc = useFreeCourse(uid, DIG.slug);
     const [params] = useSearchParams();
     const [q, setQ] = useState(params.get('q') || '');
     const [chip, setChip] = useState<Chip>('All');
@@ -28,9 +63,8 @@ const PhoneDiscover: React.FC<{ user: any; courses: Course[] }> = ({ user, cours
     const term = q.trim().toLowerCase();
     const freeMatches = (!term || `${COURSE.title} ${COURSE.tagline} ai`.toLowerCase().includes(term)) && (chip === 'All' || chip === 'Free' || chip === 'Self-paced');
 
-    const gemMatches = (!term || `${GEM.title} ${GEM.tagline} ai gemini`.toLowerCase().includes(term)) && (chip === 'All' || chip === 'Free' || chip === 'Self-paced');
-
-    const digMatches = (!term || `${DIG.title} ${DIG.tagline} computer internet digital literacy p7 beginner`.toLowerCase().includes(term)) && (chip === 'All' || chip === 'Free' || chip === 'Self-paced');
+    const freeChip = chip === 'All' || chip === 'Free' || chip === 'Self-paced';
+    const extraFree = COURSE_DEFS.slice(1).filter(d => freeChip && (!term || `${d.COURSE.title} ${d.COURSE.tagline} ${d.badge} ${EXTRA_WORDS[d.slug] || ''}`.toLowerCase().includes(term)));
 
     const list = useMemo(() => courses
         .filter(c => !c.isDraft && c.isVerified !== false)
@@ -77,47 +111,7 @@ const PhoneDiscover: React.FC<{ user: any; courses: Course[] }> = ({ user, cours
                 </Link>
             )}
 
-            {gemMatches && (
-                <Link to={gfc.enrolled ? `/learn/${GEM.slug}` : `/free/${GEM.slug}`} className="press relative overflow-hidden block rounded-[26px] bg-brand text-white no-underline">
-                    <img src="/thumb/g1-l1.jpg" alt="" className="w-full aspect-video object-cover block bg-brand-mid" onError={e => { (e.currentTarget as HTMLImageElement).style.visibility = 'hidden'; }} />
-                    <div className="px-[18px] pt-4 pb-[18px]">
-                        <div className="flex gap-1.5">
-                            <span className="px-2 py-[3px] rounded-[6px] bg-lime-200 text-ink text-[11px] font-extrabold uppercase">Free</span>
-                            <span className="px-2 py-[3px] rounded-[6px] bg-brand-light text-white text-[11px] font-bold uppercase">Certificate</span>
-                        </div>
-                        <p className="mt-2.5 mb-0 text-[19px] leading-[1.25] font-extrabold tracking-[-0.01em]">{GEM.title}</p>
-                        {gfc.enrolled ? (
-                            <div className="flex items-center gap-2.5 mt-3">
-                                <div className="flex-1 h-1.5 rounded-full bg-brand-light overflow-hidden"><div className="h-full bg-lime-200" style={{ width: `${gfc.pct}%` }} /></div>
-                                <span className="text-[12px] font-bold">Enrolled · {gfc.pct}%</span>
-                            </div>
-                        ) : (
-                            <p className="mt-2 mb-0 text-[13px] text-[#E6DEFF]">{GEM.hours} · sponsored by {GEM.sponsor}</p>
-                        )}
-                    </div>
-                </Link>
-            )}
-
-            {digMatches && (
-                <Link to={dfc.enrolled ? `/learn/${DIG.slug}` : `/free/${DIG.slug}`} className="press relative overflow-hidden block rounded-[26px] bg-brand text-white no-underline">
-                    <img src="/thumb/d1-l1.jpg" alt="" className="w-full aspect-video object-cover block bg-brand-mid" onError={e => { (e.currentTarget as HTMLImageElement).style.visibility = 'hidden'; }} />
-                    <div className="px-[18px] pt-4 pb-[18px]">
-                        <div className="flex gap-1.5">
-                            <span className="px-2 py-[3px] rounded-[6px] bg-lime-200 text-ink text-[11px] font-extrabold uppercase">Free</span>
-                            <span className="px-2 py-[3px] rounded-[6px] bg-brand-light text-white text-[11px] font-bold uppercase">Certificate</span>
-                        </div>
-                        <p className="mt-2.5 mb-0 text-[19px] leading-[1.25] font-extrabold tracking-[-0.01em]">{DIG.title}</p>
-                        {dfc.enrolled ? (
-                            <div className="flex items-center gap-2.5 mt-3">
-                                <div className="flex-1 h-1.5 rounded-full bg-brand-light overflow-hidden"><div className="h-full bg-lime-200" style={{ width: `${dfc.pct}%` }} /></div>
-                                <span className="text-[12px] font-bold">Enrolled · {dfc.pct}%</span>
-                            </div>
-                        ) : (
-                            <p className="mt-2 mb-0 text-[13px] text-[#E6DEFF]">{DIG.hours} · sponsored by {DIG.sponsor}</p>
-                        )}
-                    </div>
-                </Link>
-            )}
+            {extraFree.map(d => <FreeCourseCard key={d.slug} def={d} uid={uid} />)}
 
             <section aria-labelledby="phone-more">
                 <h2 id="phone-more" className="m-0 mb-2.5 text-[17px] font-extrabold tracking-[-0.01em]">{term || chip !== 'All' ? `${list.length} course${list.length === 1 ? '' : 's'}` : 'More courses'}</h2>

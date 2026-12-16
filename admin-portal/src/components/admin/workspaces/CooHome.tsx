@@ -4,6 +4,7 @@ import { useRequisitionCounts } from '../../../lib/requisitions';
 import { GLOSSARY } from '../../../lib/peopleMetrics';
 import { HomeProps, LinkCard, NewRequestButton, RequestsRow, Section, StatsStrip, Tile, TileGrid } from './WorkspaceUi';
 import { usePeopleSummary } from './usePeopleSummary';
+import { FreeCoursesTable } from './FreeCoursesSummary';
 
 const CooHome: React.FC<HomeProps> = ({ go }) => {
     const { counts } = useRequisitionCounts();
@@ -28,6 +29,9 @@ const CooHome: React.FC<HomeProps> = ({ go }) => {
             </Section>
             <Section title="Growth">
                 <LinkCard title="Growth report" sub="Daily, weekly and monthly: registered, accounts, studying, completed, graduated" icon={<TrendingUp size={22} />} onClick={() => go('/workspace?tab=growth')} />
+            </Section>
+            <Section title="Free courses">
+                <FreeCoursesTable go={go} />
             </Section>
             <Section title="Requests">
                 <RequestsRow go={go} items={[
