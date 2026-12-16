@@ -169,7 +169,7 @@ export const MODULES: CourseModuleDef[] = [
                 "id": "sf2-l1",
                 "kind": "video",
                 "title": "Lesson 2: Mobile money and SMS tricks",
-                "minutes": 5,
+                "minutes": 4,
                 "videoUrl": "/video/sf2-l1.mp4",
                 "audioUrl": "/audio/sf2-l1.m4a",
                 "summary": "The most common tricks: \"sent by mistake\" (a fake SMS says money arrived and asks you to send it back; check your real balance through the official app or USSD menu, never the SMS); fake customer care calls asking for your PIN or a code, or asking you to dial a code that moves your money; fake promotions and prizes that ask for a fee; fake agents and fake payment screenshots at shops; fake jobs and loans that ask for an upfront fee; and investment offers promising to double your money. Rules: never share your PIN or one-time codes with anyone; never dial codes or follow instructions from a caller; check your balance yourself; get your network's customer care number from the official app, website or SIM pack; and remember that if you must pay to receive money, it is a scam.",
