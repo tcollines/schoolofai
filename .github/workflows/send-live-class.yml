@@ -1,0 +1,58 @@
+name: Live masterclass emails (invite / exam link)
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'invite = learners not past Module 1; exam = people recorded as attending'
+        type: choice
+        options: [invite, exam]
+        default: invite
+      session_id:
+        description: 'Live session id'
+        type: string
+        default: 'd905ff9e-0663-417a-bc66-d096f9265a32'
+      max_send:
+        description: 'Most emails to send in this run (Gmail allows about 500 a day)'
+        type: string
+        default: '450'
+      dry_run:
+        description: 'Dry run (count only, send nothing)'
+        type: boolean
+        default: true
+
+concurrency:
+  group: send-live-class
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - name: Install root dependencies (nodemailer)
+        run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+      - name: Send
+        env:
+          MODE: ${{ inputs.mode }}
+          SESSION_ID: ${{ inputs.session_id }}
+          MAX_SEND: ${{ inputs.max_send }}
+          REMINDER_SECRET: ${{ secrets.REMINDER_SECRET }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SMTP_FROM_NAME: ${{ secrets.SMTP_FROM_NAME }}
+          APP_URL: ${{ secrets.APP_URL }}
+          DRY: ${{ inputs.dry_run && '--dry' || '' }}
+        run: node scripts/send-live-class.mjs $DRY
