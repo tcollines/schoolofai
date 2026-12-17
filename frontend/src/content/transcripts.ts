@@ -15,6 +15,16 @@ import { FARMING_TRANSCRIPTS } from './farmingCourseTranscripts';
 import { FAMILY_MONEY_TRANSCRIPTS } from './familyMoneyCourseTranscripts';
 import { OFFICE_SKILLS_TRANSCRIPTS } from './officeSkillsCourseTranscripts';
 import { SHORT_VIDEOS_TRANSCRIPTS } from './shortVideosCourseTranscripts';
+import { SMARTPHONE_TRANSCRIPTS } from './smartphoneCourseTranscripts';
+import { HEALTHY_FAMILY_TRANSCRIPTS } from './healthyFamilyCourseTranscripts';
+import { PARENTS_TRANSCRIPTS } from './parentsCourseTranscripts';
+import { LETTERS_FORMS_TRANSCRIPTS } from './lettersFormsCourseTranscripts';
+import { ESSAYS_RESEARCH_TRANSCRIPTS } from './essaysResearchCourseTranscripts';
+import { LANGUAGES_TRANSCRIPTS } from './languagesCourseTranscripts';
+import { PRESENTATIONS_TRANSCRIPTS } from './presentationsCourseTranscripts';
+import { BUSINESS_PLAN_TRANSCRIPTS } from './businessPlanCourseTranscripts';
+import { CUSTOMER_SERVICE_TRANSCRIPTS } from './customerServiceCourseTranscripts';
+import { EARN_WITH_AI_TRANSCRIPTS } from './earnWithAiCourseTranscripts';
 
 export const TRANSCRIPTS: Record<string, string[]> = {
     "m0-l1": [
@@ -835,4 +845,5 @@ export const TRANSCRIPTS: Record<string, string[]> = {
 
 export const getTranscript = (itemId: string): string[] | undefined => TRANSCRIPTS[itemId] ?? GEMINI_TRANSCRIPTS[itemId] ?? DIGITAL_TRANSCRIPTS[itemId]
     ?? CHATGPT_TRANSCRIPTS[itemId] ?? META_AI_TRANSCRIPTS[itemId] ?? DIGITAL_MARKETING_TRANSCRIPTS[itemId] ?? STAY_SAFE_TRANSCRIPTS[itemId] ?? GET_HIRED_TRANSCRIPTS[itemId] ?? STUDY_SMARTER_TRANSCRIPTS[itemId] ?? SMALL_BUSINESS_TRANSCRIPTS[itemId]
-    ?? TEACHERS_TRANSCRIPTS[itemId] ?? FARMING_TRANSCRIPTS[itemId] ?? FAMILY_MONEY_TRANSCRIPTS[itemId] ?? OFFICE_SKILLS_TRANSCRIPTS[itemId] ?? SHORT_VIDEOS_TRANSCRIPTS[itemId];
+    ?? TEACHERS_TRANSCRIPTS[itemId] ?? FARMING_TRANSCRIPTS[itemId] ?? FAMILY_MONEY_TRANSCRIPTS[itemId] ?? OFFICE_SKILLS_TRANSCRIPTS[itemId] ?? SHORT_VIDEOS_TRANSCRIPTS[itemId]
+    ?? SMARTPHONE_TRANSCRIPTS[itemId] ?? HEALTHY_FAMILY_TRANSCRIPTS[itemId] ?? PARENTS_TRANSCRIPTS[itemId] ?? LETTERS_FORMS_TRANSCRIPTS[itemId] ?? ESSAYS_RESEARCH_TRANSCRIPTS[itemId] ?? LANGUAGES_TRANSCRIPTS[itemId] ?? PRESENTATIONS_TRANSCRIPTS[itemId] ?? BUSINESS_PLAN_TRANSCRIPTS[itemId] ?? CUSTOMER_SERVICE_TRANSCRIPTS[itemId] ?? EARN_WITH_AI_TRANSCRIPTS[itemId];

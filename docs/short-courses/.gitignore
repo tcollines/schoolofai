@@ -7,3 +7,14 @@ farming/migration.sql
 family-money/migration.sql
 office-skills/migration.sql
 short-videos/migration.sql
+# from 17 Dec 2026: every new course's SQL holds its final answers
+smartphone/migration.sql
+healthy-family/migration.sql
+parents/migration.sql
+letters-forms/migration.sql
+essays-research/migration.sql
+languages/migration.sql
+presentations/migration.sql
+business-plan/migration.sql
+customer-service/migration.sql
+earn-with-ai/migration.sql

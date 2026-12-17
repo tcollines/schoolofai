@@ -1,6 +1,6 @@
 # Short free courses (engine)
 
-Five short certified courses built on the same engine as AI Fundamentals, Gemini and Digital Literacy:
+Short certified courses built on the same engine as AI Fundamentals, Gemini and Digital Literacy:
 
 | Folder | Slug | Cert prefix | Lessons |
 |---|---|---|---|
@@ -16,8 +16,18 @@ Five short certified courses built on the same engine as AI Fundamentals, Gemini
 | family-money | family-money-and-savings | MONY | 6 |
 | office-skills | office-skills-with-ai | OFIS | 6 |
 | short-videos | short-videos-with-ai | VIDS | 6 |
+| smartphone | smartphone-skills | PHON | 6 |
+| healthy-family | healthy-family-with-ai | HLTH | 6 |
+| parents | ai-for-parents | PRNT | 6 |
+| letters-forms | letters-forms-and-contracts | FORM | 6 |
+| essays-research | essays-and-research | ESSY | 6 |
+| languages | learn-languages-with-ai | LANG | 6 |
+| presentations | presentations-with-ai | PRES | 6 |
+| business-plan | business-plan-and-pitch | PLAN | 6 |
+| customer-service | customer-service-with-ai | CUST | 6 |
+| earn-with-ai | earn-with-ai | EARN | 6 |
 
-Each course is one source file, `<folder>/course.mjs` (META, MODULES with quizzes, LESSONS with slides and spoken beats, FINAL pool of 30+ questions). Everything else is generated from it.
+Each course is one source file, `<folder>/course.mjs` (META, MODULES with quizzes, LESSONS with slides and spoken beats, FINAL pool of 30+ questions, kept in the gitignored `<folder>/final.private.mjs` because this repository is public). Everything else is generated from it.
 
 ## Rebuild one course
 
@@ -31,7 +41,7 @@ docs/short-courses/engine/run.sh get-hired gh3-l1     # one lesson
 
 `run.sh` does: `dump.mjs` (beats.json) → `tts.py` (narration: one narrator per course, Ava or Andrew per COURSE_VOICE in tts.py, slowed, level-matched, mastered to -16 LUFS) → `build.mjs` (slide frames in Chrome, then `frontend/public/video|audio|thumb/<id>`) → `gen.mjs`.
 
-`gen.mjs` writes `frontend/src/content/<file>.ts`, the admin copy in `admin-portal/src/content/`, the transcripts file, and `<folder>/migration.sql` (certificate rule plus final question pool). Lesson minutes come from the rendered audio.
+`gen.mjs` writes `frontend/src/content/<file>.ts`, the admin copy in `admin-portal/src/content/`, the transcripts file, and `<folder>/migration.sql` (certificate rule plus final question pool; gitignored, apply it to the live database by hand). Lesson minutes come from the rendered audio.
 
 Cover images: `engine/hero.mjs <outDir>` renders PNGs, converted to `frontend/public/hero/<slug>.webp`.
 

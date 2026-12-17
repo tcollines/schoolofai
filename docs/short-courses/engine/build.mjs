@@ -58,12 +58,13 @@ const R = {
     ${s.emoji ? `<div class="emoji" style="position:absolute;right:40px;top:50%;transform:translateY(-50%);width:380px;height:380px;border-radius:50%;background:#ede9fe;display:flex;align-items:center;justify-content:center;font-size:160px">${s.emoji}</div>` : ''}
     <div class="eyebrow">${s.eyebrow}</div><h1 style="font-size:${s.title.length > 60 ? 78 : 92}px">${s.title}</h1>
     ${(s.lines || []).map((l, i) => `<p class="${vis(n, i + 1)}" style="font-size:42px;margin-top:${i ? 18 : 44}px;color:#44403c;line-height:1.35">${l}</p>`).join('')}</div>`),
-  list: (s, n, L) => page(L, `<div class="eyebrow">${s.eyebrow}</div><h2>${s.title}</h2>
-    <div style="display:flex;flex-direction:column;gap:${s.items.length > 5 ? 14 : 20}px">${s.items.map((it, i) => {
+  // five or more items: a compact layout so the last card stays clear of the footer (17 Dec 2026)
+  list: (s, n, L) => { const k = s.items.length >= 5; return page(L, `<div class="eyebrow">${s.eyebrow}</div><h2 style="${k ? 'margin-bottom:28px' : ''}">${s.title}</h2>
+    <div style="display:flex;flex-direction:column;gap:${k ? 12 : 20}px">${s.items.map((it, i) => {
       const [a, b] = Array.isArray(it) ? it : [it, ''];
-      return `<div class="card ${vis(n, i + 1)} ${now(n, i + 1)}" style="display:flex;align-items:center;gap:30px;padding:${s.items.length > 5 ? 16 : 22}px 34px">
-      <span class="num ${s.check ? 'ok' : ''}">${s.check ? '✓' : i + 1}</span><div><div style="font-size:${b ? 40 : 40}px;font-weight:700;line-height:1.2">${a}</div>${b ? `<div style="font-size:30px;color:#57534e;margin-top:4px">${b}</div>` : ''}</div></div>`;
-    }).join('')}</div>`),
+      return `<div class="card ${vis(n, i + 1)} ${now(n, i + 1)}" style="display:flex;align-items:center;gap:30px;padding:${k ? 10 : 22}px 34px">
+      <span class="num ${s.check ? 'ok' : ''}" style="${k ? 'width:54px;height:54px;font-size:26px' : ''}">${s.check ? '✓' : i + 1}</span><div><div style="font-size:${k ? 36 : 40}px;font-weight:700;line-height:1.2">${a}</div>${b ? `<div style="font-size:${k ? 26 : 30}px;color:#57534e;margin-top:${k ? 2 : 4}px">${b}</div>` : ''}</div></div>`;
+    }).join('')}</div>`); },
   try: (s, n, L) => page(L, `<div style="display:flex;align-items:center;gap:22px;margin-bottom:18px"><span class="pill" style="background:#fef3c7;color:#92400e">⏸ Pause the video</span><span class="eyebrow" style="margin:0">${s.eyebrow}</span></div>
     <h2>${s.title}</h2><div style="display:flex;flex-direction:column;gap:20px">${s.items.map((it, i) => `<div class="card ${vis(n, i + 1)} ${now(n, i + 1)}" style="display:flex;align-items:center;gap:30px;padding:24px 34px">
       <span class="num" style="background:#d97706">${i + 1}</span><div style="font-size:40px;font-weight:600;line-height:1.25">${it}</div></div>`).join('')}</div>`),

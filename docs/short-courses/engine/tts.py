@@ -26,7 +26,9 @@ def mean_db(path):
 
 # One narrator for a whole course (never mixed inside a course); courses alternate female and male.
 COURSE_VOICE = {'chatgpt': 0, 'meta-ai': 1, 'digital-marketing': 0, 'stay-safe': 1, 'get-hired': 0, 'study-smarter': 1, 'small-business': 0,
-                'teachers': 0, 'farming': 1, 'family-money': 0, 'office-skills': 1, 'short-videos': 0}
+                'teachers': 0, 'farming': 1, 'family-money': 0, 'office-skills': 1, 'short-videos': 0,
+                'smartphone': 1, 'healthy-family': 0, 'parents': 1, 'letters-forms': 0, 'essays-research': 1,
+                'languages': 0, 'presentations': 1, 'business-plan': 0, 'customer-service': 1, 'earn-with-ai': 0}
 
 def voice_of(L, si):
     return VOICES[COURSE_VOICE.get(os.path.basename(os.path.normpath(CDIR)), 0)]

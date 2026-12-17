@@ -29,7 +29,17 @@ const EXTRA_WORDS: Record<string, string> = {
     'farming-with-ai': 'farm farming crops animals harvest market',
     'family-money-and-savings': 'money budget savings vsla sacco loan fees',
     'office-skills-with-ai': 'email gmail excel spreadsheet documents office drive calendar',
-    'short-videos-with-ai': 'video tiktok reels shorts capcut content creator'
+    'short-videos-with-ai': 'video tiktok reels shorts capcut content creator',
+    'smartphone-skills': 'phone android iphone settings storage battery apps backup whatsapp',
+    'healthy-family-with-ai': 'health nutrition food hygiene mental wellbeing baby child mother clinic',
+    'ai-for-parents': 'parent child homework screen time safety family kids',
+    'letters-forms-and-contracts': 'letter form contract agreement application landlord lease sign',
+    'essays-and-research': 'essay research sources citation writing university assignment plagiarism',
+    'learn-languages-with-ai': 'language english french swahili luganda speaking vocabulary grammar',
+    'presentations-with-ai': 'presentation slides speech talk public speaking powerpoint confidence',
+    'business-plan-and-pitch': 'business plan pitch startup investor loan money plan entrepreneur',
+    'customer-service-with-ai': 'customer service complaints replies whatsapp business shop feedback',
+    'earn-with-ai': 'earn money side job freelance income cv translation design tutoring'
 };
 
 /** First lesson's thumbnail (the welcome video is item 0). */

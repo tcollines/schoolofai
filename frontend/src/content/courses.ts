@@ -15,6 +15,16 @@ import * as farming from './farmingCourse';
 import * as familyMoney from './familyMoneyCourse';
 import * as officeSkills from './officeSkillsCourse';
 import * as shortVideos from './shortVideosCourse';
+import * as smartphone from './smartphoneCourse';
+import * as healthyFamily from './healthyFamilyCourse';
+import * as parents from './parentsCourse';
+import * as lettersForms from './lettersFormsCourse';
+import * as essaysResearch from './essaysResearchCourse';
+import * as languages from './languagesCourse';
+import * as presentations from './presentationsCourse';
+import * as businessPlan from './businessPlanCourse';
+import * as customerService from './customerServiceCourse';
+import * as earnWithAi from './earnWithAiCourse';
 import type { CourseItem, CourseModuleDef } from './aiFundamentals';
 
 export type CourseInfo = typeof fundamentals.COURSE;
@@ -72,7 +82,17 @@ export const COURSE_DEFS: CourseDef[] = [
     build(farming.COURSE as unknown as CourseInfo, farming.MODULES, { launchGate: false, hasLive: false, certPrefix: 'FARM', badge: 'For farmers', pitch: 'Farming with AI: about two hours. Plan the season, keep farm records, sell well, describe crop and animal problems and avoid fake inputs.', heroImage: '/hero/farming-with-ai.webp' }),
     build(familyMoney.COURSE as unknown as CourseInfo, familyMoney.MODULES, { launchGate: false, hasLive: false, certPrefix: 'MONY', badge: 'Money', pitch: 'Family Money and Savings Groups: about two hours. Budget, plan for school fees, borrow carefully and keep clean savings group records.', heroImage: '/hero/family-money-and-savings.webp' }),
     build(officeSkills.COURSE as unknown as CourseInfo, officeSkills.MODULES, { launchGate: false, hasLive: false, certPrefix: 'OFIS', badge: 'Work skills', pitch: 'Office Skills with AI: about two hours. Write emails and documents, organise files and your calendar, and build simple spreadsheets.', heroImage: '/hero/office-skills-with-ai.webp' }),
-    build(shortVideos.COURSE as unknown as CourseInfo, shortVideos.MODULES, { launchGate: false, hasLive: false, certPrefix: 'VIDS', badge: 'Creators', pitch: 'Short Videos with AI: about two hours. Write hooks and scripts, film on your phone, edit, caption and post honestly.', heroImage: '/hero/short-videos-with-ai.webp' })
+    build(shortVideos.COURSE as unknown as CourseInfo, shortVideos.MODULES, { launchGate: false, hasLive: false, certPrefix: 'VIDS', badge: 'Creators', pitch: 'Short Videos with AI: about two hours. Write hooks and scripts, film on your phone, edit, caption and post honestly.', heroImage: '/hero/short-videos-with-ai.webp' }),
+    build(smartphone.COURSE as unknown as CourseInfo, smartphone.MODULES, { launchGate: false, hasLive: false, certPrefix: 'PHON', badge: 'Everyone', pitch: 'Smartphone Skills: about two hours. Set up your phone, save data and battery, install apps safely, free up space and back up your photos.', heroImage: '/hero/smartphone-skills.webp' }),
+    build(healthyFamily.COURSE as unknown as CourseInfo, healthyFamily.MODULES, { launchGate: false, hasLive: false, certPrefix: 'HLTH', badge: 'Families', pitch: 'Healthy Family with AI: about two hours. Healthy meals on a budget, medicine labels, clinic visits and calmer habits. Information, never diagnosis.', heroImage: '/hero/healthy-family-with-ai.webp' }),
+    build(parents.COURSE as unknown as CourseInfo, parents.MODULES, { launchGate: false, hasLive: false, certPrefix: 'PRNT', badge: 'Parents', pitch: 'AI for Parents: about two hours. Help with homework, make practice games, keep children safe with phones and AI, and build a study routine.', heroImage: '/hero/ai-for-parents.webp' }),
+    build(lettersForms.COURSE as unknown as CourseInfo, lettersForms.MODULES, { launchGate: false, hasLive: false, certPrefix: 'FORM', badge: 'Everyone', pitch: 'Letters, Forms and Contracts: about two hours. Turn letters, forms and agreements into plain words, fill forms correctly and spot red flags before you sign. Not legal advice.', heroImage: '/hero/letters-forms-and-contracts.webp' }),
+    build(essaysResearch.COURSE as unknown as CourseInfo, essaysResearch.MODULES, { launchGate: false, hasLive: false, certPrefix: 'ESSY', badge: 'Students', pitch: 'Essays and Research: about two hours. Plan and improve essays with AI as a coach, find real sources and reference correctly. Honest work.', heroImage: '/hero/essays-and-research.webp' }),
+    build(languages.COURSE as unknown as CourseInfo, languages.MODULES, { launchGate: false, hasLive: false, certPrefix: 'LANG', badge: 'Learners', pitch: 'Learn Languages with AI: about two hours. Turn any chatbot into a patient tutor: conversation, writing, vocabulary and a four-week routine.', heroImage: '/hero/learn-languages-with-ai.webp' }),
+    build(presentations.COURSE as unknown as CourseInfo, presentations.MODULES, { launchGate: false, hasLive: false, certPrefix: 'PRES', badge: 'Speakers', pitch: 'Presentations with AI: about two hours. Plan a clear message, draft clean slides, rehearse with AI and present with calm confidence.', heroImage: '/hero/presentations-with-ai.webp' }),
+    build(businessPlan.COURSE as unknown as CourseInfo, businessPlan.MODULES, { launchGate: false, hasLive: false, certPrefix: 'PLAN', badge: 'Founders', pitch: 'Business Plan and Pitch: about two hours. Customers, costs and break-even, a one-page plan, and a confident three-minute pitch.', heroImage: '/hero/business-plan-and-pitch.webp' }),
+    build(customerService.COURSE as unknown as CourseInfo, customerService.MODULES, { launchGate: false, hasLive: false, certPrefix: 'CUST', badge: 'Business', pitch: 'Customer Service with AI: about two hours. Clear answers, warm fast replies, calm complaints and feedback that improves you.', heroImage: '/hero/customer-service-with-ai.webp' }),
+    build(earnWithAi.COURSE as unknown as CourseInfo, earnWithAi.MODULES, { launchGate: false, hasLive: false, certPrefix: 'EARN', badge: 'Earners', pitch: 'Earn with AI: about two hours. Honest side jobs: writing, translation, design and tutoring, finding clients and getting paid safely.', heroImage: '/hero/earn-with-ai.webp' })
 ];
 
 export const DEFAULT_COURSE_SLUG = fundamentals.COURSE.slug;
