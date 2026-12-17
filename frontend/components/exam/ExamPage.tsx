@@ -6,7 +6,7 @@ import { setReturnTo } from '../../src/lib/returnTo';
 import { PAPER, INK, MUTED, CARD, BTN_PRIMARY, ThemeButton, Logo } from '../learn/learnUi';
 
 interface Q { id: string; section?: string; kind: 'choice' | 'truefalse' | 'written'; prompt: string; options: string[]; marks: number; lines: number }
-interface ExamInfo { slug: string; title: string; subtitle?: string; instructions?: string; duration_minutes?: number; show_score: boolean; audience: string }
+interface ExamInfo { slug: string; title: string; subtitle?: string; instructions?: string; duration_minutes?: number; show_score: boolean; audience: string; name_only?: boolean; certificate?: boolean }
 type Answers = Record<string, number | boolean | string>;
 
 const INPUT = 'w-full rounded-[12px] border border-stone-300 dark:border-slate-700 bg-white dark:bg-night px-3.5 py-3 text-base outline-none focus:border-brand';
@@ -85,6 +85,7 @@ const ExamPage: React.FC = () => {
                 <p className="mt-5 text-lg">Questions marked by the computer: <b className="text-brand text-3xl block mt-1">{result.auto_score} out of {result.auto_total}</b></p>
             )}
             {(result?.written_total || 0) > 0 && <p className={`mt-4 ${MUTED}`}>Your teacher will mark the questions you wrote ({result?.written_total} marks) and give you your final mark.</p>}
+            {exam?.certificate && <p className={`mt-3 ${MUTED}`}>If you pass, your certificate will be ready from Welile School of AI after marking.</p>}
             <Link to="/" className={`${BTN_PRIMARY} mt-6`}>Back to Welile School of AI</Link>
         </div>);
 
@@ -97,12 +98,15 @@ const ExamPage: React.FC = () => {
             {exam!.instructions && <p className={`mt-3 p-3.5 rounded-[14px] bg-brand-soft dark:bg-night-3 text-[15px]`}>{exam!.instructions}</p>}
 
             <div className={`${CARD} p-5 mt-5 grid gap-3 border border-stone-200/70 dark:border-slate-800`}>
-                <input className={INPUT} placeholder="Your full name (required)" autoComplete="name" value={who.name} onChange={e => setWho({ ...who, name: e.target.value })} />
-                <div className="grid grid-cols-2 gap-3">
-                    <input className={INPUT} placeholder="School" value={who.school} onChange={e => setWho({ ...who, school: e.target.value })} />
-                    <input className={INPUT} placeholder="Class" value={who.cls} onChange={e => setWho({ ...who, cls: e.target.value })} />
-                </div>
-                <input className={INPUT} placeholder="Parent or your phone number or email (optional)" value={who.contact} onChange={e => setWho({ ...who, contact: e.target.value })} />
+                {exam!.name_only && <label htmlFor="exam-name" className="text-[15px] font-bold m-0">Your full name{exam!.certificate ? ', exactly as you want it on your certificate' : ''}</label>}
+                <input id="exam-name" className={INPUT} placeholder={exam!.name_only ? 'Full name' : 'Your full name (required)'} autoComplete="name" value={who.name} onChange={e => setWho({ ...who, name: e.target.value })} />
+                {!exam!.name_only && (
+                    <div className="grid grid-cols-2 gap-3">
+                        <input className={INPUT} placeholder="School" value={who.school} onChange={e => setWho({ ...who, school: e.target.value })} />
+                        <input className={INPUT} placeholder="Class" value={who.cls} onChange={e => setWho({ ...who, cls: e.target.value })} />
+                    </div>
+                )}
+                <input className={INPUT} placeholder={exam!.name_only ? 'Your phone number or email (optional)' : 'Parent or your phone number or email (optional)'} value={who.contact} onChange={e => setWho({ ...who, contact: e.target.value })} />
             </div>
 
             {qs.map((q, i) => {

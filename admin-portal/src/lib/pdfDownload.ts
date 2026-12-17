@@ -64,6 +64,31 @@ export async function canvasToPdfBlob(canvas: HTMLCanvasElement, landscape = tru
     return pdf.finish(5);
 }
 
+/** Several images as one PDF, one A4 landscape page each (e.g. all the certificates of an exam). */
+export async function jpegsToPdfBlob(pages: { jpeg: Uint8Array; width: number; height: number }[]): Promise<Blob> {
+    const pw = 841.89, ph = 595.28;
+    const content = `q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`;
+    const pdf = new Pdf();
+    pdf.push('%PDF-1.4\n');
+    pdf.obj(1, () => pdf.push('<< /Type /Catalog /Pages 2 0 R >>'));
+    pdf.obj(2, () => pdf.push(`<< /Type /Pages /Kids [${pages.map((_, i) => `${3 + i * 3} 0 R`).join(' ')}] /Count ${pages.length} >>`));
+    pages.forEach((p, i) => {
+        const n = 3 + i * 3;
+        pdf.obj(n, () => pdf.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 ${n + 2} 0 R >> >> /Contents ${n + 1} 0 R >>`));
+        pdf.obj(n + 1, () => pdf.push(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`));
+        pdf.obj(n + 2, () => {
+            pdf.push(`<< /Type /XObject /Subtype /Image /Width ${p.width} /Height ${p.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.jpeg.length} >>\nstream\n`);
+            pdf.push(p.jpeg);
+            pdf.push('\nendstream');
+        });
+    });
+    return pdf.finish(2 + pages.length * 3);
+}
+
+/** A canvas as JPEG bytes, ready for jpegsToPdfBlob. */
+export const canvasToJpeg = async (canvas: HTMLCanvasElement) =>
+    ({ jpeg: new Uint8Array(await (await toBlob(canvas, 'image/jpeg', 0.92)).arrayBuffer()), width: canvas.width, height: canvas.height });
+
 const WIN_ANSI: Record<string, number> = { '•': 0x95, '—': 0x97, '–': 0x96, '’': 0x92, '‘': 0x91, '“': 0x93, '”': 0x94, '…': 0x85, '·': 0xb7 };
 const toAnsi = (s: string) => [...s].map(ch => (WIN_ANSI[ch] !== undefined ? String.fromCharCode(WIN_ANSI[ch]) : ch.charCodeAt(0) < 256 ? ch : '?')).join('');
 const esc = (s: string) => toAnsi(s).replace(/[\\()]/g, m => '\\' + m);

@@ -1,17 +1,20 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ArrowDown, ArrowUp, Check, Copy, Download, Loader2, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Award, Check, Copy, Download, Loader2, Plus, Trash2 } from 'lucide-react';
 import { supabaseClient } from '../../../../lib/supabaseClient';
 import { BackBar, Card, Empty, ErrorBox } from '../marketing/agentUi';
 import { PagedList } from '../../Pagination';
+import { renderCertificateCanvas } from '../../../../lib/certificateCanvas';
+import { canvasToJpeg, jpegsToPdfBlob, safeFileName, saveBlob } from '../../../../lib/pdfDownload';
 
 type Audience = 'public' | 'registered' | 'off';
-interface Exam { id: string; slug: string; title: string; subtitle: string | null; instructions: string | null; duration_minutes: number | null; audience: Audience; show_score: boolean; listed: boolean }
+interface Exam { id: string; slug: string; title: string; subtitle: string | null; instructions: string | null; duration_minutes: number | null; audience: Audience; show_score: boolean; listed: boolean;
+    pass_mark: number; certificate_title: string | null; certificate_prefix: string; name_only: boolean }
 interface Question { id: string; exam_id: string; position: number; section: string | null; kind: 'choice' | 'truefalse' | 'written'; prompt: string; options: string[]; correct: number | boolean | null; marks: number; model_answer: string | null; lines: number }
 interface Submission {
     id: string; exam_id: string; taker_name: string; school: string | null; class_name: string | null; contact: string | null;
     answers: Record<string, number | boolean | string>; auto_score: number; auto_total: number; written_total: number; written_score: number | null;
-    written_marks: Record<string, number>; feedback: string | null; status: 'submitted' | 'marked'; submitted_at: string;
+    written_marks: Record<string, number>; feedback: string | null; status: 'submitted' | 'marked'; submitted_at: string; certificate_id: string | null;
 }
 
 const AUDIENCES: { id: Audience; label: string; hint: string }[] = [
@@ -24,6 +27,26 @@ const examLink = (slug: string) => `${origin()}/exam/${slug}`;
 const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { timeZone: 'Africa/Kampala', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
 const total = (s: Submission) => s.auto_score + (s.written_score ?? 0);
 const outOf = (s: Submission) => s.auto_total + s.written_total;
+const passMark = (e: Exam | null) => e?.pass_mark ?? 50;
+/** Fully marked and at or above the pass mark (the server checks this again before it issues a certificate). */
+const passed = (s: Submission, e: Exam | null) => s.status === 'marked' && outOf(s) > 0 && total(s) * 100 >= passMark(e) * outOf(s);
+const percent = (s: Submission) => (outOf(s) ? Math.round((total(s) * 100) / outOf(s)) : 0);
+
+/** Issue (or fetch) each person's certificate on the server, draw it, and save them all as one PDF. */
+async function downloadCertificates(subs: Submission[], exam: Exam, onProgress?: (done: number) => void): Promise<string | null> {
+    const pages: Awaited<ReturnType<typeof canvasToJpeg>>[] = [];
+    for (let i = 0; i < subs.length; i++) {
+        const { data, error } = await supabaseClient.rpc('exam_certificate', { p_submission: subs[i].id });
+        const d = data as { ok: boolean; error?: string; id?: string; name?: string; course_title?: string; issued_at?: string } | null;
+        if (error || !d?.ok) return `${subs[i].taker_name}: ${d?.error || error?.message || 'could not issue the certificate.'}`;
+        const canvas = await renderCertificateCanvas({ name: d.name!, issuedAt: d.issued_at!, certId: d.id!, courseTitle: d.course_title, verifyUrl: `${origin()}/verify/${encodeURIComponent(d.id!)}` }, subs.length > 1 ? 1754 : 2526);
+        pages.push(await canvasToJpeg(canvas));
+        onProgress?.(i + 1);
+    }
+    const file = subs.length === 1 ? `Welile-Certificate-${safeFileName(subs[0].taker_name)}.pdf` : `${exam.slug}-certificates-${subs.length}.pdf`;
+    saveBlob(await jpegsToPdfBlob(pages), file);
+    return null;
+}
 const btn = 'press min-h-[48px] px-4 rounded-[16px] border-0 cursor-pointer text-[15px] font-extrabold inline-flex items-center justify-center gap-2';
 const btnDark = `${btn} bg-ink text-white dark:bg-white dark:text-ink`;
 const btnLight = `${btn} bg-white dark:bg-night-2 text-ink dark:text-white`;
@@ -101,7 +124,7 @@ const ExamList: React.FC<{ onOpen: (id: string) => void; onEdit: (id: string) =>
                         <Card key={x.id}>
                             <p className="m-0 text-[18px] font-extrabold leading-tight">{x.title}</p>
                             {x.subtitle && <p className="m-0 mt-0.5 text-[14px] text-[#6B6680] dark:text-slate-400">{x.subtitle}</p>}
-                            <p className="m-0 mt-2 text-[14px]"><b>{c.all}</b> handed in · <b className={c.todo ? 'text-amber-700 dark:text-amber-400' : ''}>{c.todo}</b> to mark</p>
+                            <p className="m-0 mt-2 text-[14px]"><b>{c.all}</b> handed in · <b className={c.todo ? 'text-amber-700 dark:text-amber-400' : ''}>{c.todo}</b> to mark · pass mark {passMark(x)}%{x.certificate_title ? ' · certificates on' : ''}</p>
                             <p className={lab + ' mt-3'}>Who can take it</p>
                             <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Who can take this exam">
                                 {AUDIENCES.map(a => (
@@ -142,12 +165,20 @@ const Results: React.FC<{ examId: string; onBack: () => void; onOpen: (id: strin
             if (e.error) setError(e.error.message); setExam(e.data as Exam | null); setSubs((s.data || []) as Submission[]); setLoading(false);
         })();
     }, [examId]);
+    const [certBusy, setCertBusy] = useState<string | null>(null);
     const todo = subs.filter(s => s.status === 'submitted').length;
+    const passers = useMemo(() => subs.filter(s => passed(s, exam)), [subs, exam]);
+    const allCerts = async () => {
+        if (!exam || passers.length === 0) return;
+        setError(null); setCertBusy(`0 of ${passers.length}`);
+        const err = await downloadCertificates(passers, exam, n => setCertBusy(`${n} of ${passers.length}`));
+        setCertBusy(null); if (err) setError(err);
+    };
     const shown = useMemo(() => subs.filter(s => filter === 'all' || (filter === 'todo' ? s.status === 'submitted' : s.status === 'marked')), [subs, filter]);
     const csv = () => {
         const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-        const rows = [['Name', 'School', 'Class', 'Contact', 'Handed in', 'Objective', 'Written', 'Total', 'Out of', 'Status'].map(esc).join(',')]
-            .concat(subs.map(s => [s.taker_name, s.school, s.class_name, s.contact, when(s.submitted_at), s.auto_score, s.written_score ?? '', s.written_score === null && s.written_total > 0 ? '' : total(s), outOf(s), s.status === 'marked' ? 'Marked' : 'To mark'].map(esc).join(',')));
+        const rows = [['Name', 'School', 'Class', 'Contact', 'Handed in', 'Objective', 'Written', 'Total', 'Out of', 'Percent', 'Status', 'Result', 'Certificate'].map(esc).join(',')]
+            .concat(subs.map(s => [s.taker_name, s.school, s.class_name, s.contact, when(s.submitted_at), s.auto_score, s.written_score ?? '', s.written_score === null && s.written_total > 0 ? '' : total(s), outOf(s), s.status === 'marked' ? `${percent(s)}%` : '', s.status === 'marked' ? 'Marked' : 'To mark', s.status === 'marked' ? (passed(s, exam) ? 'Passed' : 'Not passed') : '', s.certificate_id || ''].map(esc).join(',')));
         const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.join('\n')], { type: 'text/csv' })); a.download = `${exam?.slug || 'exam'}-results.csv`; a.click();
     };
     return (
@@ -158,6 +189,12 @@ const Results: React.FC<{ examId: string; onBack: () => void; onOpen: (id: strin
                 <button type="button" onClick={onEdit} className={btnLight}>Edit exam</button>
                 <button type="button" onClick={csv} disabled={subs.length === 0} className={`${btnLight} disabled:opacity-40`}><Download size={16} /> Download list</button>
             </div>
+            {exam?.certificate_title && (
+                <button type="button" onClick={() => void allCerts()} disabled={passers.length === 0 || !!certBusy} className={`${btnBrand} disabled:opacity-50`}>
+                    {certBusy ? <><Loader2 size={16} className="animate-spin" /> Making certificates {certBusy}…</> : <><Award size={18} /> Certificates for everyone who passed ({passers.length})</>}
+                </button>
+            )}
+            {exam && <p className="m-0 text-[13px] text-[#6B6680] dark:text-slate-400">Pass mark {passMark(exam)}%. {todo > 0 ? `Mark the ${todo} waiting to see if they passed.` : ''}</p>}
             <div className="grid grid-cols-3 gap-2" role="tablist" aria-label="Filter">
                 {([['all', 'All', subs.length], ['todo', 'To mark', todo], ['marked', 'Marked', subs.length - todo]] as const).map(([id, l, n]) => (
                     <button key={id} type="button" role="tab" aria-selected={filter === id} onClick={() => setFilter(id)}
@@ -177,7 +214,8 @@ const Results: React.FC<{ examId: string; onBack: () => void; onOpen: (id: strin
                         </div>
                         <div className="shrink-0 text-right">
                             {s.status === 'marked'
-                                ? <p className="m-0 text-[22px] leading-none font-extrabold tabular-nums">{total(s)}<span className="text-[13px] font-bold text-[#6B6680] dark:text-slate-400">/{outOf(s)}</span></p>
+                                ? <><p className="m-0 text-[22px] leading-none font-extrabold tabular-nums">{total(s)}<span className="text-[13px] font-bold text-[#6B6680] dark:text-slate-400">/{outOf(s)}</span></p>
+                                    <p className={`m-0 mt-1 text-[11px] font-bold ${passed(s, exam) ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>{percent(s)}% · {passed(s, exam) ? 'PASSED' : 'NOT PASSED'}</p></>
                                 : <><p className="m-0 text-[15px] leading-none font-extrabold tabular-nums">{s.auto_score}/{s.auto_total}</p><p className="m-0 mt-1 text-[11px] font-bold text-amber-700 dark:text-amber-400">NEEDS MARKING</p></>}
                         </div>
                     </button>
@@ -189,6 +227,9 @@ const Results: React.FC<{ examId: string; onBack: () => void; onOpen: (id: strin
 
 const Marking: React.FC<{ examId: string; subId: string; onBack: () => void }> = ({ examId, subId, onBack }) => {
     const [sub, setSub] = useState<Submission | null>(null);
+    const [exam, setExam] = useState<Exam | null>(null);
+    const [name, setName] = useState('');
+    const [certBusy, setCertBusy] = useState(false);
     const [qs, setQs] = useState<Question[]>([]);
     const [marks, setMarks] = useState<Record<string, number>>({});
     const [feedback, setFeedback] = useState('');
@@ -197,25 +238,38 @@ const Marking: React.FC<{ examId: string; subId: string; onBack: () => void }> =
     const [saved, setSaved] = useState(false);
     useEffect(() => {
         (async () => {
-            const [s, q] = await Promise.all([
+            const [s, q, e] = await Promise.all([
                 supabaseClient.from('exam_submissions').select('*').eq('id', subId).single(),
                 supabaseClient.from('exam_questions').select('*').eq('exam_id', examId).order('position'),
+                supabaseClient.from('exams').select('*').eq('id', examId).single(),
             ]);
             if (s.error) { setError(s.error.message); return; }
-            const row = s.data as Submission; setSub(row); setQs((q.data || []) as Question[]); setMarks(row.written_marks || {}); setFeedback(row.feedback || '');
+            const row = s.data as Submission; setSub(row); setExam(e.data as Exam | null); setName(row.taker_name); setQs((q.data || []) as Question[]); setMarks(row.written_marks || {}); setFeedback(row.feedback || '');
         })();
     }, [examId, subId]);
     const written = qs.filter(q => q.kind === 'written');
     const writtenScore = written.reduce((t, q) => t + Math.min(q.marks, Math.max(0, marks[q.id] ?? 0)), 0);
     const save = async () => {
-        if (!sub) return; setSaving(true); setError(null);
+        if (!sub) return;
+        if (name.trim().length < 2) { setError('Write the person\'s name.'); return; }
+        setSaving(true); setError(null);
         const clean: Record<string, number> = {}; written.forEach(q => { clean[q.id] = Math.min(q.marks, Math.max(0, marks[q.id] ?? 0)); });
         const { data: u } = await supabaseClient.auth.getUser();
-        const { error: e } = await supabaseClient.from('exam_submissions').update({ written_marks: clean, written_score: writtenScore, feedback: feedback.trim() || null, status: 'marked', marked_at: new Date().toISOString(), marked_by: u.user?.id || null }).eq('id', sub.id);
+        const { error: e } = await supabaseClient.from('exam_submissions').update({ taker_name: name.trim(), written_marks: clean, written_score: writtenScore, feedback: feedback.trim() || null, status: 'marked', marked_at: new Date().toISOString(), marked_by: u.user?.id || null }).eq('id', sub.id);
         setSaving(false);
         if (e) { setError(e.message); return; }
-        setSaved(true); setTimeout(onBack, 700);
+        const next: Submission = { ...sub, taker_name: name.trim(), written_marks: clean, written_score: writtenScore, status: 'marked' };
+        setSub(next); setSaved(true);
+        // stay on the page when there is a certificate to download; otherwise go back to the list
+        if (!(exam?.certificate_title && passed(next, exam))) setTimeout(onBack, 700);
     };
+    const cert = async () => {
+        if (!sub || !exam) return;
+        setCertBusy(true); setError(null);
+        const err = await downloadCertificates([sub], exam);
+        setCertBusy(false); if (err) setError(err);
+    };
+    const canCert = !!sub && !!exam?.certificate_title && passed(sub, exam) && (sub.taker_name === name.trim());
     if (!sub) return <div className="flex flex-col gap-3"><BackBar title="Exam" onBack={onBack} />{error ? <ErrorBox>{error}</ErrorBox> : <Empty>Loading...</Empty>}</div>;
     return (
         <div className="flex flex-col gap-3 pb-24">
@@ -228,6 +282,15 @@ const Marking: React.FC<{ examId: string; subId: string; onBack: () => void }> =
                     <div className="flex-1"><span className="block text-[26px] leading-none font-extrabold tabular-nums">{writtenScore}/{sub.written_total}</span><span className="block mt-1 text-[12px] font-semibold text-[#6B6680] dark:text-slate-400">Your marks for writing</span></div>
                     <div className="flex-1"><span className="block text-[26px] leading-none font-extrabold tabular-nums text-brand dark:text-violet-300">{sub.auto_score + writtenScore}/{sub.auto_total + sub.written_total}</span><span className="block mt-1 text-[12px] font-semibold text-[#6B6680] dark:text-slate-400">Total</span></div>
                 </div>
+                {sub.status === 'marked' && <p className={`m-0 mt-3 text-center text-[15px] font-extrabold ${passed(sub, exam) ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>{percent(sub)}% · {passed(sub, exam) ? 'Passed' : `Not passed (pass mark ${passMark(exam)}%)`}</p>}
+                {exam?.certificate_title && (
+                    <div className="mt-3">
+                        <label className={lab} htmlFor="nm">Name on the certificate (fix the spelling if needed, then Save marks)</label>
+                        <input id="nm" className={field} value={name} onChange={e => { setName(e.target.value); setSaved(false); }} />
+                        {canCert && <button type="button" onClick={() => void cert()} disabled={certBusy} className={`${btnBrand} w-full mt-3 disabled:opacity-60`}>{certBusy ? <><Loader2 size={16} className="animate-spin" /> Making the certificate…</> : <><Award size={18} /> Download certificate</>}</button>}
+                        {sub.certificate_id && <p className="m-0 mt-2 text-[12px] text-[#6B6680] dark:text-slate-400">Certificate number {sub.certificate_id}</p>}
+                    </div>
+                )}
             </Card>
             {qs.map((q, i) => {
                 const a = sub.answers[q.id];
@@ -308,7 +371,7 @@ const Editor: React.FC<{ examId: string; onBack: () => void }> = ({ examId, onBa
             if (q.kind === 'choice' && (q.options.filter(o => o.trim()).length < 2 || !q.options[Number(q.correct)]?.trim())) { setError(`Question ${i + 1} needs at least two answers, and the right one must be filled in.`); return; }
         }
         setSaving(true);
-        const { error: e1 } = await supabaseClient.from('exams').update({ slug: exam.slug, title: exam.title.trim(), subtitle: exam.subtitle?.trim() || null, instructions: exam.instructions?.trim() || null, duration_minutes: exam.duration_minutes || null, audience: exam.audience, show_score: exam.show_score, listed: exam.listed, updated_at: new Date().toISOString() }).eq('id', exam.id);
+        const { error: e1 } = await supabaseClient.from('exams').update({ slug: exam.slug, title: exam.title.trim(), subtitle: exam.subtitle?.trim() || null, instructions: exam.instructions?.trim() || null, duration_minutes: exam.duration_minutes || null, audience: exam.audience, show_score: exam.show_score, listed: exam.listed, pass_mark: exam.pass_mark, certificate_title: exam.certificate_title?.trim() || null, name_only: exam.name_only, updated_at: new Date().toISOString() }).eq('id', exam.id);
         if (e1) { setSaving(false); setError(e1.message.includes('duplicate') ? 'Another exam already uses that link name.' : e1.message); return; }
         const gone = orig.filter(id => !qs.some(q => q.id === id));
         if (gone.length) { const { error: e2 } = await supabaseClient.from('exam_questions').delete().in('id', gone); if (e2) { setSaving(false); setError(e2.message); return; } }
@@ -345,6 +408,11 @@ const Editor: React.FC<{ examId: string; onBack: () => void }> = ({ examId, onBa
                     </div>
                     <label className="flex items-center gap-2 text-[14px] font-semibold"><input type="checkbox" checked={exam.listed} onChange={e => setE({ listed: e.target.checked })} /> Show on the home page and student dashboard</label>
                     <label className="flex items-center gap-2 text-[14px] font-semibold"><input type="checkbox" checked={exam.show_score} onChange={e => setE({ show_score: e.target.checked })} /> Show the child their computer-marked score when they hand in</label>
+                    <label className="flex items-center gap-2 text-[14px] font-semibold"><input type="checkbox" checked={exam.name_only} onChange={e => setE({ name_only: e.target.checked })} /> Ask only for their name (no school or class)</label>
+                    <div className="grid grid-cols-2 gap-3">
+                        <div><label className={lab} htmlFor="pm">Pass mark (%)</label><input id="pm" type="number" min={0} max={100} className={field} value={exam.pass_mark} onChange={e => setE({ pass_mark: Math.max(0, Math.min(100, Number(e.target.value) || 0)) })} /></div>
+                        <div><label className={lab} htmlFor="ct">Course on the certificate</label><input id="ct" className={field} placeholder="Empty = no certificate" value={exam.certificate_title || ''} onChange={e => setE({ certificate_title: e.target.value })} /></div>
+                    </div>
                 </div>
             </Card>
 

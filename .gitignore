@@ -28,3 +28,6 @@ backend/.env
 # Debug & scratch
 debug.json
 tail.txt
+
+# Exam papers and marking guides (answers). Never commit these: the repository is public.
+private/
