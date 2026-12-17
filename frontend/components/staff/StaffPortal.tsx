@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import QRCode from 'qrcode';
 import {
     AlertTriangle, CalendarDays, Check, CheckCircle2, Clock, Copy, Download, ExternalLink, Link2, Loader2, LogOut, MessageCircle,
-    RefreshCw, Search, Trophy, UserCircle, UserPlus, Users, WifiOff
+    FileSpreadsheet, RefreshCw, Search, Trophy, UserCircle, UserPlus, Users, WifiOff
 } from 'lucide-react';
 import { supabase } from '../../src/lib/supabaseClient';
 import { clearPortalRolesCache } from '../../src/lib/roles';
@@ -17,13 +17,15 @@ import {
 } from '../../src/lib/staffApi';
 import { BTN_PRIMARY, BTN_SECONDARY, CARD, INK, Logo, MUTED, PAPER, ThemeButton } from '../learn/learnUi';
 import StaffCalendar from './StaffCalendar';
+// The outreach report (Weekly Outreach Template) loads only when its tab is opened.
+const OutreachReport = React.lazy(() => import('./OutreachReport'));
 import BottomNav, { BOTTOM_NAV_SPACE } from '../ui/BottomNav';
 import DashboardSwitcher from '../ui/DashboardSwitcher';
 import { Pagination, usePaged } from '../ui/Pagination';
 import { Collapsible, DetailGrid, RecordRow } from '../ui/Compact';
 
-type Tab = 'register' | 'people' | 'link' | 'week' | 'me';
-const TAB_IDS: Tab[] = ['register', 'people', 'link', 'week', 'me'];
+type Tab = 'register' | 'people' | 'link' | 'week' | 'me' | 'report';
+const TAB_IDS: Tab[] = ['register', 'people', 'link', 'week', 'me', 'report'];
 const TAB_ALIAS: Record<string, Tab> = { overview: 'me', students: 'people', calendar: 'week', leaderboard: 'me' };
 const parseTab = (v: string | null): Tab => {
     if (!v) return 'register';
@@ -671,7 +673,8 @@ const AGENT_TABS: { id: Tab; label: string; icon: React.FC<any> }[] = [
     { id: 'people', label: 'My people', icon: Users },
     { id: 'link', label: 'My link', icon: Link2 },
     { id: 'week', label: 'My week', icon: CalendarDays },
-    { id: 'me', label: 'Me', icon: UserCircle }
+    { id: 'me', label: 'Me', icon: UserCircle },
+    { id: 'report', label: 'Report', icon: FileSpreadsheet }
 ];
 
 const AccountBlock: React.FC<{ onSignOut: () => void }> = ({ onSignOut }) => (
@@ -817,6 +820,11 @@ const StaffPortal: React.FC<{ session: any }> = ({ session }) => {
                                 <p className={`m-0 text-[12px] truncate ${MUTED}`}>{profile.display_name}</p>
                             </div>
                             <div className="flex-1" />
+                            {/* The phone bar holds five tabs at most, so the outreach report opens from here on a phone */}
+                            <button onClick={() => goTab('report')} title="Outreach report" aria-label="Outreach report" aria-current={tab === 'report' ? 'page' : undefined}
+                                className={`press w-11 h-11 rounded-[14px] inline-flex items-center justify-center shrink-0 ${tab === 'report' ? 'bg-brand text-white' : 'bg-white dark:bg-night-2 text-brand dark:text-violet-300'}`}>
+                                <FileSpreadsheet size={19} />
+                            </button>
                             <DashboardSwitcher current="agent" variant="pill" />
                             <button onClick={handleSignOut} title="Sign out" className="press w-11 h-11 rounded-[14px] bg-white dark:bg-night-2 inline-flex items-center justify-center text-[#C2410C]">
                                 <LogOut size={18} />
@@ -840,6 +848,11 @@ const StaffPortal: React.FC<{ session: any }> = ({ session }) => {
                         {tab === 'people' && <Students profile={profile} students={students} onRefresh={() => void loadAll()} />}
                         {tab === 'link' && (isFieldOnly ? <div className="max-w-[760px]"><FieldAgentLinkCard profile={profile} /></div> : <StudentLinkTab profile={profile} />)}
                         {tab === 'week' && <StaffCalendar />}
+                        {tab === 'report' && (
+                            <React.Suspense fallback={<div className={`${CARD} p-5 text-sm ${MUTED} flex items-center gap-2`}><Loader2 size={16} className="animate-spin" /> Loading the report...</div>}>
+                                <OutreachReport profile={profile} />
+                            </React.Suspense>
+                        )}
                         {tab === 'me' && (
                             <div className="space-y-6">
                                 <MyStats profile={profile} stats={stats} onRefresh={() => void loadAll()} />
