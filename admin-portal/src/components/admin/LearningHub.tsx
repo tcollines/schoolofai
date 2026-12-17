@@ -7,7 +7,7 @@ import AdminFreeCourse from './AdminFreeCourse';
 import AdminLiveSessions from './AdminLiveSessions';
 import AdminCourses from './AdminCourses';
 import CohortScheduler from './CohortScheduler';
-import AdminExams from './AdminExams';
+import ExamsDesk from './workspaces/exams/ExamsDesk';
 import AdminEvents from './AdminEvents';
 import AdminInstructors from './AdminInstructors';
 
@@ -47,7 +47,7 @@ const LearningHub: React.FC = () => {
             {tab === 'live' && <AdminLiveSessions />}
             {tab === 'courses' && <AdminCourses isInstructor={false} />}
             {tab === 'cohorts' && <CohortScheduler />}
-            {tab === 'exams' && <AdminExams isInstructor={false} />}
+            {tab === 'exams' && <ExamsDesk />}
             {tab === 'events' && <AdminEvents />}
             {tab === 'instructors' && <AdminInstructors />}
         </div>
