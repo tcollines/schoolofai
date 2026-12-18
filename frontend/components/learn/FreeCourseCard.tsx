@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Award, Clock, GraduationCap, Layers } from 'lucide-react';
-import { courseDefOrDefault } from '../../src/content/courses';
+import { courseDefOrDefault, courseImage } from '../../src/content/courses';
 import { useFreeCourse } from '../../src/hooks/useFreeCourse';
 import { ProgressRing } from './learnUi';
 
@@ -39,7 +39,7 @@ const FreeCourseCard: React.FC<Props> = ({ uid, variant = 'featured', slug, only
                 to={s.started || s.cert ? BASE : PAGE}
                 className="group flex items-center gap-4 rounded-[20px] bg-white dark:bg-night-2 p-4 hover:-translate-y-0.5 transition-colors"
             >
-                <div className="shrink-0 w-14 h-14 rounded-[14px] bg-brand-soft dark:bg-night-3 text-brand dark:text-violet-300 flex items-center justify-center"><GraduationCap size={26} /></div>
+                <div className="relative shrink-0 w-14 h-14 rounded-[14px] overflow-hidden bg-brand-soft dark:bg-night-3 text-brand dark:text-violet-300 flex items-center justify-center"><GraduationCap size={26} /><img src={courseImage(def)} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover object-top" onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }} /></div>
                 <div className="min-w-0 flex-1">
                     <p className="flex flex-wrap items-center gap-2">
                         <span className="font-semibold leading-snug">{COURSE.short}</span>
@@ -61,6 +61,9 @@ const FreeCourseCard: React.FC<Props> = ({ uid, variant = 'featured', slug, only
     return (
         <section aria-label={COURSE.title} className="rounded-[24px] bg-white dark:bg-night-2 overflow-hidden">
             <div className="p-6 sm:p-8 flex flex-col md:flex-row md:items-center gap-6">
+                <Link to={s.started || s.cert ? BASE : PAGE} aria-hidden="true" tabIndex={-1} className="shrink-0 block w-full md:w-64 overflow-hidden rounded-[18px] bg-brand-soft dark:bg-night-3">
+                    <img src={courseImage(def)} alt="" loading="lazy" className="block w-full aspect-[16/10] object-cover object-top transition-transform duration-500 hover:scale-[1.04]" onError={e => { (e.currentTarget as HTMLImageElement).style.visibility = 'hidden'; }} />
+                </Link>
                 <div className="flex-1 min-w-0">
                     <p className="inline-flex items-center gap-2 text-xs font-semibold tracking-wide uppercase text-brand dark:text-violet-300 bg-brand-soft dark:bg-night-3 px-3 py-1.5 rounded-full">
                         Free course · sponsored by {COURSE.sponsor}
@@ -83,7 +86,7 @@ const FreeCourseCard: React.FC<Props> = ({ uid, variant = 'featured', slug, only
                             {cta.label} <ArrowRight size={18} />
                         </Link>
                         {!s.started && !s.cert && (
-                            <Link to="/free/ai-fundamentals" className="text-sm font-semibold text-brand dark:text-violet-300 hover:underline">See what is inside</Link>
+                            <Link to={PAGE} className="text-sm font-semibold text-brand dark:text-violet-300 hover:underline">See what is inside</Link>
                         )}
                         {def.hasLive && <Link to={`${BASE}/live`} className="text-sm font-semibold text-brand dark:text-violet-300 hover:underline">Live classes</Link>}
                     </div>

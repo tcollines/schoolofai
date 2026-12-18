@@ -33,16 +33,17 @@ import PhoneDiscover from './components/mobile/PhoneDiscover';
 import PhoneMe from './components/mobile/PhoneMe';
 import OutreachRegistration from './components/OutreachRegistration';
 import ReferralRedirect from './components/learn/ReferralRedirect';
+import { lazyWithReload } from './src/lib/chunkReload';
 // Free-course screens are loaded on demand so they never slow down the rest of the app
-const FreeCoursePage = lazy(() => import('./components/learn/FreeCoursePage'));
-const ProgrammePage = lazy(() => import('./components/programmes/ProgrammePage'));
-const ExamPage = lazy(() => import('./components/exam/ExamPage'));
-const LearnRoute = lazy(() => import('./components/learn/LearnRoute'));
-const VerifyCertificatePage = lazy(() => import('./components/learn/VerifyCertificatePage'));
-const ResetPasswordPage = lazy(() => import('./components/ResetPasswordPage'));
-const StaffPortal = lazy(() => import('./components/staff/StaffPortal'));
-const RolePortalPage = lazy(() => import('./components/RolePortalPage'));
-const AgentSupervisionPage = lazy(() => import('./components/staff/AgentSupervisionPage'));
+const FreeCoursePage = lazyWithReload(() => import('./components/learn/FreeCoursePage'));
+const ProgrammePage = lazyWithReload(() => import('./components/programmes/ProgrammePage'));
+const ExamPage = lazyWithReload(() => import('./components/exam/ExamPage'));
+const LearnRoute = lazyWithReload(() => import('./components/learn/LearnRoute'));
+const VerifyCertificatePage = lazyWithReload(() => import('./components/learn/VerifyCertificatePage'));
+const ResetPasswordPage = lazyWithReload(() => import('./components/ResetPasswordPage'));
+const StaffPortal = lazyWithReload(() => import('./components/staff/StaffPortal'));
+const RolePortalPage = lazyWithReload(() => import('./components/RolePortalPage'));
+const AgentSupervisionPage = lazyWithReload(() => import('./components/staff/AgentSupervisionPage'));
 import { clearPortalRolesCache } from './src/lib/roles';
 const RouteFallback = () => (
   <div className="flex items-center justify-center h-screen">
@@ -237,9 +238,9 @@ import InstallNudge from './components/InstallNudge';
 import StudentInstallBanner from './components/StudentInstallBanner';
 import AccountSetupGate from './components/AccountSetupGate';
 import AnalyticsTracker from './components/AnalyticsTracker';
-const JoinPage = lazy(() => import('./components/JoinPage'));
-const UnsubscribePage = lazy(() => import('./components/UnsubscribePage'));
-const LiveJoinRedirect = lazy(() => import('./components/learn/LiveJoinRedirect'));
+const JoinPage = lazyWithReload(() => import('./components/JoinPage'));
+const UnsubscribePage = lazyWithReload(() => import('./components/UnsubscribePage'));
+const LiveJoinRedirect = lazyWithReload(() => import('./components/learn/LiveJoinRedirect'));
 
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -432,10 +433,9 @@ function App() {
             <Suspense fallback={<RouteFallback />}><StaffPortal session={session} /></Suspense>
           </ProtectedRoute>
         } />
+        {/* Open to everyone: visitors can look around the course; a lesson asks them to log in (see LearnRoute) */}
         <Route path="/learn/:course/*" element={
-          <ProtectedRoute isAuthenticated={isAuthenticated} requireOnboarding={true} userProfile={userProfile}>
-            <Suspense fallback={<RouteFallback />}><LearnRoute session={session} userProfile={userProfile} /></Suspense>
-          </ProtectedRoute>
+          <Suspense fallback={<RouteFallback />}><LearnRoute session={isAuthenticated ? session : null} userProfile={userProfile} /></Suspense>
         } />
         
         {/* Admin Route - uses its own authentication via AdminLoginPage */}

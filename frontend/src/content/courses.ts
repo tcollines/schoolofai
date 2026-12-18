@@ -67,6 +67,9 @@ const build = (COURSE: CourseInfo, MODULES: CourseModuleDef[], opts: { launchGat
     };
 };
 
+/** The course's feature picture for cards and lists (every course has one in public/hero). */
+export const courseImage = (d: Pick<CourseDef, 'slug' | 'heroImage'>) => d.heroImage || `/hero/${d.slug}.webp`;
+
 export const COURSE_DEFS: CourseDef[] = [
     build(fundamentals.COURSE, fundamentals.MODULES, { launchGate: true, hasLive: true, certPrefix: 'FUND', badge: 'Start here', pitch: 'Start with AI Fundamentals: six hours, at your own pace, on any phone. Understand AI, use it for real work, stay safe, and earn a certificate.', heroImage: '/hero/ai-fundamentals.webp' }),
     build(gemini.COURSE as unknown as CourseInfo, gemini.MODULES, { launchGate: false, hasLive: false, certPrefix: 'GEMI', badge: 'New', pitch: 'Get Started with Gemini: about two hours. Put AI to work in your business with quotes, receipts, voice and your own tools, and earn a certificate.', heroImage: '/hero/gemini.webp' }),

@@ -32,8 +32,8 @@ const FreeCoursePage: React.FC = () => {
 
     const start = () => {
         setFreeCourseIntent(COURSE.slug);
-        if (signedIn) navigate(`/learn/${COURSE.slug}`);
-        else navigate(`/signup?course=${COURSE.slug}`);
+        // Everyone goes to the course overview first; a lesson asks visitors to log in when they open it.
+        navigate(`/learn/${COURSE.slug}`);
     };
 
     const goLogin = () => {

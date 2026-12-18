@@ -37,7 +37,7 @@ import {
 import { formatAmount, getCurrencyPreference, setCurrencyPreference, getExchangeRate, CurrencyType } from '../src/lib/currency';
 import { Programme, loadProgrammes, programmeDates, programmePhase } from '../src/lib/programmes';
 import ExamBanner from './exam/ExamBanner';
-import { COURSE_DEFS, CourseDef } from '../src/content/courses';
+import { COURSE_DEFS, CourseDef, courseImage } from '../src/content/courses';
 import type { Course } from '../types';
 
 /** One slide of the front page showcase: a free course or a free programme (such as Beyond Class). */
@@ -515,7 +515,11 @@ const LandingPage: React.FC<LandingPageProps> = ({ onLoginClick, onSignupClick, 
                     <h2 id="free-courses-title" className="mt-1 mb-0 text-[22px] sm:text-[26px] font-extrabold tracking-[-0.02em] leading-tight">Pick a course. Every one is free, with a certificate.</h2>
                     <div className="mt-5 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
                         {(allFree ? COURSE_DEFS : COURSE_DEFS.slice(0, FREE_SHOWN)).map(d => (
-                            <Link key={d.slug} to={`/free/${d.slug}`} className="lift press rounded-[22px] bg-panel dark:bg-night-3/60 p-5 flex flex-col no-underline text-ink dark:text-white">
+                            <Link key={d.slug} to={`/free/${d.slug}`} className="group lift press rounded-[22px] bg-panel dark:bg-night-3/60 p-5 flex flex-col no-underline text-ink dark:text-white">
+                                <span className="relative -mx-2 -mt-2 mb-4 block overflow-hidden rounded-[16px] bg-brand-soft dark:bg-night-3">
+                                    <img src={courseImage(d)} alt="" loading="lazy" className="block w-full aspect-[16/9] object-cover object-top transition-transform duration-500 group-hover:scale-[1.04]" onError={e => { (e.currentTarget as HTMLImageElement).style.visibility = 'hidden'; }} />
+                                    <span className="absolute left-3 bottom-3 px-2.5 py-1 rounded-full bg-lime-200 text-ink text-[11px] font-extrabold uppercase">Free</span>
+                                </span>
                                 <span className="self-start px-2.5 py-1 rounded-full bg-brand-soft dark:bg-night-3 text-brand dark:text-violet-200 text-[11px] font-extrabold">{d.badge}</span>
                                 <h3 className="mt-3 mb-0 text-[18px] font-extrabold tracking-[-0.01em] leading-snug">{d.COURSE.short}</h3>
                                 <p className="mt-1 mb-0 text-[14px] leading-relaxed text-[#6B6680] dark:text-slate-400 flex-1 line-clamp-3">{d.COURSE.tagline}</p>

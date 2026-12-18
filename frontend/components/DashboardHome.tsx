@@ -5,7 +5,7 @@ import { Course, CourseStatus, UserRole } from '../types';
 import { useSessions } from './learn/LivePanel';
 import { formatEAT } from './learn/learnUi';
 import { useFreeCourse } from '../src/hooks/useFreeCourse';
-import { COURSE_DEFS, CourseDef, courseDefOrDefault, getCourseDef } from '../src/content/courses';
+import { COURSE_DEFS, CourseDef, courseDefOrDefault, courseImage, getCourseDef } from '../src/content/courses';
 import { COURSE } from '../src/content/aiFundamentals';
 import { LAST_FREE_COURSE_KEY } from './learn/learnContext';
 import { ProgressMap, loadAttempts, loadProgress } from '../src/lib/learnApi';
@@ -37,10 +37,9 @@ const startOfWeek = () => { const d = new Date(); const day = (d.getDay() + 6) %
 /** A card for one of the newer free courses, with its own enrolment state. */
 const FreeCourseTile: React.FC<{ def: CourseDef; userId?: string }> = ({ def, userId }) => {
     const f = useFreeCourse(userId, def.slug);
-    const v = def.ALL_ITEMS.filter(i => i.kind === 'video');
     return (
         <Link to={f.enrolled ? `/learn/${def.slug}` : `/free/${def.slug}`} className="lift bg-white dark:bg-night-2 rounded-[20px] p-2.5 text-ink dark:text-white no-underline flex flex-col gap-2.5">
-            <img src={`/thumb/${(v[1] || v[0])?.id}.jpg`} alt="" className="w-full aspect-video object-cover rounded-[14px] bg-brand-soft" loading="lazy" />
+            <img src={courseImage(def)} alt="" className="w-full aspect-video object-cover object-top rounded-[14px] bg-brand-soft" loading="lazy" onError={e => { (e.currentTarget as HTMLImageElement).style.visibility = 'hidden'; }} />
             <div className="px-1 pb-1 flex flex-col gap-2">
                 <Tag tone="lime" className="self-start">{def.badge === 'New' ? 'Beginner' : def.badge}</Tag>
                 <p className="m-0 text-[14px] font-bold leading-snug">{def.COURSE.title}</p>

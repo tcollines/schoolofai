@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useFreeCourse } from '../../src/hooks/useFreeCourse';
 import { COURSE } from '../../src/content/aiFundamentals';
-import { COURSE_DEFS, CourseDef } from '../../src/content/courses';
+import { COURSE_DEFS, CourseDef, courseImage } from '../../src/content/courses';
 import { Course } from '../../types';
 import { BASE, Ico, PageTitle, PhonePage } from './phoneKit';
 
@@ -43,14 +43,14 @@ const EXTRA_WORDS: Record<string, string> = {
 };
 
 /** First lesson's thumbnail (the welcome video is item 0). */
-export const courseThumb = (d: CourseDef) => { const v = d.ALL_ITEMS.filter(i => i.kind === 'video'); return `/thumb/${(v[1] || v[0])?.id}.jpg`; };
+export const courseThumb = (d: CourseDef) => courseImage(d);
 
 const FreeCourseCard: React.FC<{ def: CourseDef; uid?: string }> = ({ def, uid }) => {
     const C = def.COURSE;
     const f = useFreeCourse(uid, def.slug);
     return (
         <Link to={f.enrolled ? `/learn/${def.slug}` : `/free/${def.slug}`} className="press relative overflow-hidden block rounded-[26px] bg-brand text-white no-underline">
-            <img src={courseThumb(def)} alt="" loading="lazy" className="w-full aspect-video object-cover block bg-brand-mid" onError={e => { (e.currentTarget as HTMLImageElement).style.visibility = 'hidden'; }} />
+            <img src={courseThumb(def)} alt="" loading="lazy" className="w-full aspect-video object-cover object-top block bg-brand-mid" onError={e => { (e.currentTarget as HTMLImageElement).style.visibility = 'hidden'; }} />
             <div className="px-[18px] pt-4 pb-[18px]">
                 <div className="flex gap-1.5">
                     <span className="px-2 py-[3px] rounded-[6px] bg-lime-200 text-ink text-[11px] font-extrabold uppercase">Free</span>

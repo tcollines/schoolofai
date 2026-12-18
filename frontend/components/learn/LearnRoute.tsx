@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
-import { Award, CalendarClock, CheckCircle2, Circle, Lock, FileText, HelpCircle, LayoutDashboard, ListTree, Loader2, PlayCircle, X } from 'lucide-react';
+import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Award, CalendarClock, CheckCircle2, Circle, Lock, LogIn, FileText, HelpCircle, LayoutDashboard, ListTree, Loader2, PlayCircle, X } from 'lucide-react';
 import { CourseDef, getCourseDef } from '../../src/content/courses';
 import {
     Certificate, ItemProgress, ProgressMap, completionState, ensureEnrolled, loadCertificate, loadProgress, saveItemProgress
 } from '../../src/lib/learnApi';
-import { clearFreeCourseIntent } from '../../src/lib/acquisition';
+import { clearFreeCourseIntent, setFreeCourseIntent } from '../../src/lib/acquisition';
 import { setReturnTo } from '../../src/lib/returnTo';
 import DashboardSwitcher from '../ui/DashboardSwitcher';
 import { LAST_FREE_COURSE_KEY, LearnContext } from './learnContext';
@@ -16,7 +16,7 @@ import CertificatePage from './CertificatePage';
 import LivePanel from './LivePanel';
 import ComingSoon from './ComingSoon';
 import { hasFullAccess, lockReason, lessonsAreOpen } from '../../src/lib/courseAccess';
-import { INK, PAPER, Logo, ProgressRing, ThemeButton } from './learnUi';
+import { BTN_PRIMARY, BTN_SECONDARY, CARD, INK, MUTED, PAPER, Logo, ProgressRing, ThemeButton } from './learnUi';
 import LiveTodayBar from './LiveTodayBar';
 import { InstallChip, useInstallTracking } from './InstallApp';
 import MobileTabBar from '../layouts/MobileTabBar';
@@ -85,6 +85,28 @@ const Outline: React.FC<{ def: CourseDef; progress: ProgressMap; base: string; f
     );
 };
 
+/** Visitors can look around the course, but a lesson, quiz or test needs a free account so progress can be saved. */
+const GuestGate: React.FC<{ def: CourseDef }> = ({ def }) => {
+    const { pathname } = useLocation();
+    const navigate = useNavigate();
+    const { COURSE } = def;
+    const go = (to: string) => { setFreeCourseIntent(COURSE.slug); setReturnTo(pathname); navigate(to); };
+    return (
+        <div className="max-w-xl mx-auto px-4 sm:px-6 py-10">
+            <div className={`${CARD} p-7 sm:p-8 text-center`}>
+                <span className="mx-auto w-14 h-14 rounded-full bg-brand-soft dark:bg-night-3 text-brand dark:text-violet-300 flex items-center justify-center"><LogIn size={24} /></span>
+                <h1 className="mt-4 mb-0 text-[24px] font-extrabold tracking-[-0.02em]">Log in to start studying</h1>
+                <p className={`mt-2 mb-0 text-[15px] leading-relaxed ${MUTED}`}>{COURSE.short} is free. Log in or register free in one minute so we can save your progress and give you your certificate. You will come straight back to this lesson.</p>
+                <div className="mt-6 flex flex-col sm:flex-row gap-3 justify-center">
+                    <button onClick={() => go('/login')} className={BTN_PRIMARY}>Log in</button>
+                    <button onClick={() => go(`/signup?course=${COURSE.slug}`)} className={BTN_SECONDARY}>Register free</button>
+                </div>
+                <Link to={`/learn/${COURSE.slug}`} className={`mt-5 inline-block text-sm font-semibold ${MUTED} hover:text-brand`}>Back to the course overview</Link>
+            </div>
+        </div>
+    );
+};
+
 interface Props {
     session: any;
     userProfile: any;
@@ -106,6 +128,7 @@ const LearnRoute: React.FC<Props> = ({ session, userProfile }) => {
     const [tick, setTick] = useState(0);
     const [drawer, setDrawer] = useState(false);
     const [attended, setAttended] = useState<Set<string>>(new Set());
+    const navigate = useNavigate();
     useInstallTracking(uid);
 
     useEffect(() => {
@@ -185,9 +208,10 @@ const LearnRoute: React.FC<Props> = ({ session, userProfile }) => {
     }), [active, uid, session, fullName, fullAccess, progress, markProgress, markComplete, refresh, cert, tick, attended, refreshAttendance]);
 
     if (!def) return <Navigate to="/dashboard" replace />;
-    if (!uid) { setReturnTo(pathname); return <Navigate to="/login" replace />; }
+    // Visitors who are not logged in see the course overview; opening a lesson shows GuestGate.
+    const isGuest = !uid;
 
-    if (!ready) {
+    if (!ready && !isGuest) {
         return (
             <div className={`min-h-screen ${PAPER} flex items-center justify-center`}>
                 <Loader2 className="animate-spin text-brand" size={32} aria-label="Loading your course" />
@@ -230,8 +254,13 @@ const LearnRoute: React.FC<Props> = ({ session, userProfile }) => {
                         {active.hasLive && navChip(`${base}/live`, 'Live', CalendarClock, pathname === `${base}/live`)}
                         {navChip(`${base}/certificate`, 'Certificate', Award, pathname === `${base}/certificate`)}
                         <DashboardSwitcher current="student" variant="icon" />
+                        {isGuest && (
+                            <button onClick={() => { setFreeCourseIntent(COURSE.slug); navigate('/login'); }} className="press h-11 inline-flex items-center gap-2 px-3 rounded-[14px] text-[13px] font-bold bg-brand text-white">
+                                <LogIn size={17} /><span>Log in</span>
+                            </button>
+                        )}
                         <span className="hidden lg:contents">
-                            {navChip('/dashboard', 'Dashboard', LayoutDashboard, false, 'lg')}
+                            {!isGuest && navChip('/dashboard', 'Dashboard', LayoutDashboard, false, 'lg')}
                             <InstallChip />
                             <ThemeButton />
                         </span>
@@ -253,14 +282,14 @@ const LearnRoute: React.FC<Props> = ({ session, userProfile }) => {
                         </aside>
                     )}
                     <main className={`flex-1 min-w-0 ${showTabs ? 'pb-32 lg:pb-16' : 'pb-16'}`}>
-                        <Routes>
+                        {isGuest && !onHome ? <GuestGate def={active} /> : <Routes>
                             <Route index element={<CourseHome />} />
                             <Route path="item/:itemId" element={<ItemPage />} />
                             <Route path="final" element={fullAccess || !active.launchGate || lessonsAreOpen() ? <FinalExam /> : <ComingSoon firstName={fullName.split(' ')[0]} />} />
                             <Route path="certificate" element={fullAccess || !active.launchGate || lessonsAreOpen() || cert ? <CertificatePage /> : <ComingSoon firstName={fullName.split(' ')[0]} />} />
                             <Route path="live" element={active.hasLive ? <LivePanel /> : <Navigate to={base} replace />} />
                             <Route path="*" element={<Navigate to={base} replace />} />
-                        </Routes>
+                        </Routes>}
                     </main>
                 </div>
 

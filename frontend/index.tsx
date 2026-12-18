@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import App from './App';
 import ErrorBoundary from './components/ErrorBoundary';
 import { initPwa } from './src/lib/pwa';
+import { installChunkReload } from './src/lib/chunkReload';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
@@ -12,6 +13,7 @@ if (!rootElement) {
 
 
 initPwa();
+installChunkReload();
 console.log('Found root element, mounting App...');
 const root = ReactDOM.createRoot(rootElement);
 root.render(
