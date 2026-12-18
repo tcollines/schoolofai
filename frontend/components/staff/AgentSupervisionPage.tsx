@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import {
-    AlertTriangle, CalendarDays, ClipboardCheck, ListFilter, Loader2, LogOut, MoreHorizontal, RefreshCw, UserPlus, Users
+    AlertTriangle, CalendarDays, ClipboardCheck, ListFilter, Loader2, LogOut, MoreHorizontal, RefreshCw, UserCog, UserPlus, Users
 } from 'lucide-react';
 import { supabase } from '../../src/lib/supabaseClient';
 import { clearPortalRolesCache, fetchMyPortalRoles, PortalRoles } from '../../src/lib/roles';
@@ -14,6 +14,7 @@ import CreateAgentPage from './supervision/CreateAgentPage';
 import RegistrationsPage from './supervision/RegistrationsPage';
 import MorePage from './supervision/MorePage';
 import StaffCalendar from './StaffCalendar';
+import SuperAgentPage from './SuperAgentPage';
 import BottomNav from '../ui/BottomNav';
 import DashboardSwitcher from '../ui/DashboardSwitcher';
 
@@ -27,7 +28,9 @@ const NAV = [
     { to: '/supervision/registrations', end: false, label: 'Registrations', Icon: ListFilter },
     { to: '/supervision/week', end: false, label: 'My week', Icon: CalendarDays },
 ] as const;
-const MORE_PATHS = ['/supervision/more'];
+// Desktop sidebar only (the phone bar is full; on phones it is in Menu)
+const SIDE_EXTRA = [{ to: '/supervision/register-for', end: false, label: 'Register for an agent', Icon: UserCog }] as const;
+const MORE_PATHS = ['/supervision/more', '/supervision/register-for'];
 
 const AgentSupervisionPage: React.FC<{ session: any }> = ({ session }) => {
     const navigate = useNavigate();
@@ -321,7 +324,7 @@ const AgentSupervisionPage: React.FC<{ session: any }> = ({ session }) => {
             <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 md:flex md:items-start md:gap-6">
             <aside className="hidden md:block w-52 shrink-0 sticky top-24 self-start" aria-label="Supervision pages">
                 <nav className="flex flex-col gap-1">
-                    {NAV.map(({ to, end, label, Icon }) => (
+                    {[...NAV, ...SIDE_EXTRA].map(({ to, end, label, Icon }) => (
                         <NavLink
                             key={to}
                             to={to}
@@ -353,6 +356,7 @@ const AgentSupervisionPage: React.FC<{ session: any }> = ({ session }) => {
                         <Route path="registrations" element={<RegistrationsPage />} />
                         <Route path="more" element={<MorePage loading={loading} onRefresh={() => void loadAll()} onSignOut={handleSignOut} />} />
                         <Route path="week" element={<StaffCalendar />} />
+                        <Route path="register-for" element={<SuperAgentPage />} />
                         <Route path="*" element={<Navigate to="/supervision" replace />} />
                     </Routes>
                 </SupervisionContext.Provider>

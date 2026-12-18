@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { AlertTriangle, ArrowLeft, Camera, Check, Loader2, ScanLine, Search, Trash2, UserPlus, X } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Camera, ImagePlus, Check, Loader2, ScanLine, Search, Trash2, UserPlus, X } from 'lucide-react';
 import { Card, ErrorBox } from '../marketing/agentUi';
 import { LISTS, type Row } from '../../../../lib/outreachTemplate';
 import {
@@ -223,10 +223,17 @@ const ScanFor: React.FC<{ agent: SaAgent; listed: Row[]; onSaved: (msg: string) 
     return (
         <div className="flex flex-col gap-4">
             <p className={`m-0 text-sm ${MUTED}`}>Photograph {agent.name}'s paper forms (whole page, flat, good light). Welile reads names, phones and smartphone ticks; you check them before saving.</p>
-            <label className={`${SECONDARY} w-full ${photos.length >= MAX_PHOTOS ? 'opacity-50 pointer-events-none' : ''}`}>
-                <Camera size={18} /> {photos.length ? 'Add another photo' : 'Take or choose photos'}
-                <input type="file" accept="image/*" multiple onChange={e => void addPhotos(e)} className="sr-only" />
-            </label>
+            {/* Take photo opens the phone camera straight away; Choose from gallery is for photos already taken */}
+            <div className={`grid grid-cols-1 gap-2 ${photos.length >= MAX_PHOTOS ? 'opacity-50 pointer-events-none' : ''}`}>
+                <label className={`${photos.length ? SECONDARY : PRIMARY} w-full cursor-pointer`}>
+                    <Camera size={18} /> {photos.length ? 'Take the next photo' : 'Take photo'}
+                    <input type="file" accept="image/*" capture="environment" onChange={e => void addPhotos(e)} className="sr-only" />
+                </label>
+                <label className={`${SECONDARY} w-full cursor-pointer`}>
+                    <ImagePlus size={18} /> Choose from gallery
+                    <input type="file" accept="image/*" multiple onChange={e => void addPhotos(e)} className="sr-only" />
+                </label>
+            </div>
             {photos.length > 0 && (
                 <ul className="m-0 p-0 list-none grid grid-cols-3 sm:grid-cols-4 gap-2">
                     {photos.map((p, i) => (

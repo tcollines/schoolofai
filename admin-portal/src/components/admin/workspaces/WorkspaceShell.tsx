@@ -14,10 +14,11 @@ import GrowthReport from './growth/GrowthReport';
 import ExamsDesk from './exams/ExamsDesk';
 import OutreachDeskReport from './outreach/OutreachDeskReport';
 import SuperAgentDesk from './superagent/SuperAgentDesk';
+import AgentPeople from './outreach/AgentPeople';
 import { LinkCard } from './WorkspaceUi';
 
-type Tab = 'home' | 'agents' | 'reports' | 'growth' | 'exams' | 'requests' | 'outreach' | 'superagent';
-const TABS: Tab[] = ['home', 'agents', 'reports', 'growth', 'exams', 'requests', 'outreach', 'superagent'];
+type Tab = 'home' | 'agents' | 'reports' | 'growth' | 'exams' | 'requests' | 'outreach' | 'superagent' | 'agentpeople';
+const TABS: Tab[] = ['home', 'agents', 'reports', 'growth', 'exams', 'requests', 'outreach', 'superagent', 'agentpeople'];
 type NavIcon = React.ComponentType<{ size?: number | string; className?: string }>;
 
 /** The admin pages each desk goes to most. They live in the menu's "Go to" group (the old Tools tab is gone). */
@@ -63,7 +64,7 @@ const WorkspaceShell: React.FC = () => {
     const parsed: Tab = (TABS as string[]).includes(raw) ? (raw as Tab) : 'home';
     // The Agents page belongs to the Marketing and COO desks
     const seesGrowth = role === 'coo' || role === 'ceo' || role === 'marketing';
-    const tab: Tab = parsed === 'superagent' ? (role === 'marketing' ? 'superagent' : 'home') : parsed === 'outreach' ? (seesGrowth ? 'outreach' : 'home') : parsed === 'growth' ? (seesGrowth ? 'growth' : 'home') : parsed === 'exams' ? (role === 'coo' ? 'exams' : 'home') : (parsed === 'agents' || parsed === 'reports') && role !== 'marketing' && role !== 'coo' ? 'home' : parsed;
+    const tab: Tab = parsed === 'agentpeople' ? (seesGrowth ? 'agentpeople' : 'home') : parsed === 'superagent' ? (role === 'marketing' ? 'superagent' : 'home') : parsed === 'outreach' ? (seesGrowth ? 'outreach' : 'home') : parsed === 'growth' ? (seesGrowth ? 'growth' : 'home') : parsed === 'exams' ? (role === 'coo' ? 'exams' : 'home') : (parsed === 'agents' || parsed === 'reports') && role !== 'marketing' && role !== 'coo' ? 'home' : parsed;
     const rp = params.get('rp') || 'day';
     // The COO's Reports open on the whole-school overview; the by-agent reports are one tap away
     const rs = role === 'coo' && params.get('rs') !== 'agents' ? 'overview' : 'agents';
@@ -102,7 +103,7 @@ const WorkspaceShell: React.FC = () => {
         }
         if (role === 'coo' || role === 'ceo' || role === 'marketing') out.push({ id: 'growth', label: 'Growth', icon: TrendingUp, items: [{ id: 'growth', label: 'Growth report', icon: TrendingUp }] });
         // Agents' outreach report (the Weekly Outreach Template, rolled up) for the CEO, COO and Marketing desks
-        if (role === 'coo' || role === 'ceo' || role === 'marketing') out.push({ id: 'outreach', label: 'Outreach report', icon: FileSpreadsheet, items: [{ id: 'outreach', label: 'Outreach report', icon: FileSpreadsheet }] });
+        if (role === 'coo' || role === 'ceo' || role === 'marketing') out.push({ id: 'outreach', label: 'Outreach report', icon: FileSpreadsheet, items: [{ id: 'outreach', label: 'Outreach report', icon: FileSpreadsheet }, { id: 'agentpeople', label: 'People agents entered', icon: Users }] });
         // Super agent: register people for agents who have no smartphone or email (Marketing desk only)
         if (role === 'marketing') out.push({ id: 'superagent', label: 'Register for an agent', icon: UserCog, items: [{ id: 'superagent', label: 'Register for an agent', icon: UserCog }] });
         if (role === 'coo') out.push({ id: 'exams', label: 'Exams', icon: GraduationCap, items: [{ id: 'exams', label: 'Exams' }] });
@@ -115,6 +116,7 @@ const WorkspaceShell: React.FC = () => {
         : tab === 'growth' ? 'growth'
         : tab === 'outreach' ? 'outreach'
         : tab === 'superagent' ? 'superagent'
+        : tab === 'agentpeople' ? 'agentpeople'
         : tab === 'exams' ? 'exams'
         : tab === 'agents' ? (atab === 'followup' ? 'agents-call' : 'agents')
         : `req-${['new', 'mine', 'review', 'pay', 'approve', 'all'].includes(rtab) ? rtab : 'mine'}`;
@@ -127,6 +129,7 @@ const WorkspaceShell: React.FC = () => {
         if (l.id === 'growth') return goTab('growth');
         if (l.id === 'outreach') return goTab('outreach');
         if (l.id === 'superagent') return goTab('superagent');
+        if (l.id === 'agentpeople') return goTab('agentpeople');
         if (l.id === 'exams') return goTab('exams');
         if (l.id === 'agents') return goTab('agents');
         if (l.id === 'agents-call') return goTab('agents', { atab: 'followup' });
@@ -175,6 +178,7 @@ const WorkspaceShell: React.FC = () => {
                     {tab === 'growth' && <GrowthReport />}
                     {tab === 'outreach' && <OutreachDeskReport role={role} />}
                     {tab === 'superagent' && <SuperAgentDesk />}
+                    {tab === 'agentpeople' && <AgentPeople />}
                     {tab === 'exams' && <ExamsDesk />}
                     {tab === 'requests' && <RequisitionsHub initialTab={rtab || undefined} hideTabs />}
                 </>

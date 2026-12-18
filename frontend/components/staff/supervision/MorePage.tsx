@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarDays, ChevronRight, ListFilter, LogOut, RefreshCw, UserPlus, Users } from 'lucide-react';
+import { CalendarDays, ChevronRight, ListFilter, LogOut, RefreshCw, UserCog, UserPlus, Users } from 'lucide-react';
 import DashboardSwitcher from '../../ui/DashboardSwitcher';
 import { CARD, MUTED, ThemeButton } from '../../learn/learnUi';
 
@@ -18,6 +18,11 @@ const MorePage: React.FC<{
             <Link to="/supervision" className={ROW}>
                 <Users size={22} className="text-indigo-600 shrink-0" />
                 <span className="flex-1">Agents<span className={`block text-xs font-normal ${MUTED}`}>Numbers, agents, links and students</span></span>
+                <ChevronRight size={18} className="text-stone-400" />
+            </Link>
+            <Link to="/supervision/register-for" className={ROW}>
+                <UserCog size={22} className="text-indigo-600 shrink-0" />
+                <span className="flex-1">Register for an agent<span className={`block text-xs font-normal ${MUTED}`}>For agents without a smartphone: register people or scan their paper forms</span></span>
                 <ChevronRight size={18} className="text-stone-400" />
             </Link>
             <Link to="/supervision/create-agent" className={ROW}>

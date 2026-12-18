@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, Camera, Check, Loader2, ScanLine, Trash2, X } from 'lucide-react';
+import { AlertTriangle, Camera, ImagePlus, Check, Loader2, ScanLine, Trash2, X } from 'lucide-react';
 import { BTN_PRIMARY, BTN_SECONDARY, MUTED } from '../learn/learnUi';
 import { LISTS, type Row } from '../../src/lib/outreachTemplate';
 import { importSheet, kampalaToday, scanForms, shrinkPhoto, type ScannedPerson } from '../../src/lib/outreachApi';
@@ -205,10 +205,17 @@ const ScanForms: React.FC<{ people: Row[]; agentName: string; onDone: (msg: stri
     return (
         <div className="space-y-4">
             <p className={`m-0 text-sm ${MUTED}`}>Take a clear photo of each paper form (the whole page, flat, in good light). Welile reads the names, phone numbers and smartphone ticks. You check them before anything is saved.</p>
-            <label className={`${BTN_SECONDARY} w-full cursor-pointer ${photos.length >= MAX_PHOTOS ? 'opacity-50 pointer-events-none' : ''}`}>
-                <Camera size={18} /> {photos.length ? 'Add another photo' : 'Take or choose photos'}
-                <input type="file" accept="image/*" multiple onChange={e => void addPhotos(e)} className="sr-only" />
-            </label>
+            {/* Take photo opens the phone camera straight away; Choose from gallery is for photos already taken */}
+            <div className={`grid grid-cols-1 gap-2 ${photos.length >= MAX_PHOTOS ? 'opacity-50 pointer-events-none' : ''}`}>
+                <label className={`${photos.length ? BTN_SECONDARY : BTN_PRIMARY} w-full cursor-pointer`}>
+                    <Camera size={18} /> {photos.length ? 'Take the next photo' : 'Take photo'}
+                    <input type="file" accept="image/*" capture="environment" onChange={e => void addPhotos(e)} className="sr-only" />
+                </label>
+                <label className={`${BTN_SECONDARY} w-full cursor-pointer`}>
+                    <ImagePlus size={18} /> Choose from gallery
+                    <input type="file" accept="image/*" multiple onChange={e => void addPhotos(e)} className="sr-only" />
+                </label>
+            </div>
             {photos.length > 0 && (
                 <ul className="m-0 p-0 list-none grid grid-cols-3 sm:grid-cols-4 gap-2">
                     {photos.map((p, i) => (

@@ -38,6 +38,7 @@ export const ADMIN_NAV: NavGroup[] = [
             { id: 'p-everyone', label: 'Everyone', icon: UsersRound, route: 'people', tab: 'everyone', isDefault: true },
             { id: 'p-directory', label: 'Directory', icon: ClipboardList, route: 'people', tab: 'directory' },
             { id: 'p-signups', label: 'Outreach sign-ups', icon: Megaphone, route: 'people', tab: 'signups' },
+            { id: 'p-agentpeople', label: 'People agents entered', icon: Users, route: 'people', tab: 'agentpeople' },
         ],
     },
     {
