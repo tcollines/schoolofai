@@ -121,3 +121,32 @@ export const periodText = (kind: PeriodKind, from: string, to: string) => {
     if (kind === 'month') { const d = toDate(from); return `${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; }
     return `${dayText(from)} – ${dayText(to)}`;
 };
+
+// ---- Scanning paper forms ----------------------------------------------------------------------------------------
+export interface ScannedPerson { name: string; phone: string; smartphone: string; sex: string; district: string; village: string; occupation: string; photo: number; unclear: boolean }
+
+/** A photo shrunk on the phone before it is sent (about 2000 px on the long side, JPEG), as base64 without the prefix. */
+export async function shrinkPhoto(file: File, max = 2000): Promise<{ mime: string; data: string; preview: string }> {
+    const url = URL.createObjectURL(file);
+    try {
+        const img = await new Promise<HTMLImageElement>((resolve, reject) => { const i = new Image(); i.onload = () => resolve(i); i.onerror = reject; i.src = url; });
+        const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.naturalWidth * scale); c.height = Math.round(img.naturalHeight * scale);
+        c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+        const preview = c.toDataURL('image/jpeg', 0.82);
+        return { mime: 'image/jpeg', data: preview.split(',')[1], preview };
+    } finally { URL.revokeObjectURL(url); }
+}
+
+/** Reads the people written on photos of paper forms. Nothing is saved until the agent confirms. */
+export async function scanForms(images: { mime: string; data: string }[]): Promise<ScannedPerson[]> {
+    const { data, error } = await supabase.functions.invoke('outreach-scan-forms', { body: { images } });
+    if (error) {
+        let msg = 'Could not read the photos. Please try again.';
+        try { const b = await (error as { context?: Response }).context?.json(); if (b?.error) msg = b.error; } catch { /* keep the plain message */ }
+        if (/fetch|network|Failed to send/i.test(error.message || '') && msg.startsWith('Could not')) msg = 'No connection. Try again when you are online.';
+        throw new Error(msg);
+    }
+    return ((data as { people?: ScannedPerson[] })?.people || []).map(p => ({ ...p, smartphone: p.smartphone === 'Unknown' ? '' : p.smartphone, sex: p.sex === 'Unknown' ? '' : p.sex }));
+}

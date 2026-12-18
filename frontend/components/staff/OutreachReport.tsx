@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-    AlertTriangle, BookOpen, Check, ChevronLeft, ChevronRight, ClipboardList, Download, FileSpreadsheet, Home, Loader2, MapPin, Plus,
-    RefreshCw, Search, Upload, UserPlus, WifiOff, X
+    AlertTriangle, BookOpen, Check, ChevronLeft, ChevronRight, ClipboardList, Download, FileSpreadsheet, Home, Loader2, Plus,
+    RefreshCw, ScanLine, Search, Upload, UserPlus, WifiOff, X
 } from 'lucide-react';
 import { BTN_PRIMARY, BTN_SECONDARY, CARD, MUTED } from '../learn/learnUi';
 import type { StaffProfile } from '../../src/lib/staffApi';
+import UgLocationPicker from './UgLocationPicker';
+import ScanForms from './ScanForms';
 import {
     LISTS, PEOPLE_COLS, buildOutreachWorkbook, parseOutreachWorkbook, templateFileName, type Row
 } from '../../src/lib/outreachTemplate';
@@ -21,7 +23,7 @@ const AREA = 'w-full min-h-[84px] rounded-[14px] border-2 border-transparent bg-
 const LABEL = 'block text-[13px] font-bold mb-1.5';
 
 type View = 'check' | 'people' | 'lessons' | 'requests';
-type Sheet = null | { kind: 'person'; row?: Row; prefill?: Row } | { kind: 'lesson'; personId?: string } | { kind: 'request'; row?: Row } | { kind: 'upload' };
+type Sheet = null | { kind: 'person'; row?: Row; prefill?: Row } | { kind: 'lesson'; personId?: string } | { kind: 'request'; row?: Row } | { kind: 'upload' } | { kind: 'scan' };
 
 const saveBlob = (blob: Blob, name: string) => {
     const url = URL.createObjectURL(blob);
@@ -83,27 +85,17 @@ const PersonForm: React.FC<{ row?: Row; prefill?: Row; agentName: string; onSave
     const init: Row = useMemo(() => {
         const base: Row = {};
         PEOPLE_COLS.forEach(c => { base[c.key] = (row?.[c.key] ?? prefill?.[c.key] ?? '') as any; });
-        if (!row) { base.first_reached_on = base.first_reached_on || kampalaToday(); base.reached_by = base.reached_by || agentName; }
+        if (!row) base.first_reached_on = base.first_reached_on || kampalaToday();
+        base.reached_by = base.reached_by || agentName; // automatic: the agent filling the form
         return base;
     }, [row, prefill, agentName]);
     const [f, setF] = useState<Row>(init);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const [gps, setGps] = useState<string | null>(null);
     const set = (k: string) => (v: string) => setF(s => ({ ...s, [k]: v }));
     const ev = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => set(k)(e.target.value);
     const minorNoConsent = f.age_band === 'Under 18' && f.parent_consent !== 'Yes';
     const sys = (k: string) => row && row[k] === 'Yes' ? 'Welile shows Yes for this person' : undefined;
-
-    const useLocation = () => {
-        if (!navigator.geolocation) { setGps('This phone cannot share its location.'); return; }
-        setGps('Finding your location...');
-        navigator.geolocation.getCurrentPosition(
-            p => { setF(s => ({ ...s, latitude: p.coords.latitude.toFixed(6), longitude: p.coords.longitude.toFixed(6) })); setGps('Location added.'); },
-            () => setGps('Location was not shared. You can leave it empty.'),
-            { enableHighAccuracy: true, timeout: 15000 }
-        );
-    };
 
     const submit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -122,9 +114,9 @@ const PersonForm: React.FC<{ row?: Row; prefill?: Row; agentName: string; onSave
 
     return (
         <form onSubmit={submit} className="space-y-4" noValidate>
-            <div className="grid sm:grid-cols-2 gap-4">
+            <div className={`grid gap-4 ${row?.learner_id ? 'sm:grid-cols-2' : ''}`}>
                 <Field id="o-name" label="Full name *"><input id="o-name" value={f.name} onChange={ev('name')} autoComplete="off" className={INPUT} /></Field>
-                <Field id="o-lid" label="Learner ID" hint={row ? undefined : 'Leave empty and Welile gives one (SOA-00123).'}><input id="o-lid" value={f.learner_id} onChange={ev('learner_id')} className={INPUT} /></Field>
+                {row?.learner_id && <div><span className={LABEL}>Learner ID</span><p className="m-0 h-[50px] flex items-center text-[16px] font-bold">{row.learner_id}</p></div>}
             </div>
             <div className="grid sm:grid-cols-2 gap-4">
                 <Field id="o-age" label="Age band"><Pick id="o-age" value={f.age_band} onChange={set('age_band')} list={LISTS.age} /></Field>
@@ -139,16 +131,8 @@ const PersonForm: React.FC<{ row?: Row; prefill?: Row; agentName: string; onSave
                 <input id="o-phone" type="tel" inputMode="tel" value={minorNoConsent ? '' : f.phone} disabled={minorNoConsent} onChange={ev('phone')} placeholder="0772123456" className={`${INPUT} disabled:opacity-50`} />
             </Field>
             <Field id="o-consent" label="May Welile contact? *" hint="People with No are counted but never called."><YesNo id="o-consent" value={f.consent} onChange={set('consent')} /></Field>
-            <div className="grid sm:grid-cols-3 gap-4">
-                <Field id="o-dist" label="District"><input id="o-dist" value={f.district} onChange={ev('district')} className={INPUT} /></Field>
-                <Field id="o-sub" label="Sub-county"><input id="o-sub" value={f.sub_county} onChange={ev('sub_county')} className={INPUT} /></Field>
-                <Field id="o-vil" label="Village / cell"><input id="o-vil" value={f.village} onChange={ev('village')} className={INPUT} /></Field>
-            </div>
-            <div className="rounded-[16px] bg-panel dark:bg-night-3 p-3 flex flex-wrap items-center gap-3">
-                <button type="button" onClick={useLocation} className={BTN_SECONDARY}><MapPin size={17} /> Use my location</button>
-                <span className="text-sm">{f.latitude && f.longitude ? `GPS ${f.latitude}, ${f.longitude}` : <span className={MUTED}>GPS is optional</span>}</span>
-                {gps && <span className={`text-xs ${MUTED} w-full`}>{gps}</span>}
-            </div>
+            <UgLocationPicker idPrefix="o" value={{ district: f.district || '', sub_county: f.sub_county || '', village: f.village || '' }}
+                onChange={v => setF(s => ({ ...s, ...v }))} selectClass={INPUT} labelClass={LABEL} />
             <div className="grid sm:grid-cols-2 gap-4">
                 <Field id="o-occ" label="Occupation"><Pick id="o-occ" value={f.occupation} onChange={set('occupation')} list={LISTS.occupation} /></Field>
                 <Field id="o-sp" label="Has smartphone"><YesNo id="o-sp" value={f.smartphone} onChange={set('smartphone')} /></Field>
@@ -157,15 +141,11 @@ const PersonForm: React.FC<{ row?: Row; prefill?: Row; agentName: string; onSave
                 <Field id="o-ch" label="How reached"><Pick id="o-ch" value={f.channel} onChange={set('channel')} list={LISTS.channel} /></Field>
                 <Field id="o-first" label="Date first reached"><input id="o-first" type="date" value={f.first_reached_on || ''} max={kampalaToday()} onChange={ev('first_reached_on')} className={INPUT} /></Field>
             </div>
-            <Field id="o-by" label="Reached by (teacher / agent)"><input id="o-by" value={f.reached_by} onChange={ev('reached_by')} className={INPUT} /></Field>
             <Field id="o-learnt" label="What they learnt (own words)"><textarea id="o-learnt" value={f.learnt} onChange={ev('learnt')} className={AREA} /></Field>
-            <div className="grid sm:grid-cols-2 gap-4">
-                <Field id="o-tags" label="Tags (comma separated)"><input id="o-tags" value={f.tags} onChange={ev('tags')} placeholder="chatgpt, cv, jobs" className={INPUT} /></Field>
-                <Field id="o-fb" label="Feedback"><input id="o-fb" value={f.feedback} onChange={ev('feedback')} className={INPUT} /></Field>
-            </div>
-            <details className="rounded-[16px] bg-panel/60 dark:bg-night-3/60 p-4" open={!!row}>
-                <summary className="cursor-pointer text-[15px] font-bold">Progress and outcome</summary>
-                <p className={`text-xs mt-2 ${MUTED}`}>Account, enrolment, completion and certificate fill in by themselves when the person uses this phone number on Welile.</p>
+            <Field id="o-fb" label="Feedback"><input id="o-fb" value={f.feedback} onChange={ev('feedback')} className={INPUT} /></Field>
+            <details className="rounded-[16px] bg-panel/60 dark:bg-night-3/60 p-4">
+                <summary className="cursor-pointer text-[15px] font-bold">Progress and outcome <span className={`font-semibold ${MUTED}`}>(optional)</span></summary>
+                <p className={`text-xs mt-2 ${MUTED}`}>You can leave all of this empty. Account, enrolment, completion and certificate fill in by themselves when the person uses this phone number on Welile.</p>
                 <div className="grid sm:grid-cols-3 gap-4 mt-3">
                     <Field id="o-acc" label="Account opened" hint={sys('account_opened')}><YesNo id="o-acc" value={f.account_opened} onChange={set('account_opened')} /></Field>
                     <Field id="o-enr" label="Enrolled in a course" hint={sys('enrolled')}><YesNo id="o-enr" value={f.enrolled} onChange={set('enrolled')} /></Field>
@@ -510,6 +490,7 @@ const OutreachReport: React.FC<{ profile: StaffProfile }> = ({ profile }) => {
                     <button onClick={() => setSheet({ kind: 'lesson' })} className={`${BTN_SECONDARY} !px-3 !text-[14px]`}><Plus size={17} /> Lesson</button>
                     <button onClick={() => setSheet({ kind: 'request' })} className={`${BTN_SECONDARY} !px-3 !text-[14px]`}><Plus size={17} /> Request</button>
                 </div>
+                <button onClick={() => setSheet({ kind: 'scan' })} className={`${BTN_SECONDARY} w-full mt-2 !text-[15px]`}><ScanLine size={18} /> Scan paper forms</button>
                 <div className="flex flex-wrap gap-2 mt-2">
                     <button onClick={() => void download()} disabled={!rows || downloading} className={`${BTN_SECONDARY} !py-2.5 !text-[14px]`}>{downloading ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />} Download my sheet</button>
                     <button onClick={() => setSheet({ kind: 'upload' })} className={`${BTN_SECONDARY} !py-2.5 !text-[14px]`}><Upload size={16} /> Upload a filled sheet</button>
@@ -644,6 +625,7 @@ const OutreachReport: React.FC<{ profile: StaffProfile }> = ({ profile }) => {
             {sheet?.kind === 'lesson' && <Drawer title="Record a lesson" onClose={() => setSheet(null)}><LessonForm people={people} personId={sheet.personId} agentName={rows?.agent || profile.display_name} onSaved={saved} /></Drawer>}
             {sheet?.kind === 'request' && <Drawer title={sheet.row ? 'Update request' : 'Rent, job or partnership request'} onClose={() => setSheet(null)}><RequestForm row={sheet.row} people={people} onSaved={saved} /></Drawer>}
             {sheet?.kind === 'upload' && <Drawer title="Upload a filled sheet" onClose={() => setSheet(null)}><UploadSheet onDone={saved} /></Drawer>}
+            {sheet?.kind === 'scan' && <Drawer title="Scan paper forms" onClose={() => setSheet(null)}><ScanForms people={people} agentName={rows?.agent || profile.display_name} onDone={saved} /></Drawer>}
         </div>
     );
 };
