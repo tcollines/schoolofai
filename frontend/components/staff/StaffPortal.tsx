@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import QRCode from 'qrcode';
 import {
     AlertTriangle, CalendarDays, Check, CheckCircle2, Clock, Copy, Download, ExternalLink, Link2, Loader2, LogOut, MessageCircle,
-    FileSpreadsheet, RefreshCw, Search, Trophy, UserCircle, UserPlus, Users, WifiOff
+    FileSpreadsheet, ChevronRight, RefreshCw, Search, Trophy, UserCircle, UserPlus, Users, WifiOff
 } from 'lucide-react';
 import { supabase } from '../../src/lib/supabaseClient';
 import { clearPortalRolesCache } from '../../src/lib/roles';
@@ -842,6 +842,13 @@ const StaffPortal: React.FC<{ session: any }> = ({ session }) => {
                         )}
                         {notice && <div role="status" className="rounded-[18px] bg-mint-soft text-[#0E5A35] dark:bg-emerald-950/30 dark:text-emerald-200 p-4 text-[14px]">{notice}</div>}
 
+                        {tab !== 'report' && (
+                            <button onClick={() => goTab('report')} className="lg:hidden press w-full rounded-[18px] bg-brand text-white p-4 flex items-center gap-3 text-left">
+                                <span className="w-11 h-11 rounded-[14px] bg-white/15 inline-flex items-center justify-center shrink-0"><FileSpreadsheet size={20} /></span>
+                                <span className="flex-1 min-w-0"><span className="block text-[15px] font-extrabold">Report and scan paper forms</span><span className="block text-[12px] text-white/80">Add people, scan your paper forms, see your week</span></span>
+                                <ChevronRight size={20} className="shrink-0" />
+                            </button>
+                        )}
                         {tab === 'register' && (isFieldOnly
                             ? <FieldOnlyRegister profile={profile} onDone={() => { setPending(queuedCount()); void loadAll(); }} />
                             : <Register profile={profile} onDone={() => { setPending(queuedCount()); void loadAll(); }} />)}
