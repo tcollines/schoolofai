@@ -20,7 +20,7 @@ Deno.serve(async (req) => {
     const auth = req.headers.get('Authorization') || '';
     if (!auth.startsWith('Bearer ')) return json({ error: 'Please sign in again.' }, 401);
 
-    let body: { images?: { mime?: string; data?: string }[] };
+    let body: { images?: { mime?: string; data?: string }[]; for_staff?: string };
     try { body = await req.json(); } catch { return json({ error: 'Bad request.' }, 400); }
     const images = (body.images || []).filter(i => i && typeof i.data === 'string' && /^image\/(jpeg|png|webp|heic|heif)$/.test(i.mime || ''));
     if (!images.length) return json({ error: 'Add at least one photo of a form.' }, 400);
@@ -29,8 +29,12 @@ Deno.serve(async (req) => {
 
     // Only agents, with a daily limit (checked with the agent's own sign-in)
     const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, { global: { headers: { Authorization: auth } }, auth: { persistSession: false } });
-    const { data: quota, error: qErr } = await sb.rpc('op_scan_quota', { p_images: images.length });
-    if (qErr) return json({ error: 'Please sign in again.' }, 401);
+    // for_staff: the Marketing desk scanning for a chosen agent (sa_scan_quota checks the desk may do so)
+    const forStaff = typeof body.for_staff === 'string' && /^[0-9a-f-]{36}$/i.test(body.for_staff) ? body.for_staff : null;
+    const { data: quota, error: qErr } = forStaff
+        ? await sb.rpc('sa_scan_quota', { p_staff: forStaff, p_images: images.length })
+        : await sb.rpc('op_scan_quota', { p_images: images.length });
+    if (qErr) return json({ error: forStaff && /Marketing|agent/i.test(qErr.message) ? qErr.message : 'Please sign in again.' }, forStaff ? 403 : 401);
     if (!quota?.ok) return json({ error: quota?.message || 'Not allowed.' }, 403);
 
     const key = Deno.env.get('GEMINI_API_KEY');
