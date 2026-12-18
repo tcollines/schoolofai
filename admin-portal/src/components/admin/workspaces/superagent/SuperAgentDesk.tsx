@@ -4,7 +4,7 @@ import { AlertTriangle, ArrowLeft, Camera, ImagePlus, Check, Loader2, ScanLine, 
 import { Card, ErrorBox } from '../marketing/agentUi';
 import { LISTS, type Row } from '../../../../lib/outreachTemplate';
 import {
-    importFor, kampalaToday, key9, loadAgentRows, loadAgents, registerFor, savePersonFor, scanFormsFor, shrinkPhoto,
+    createAgent, importFor, kampalaToday, key9, loadAgentRows, loadAgents, registerFor, savePersonFor, scanFormsFor, shrinkPhoto,
     type SaAgent, type ScannedPerson
 } from '../../../../lib/superAgentApi';
 import UgLocationPicker, { type UgPlace } from './UgLocationPicker';
@@ -256,6 +256,44 @@ const ScanFor: React.FC<{ agent: SaAgent; listed: Row[]; onSaved: (msg: string) 
 };
 
 // ---- The page -------------------------------------------------------------------------------------------------------
+// ---- Add an agent with no email or smartphone ------------------------------------------------------------------------
+const AddAgent: React.FC<{ onAdded: (staffId: string) => void; onCancel: () => void }> = ({ onAdded, onCancel }) => {
+    const [name, setName] = useState('');
+    const [phone, setPhone] = useState('');
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const [existing, setExisting] = useState<string | null>(null);
+    const submit = async (e: React.FormEvent) => {
+        e.preventDefault(); setError(null); setExisting(null);
+        if (name.trim().length < 3) return setError("Enter the agent's full name.");
+        if (key9(phone).length < 9) return setError('Enter a valid phone number.');
+        setBusy(true);
+        try {
+            const r = await createAgent(name.trim(), phone.trim());
+            if (r.ok && r.staff_id) return onAdded(r.staff_id);
+            setError(r.message || 'Could not add this agent.');
+            if (r.code === 'exists' && r.active && r.staff_id) setExisting(r.staff_id);
+        } catch (err) { setError(err instanceof Error ? err.message : 'Could not add this agent.'); }
+        setBusy(false);
+    };
+    return (
+        <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+            <div>
+                <p className="m-0 text-[17px] font-extrabold">Add an agent</p>
+                <p className={`m-0 text-[13px] ${MUTED}`}>For an agent with no email or smartphone. They get an agent code but no login. You then register people for them here.</p>
+            </div>
+            <div><label htmlFor="na-name" className={LABEL}>Agent's full name *</label><input id="na-name" value={name} onChange={e => setName(e.target.value)} autoComplete="off" className={INPUT} /></div>
+            <div><label htmlFor="na-phone" className={LABEL}>Agent's phone *</label><input id="na-phone" type="tel" inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="07XX XXX XXX" className={INPUT} /></div>
+            <Err text={error} />
+            {existing && <button type="button" onClick={() => onAdded(existing)} className={`${SECONDARY} w-full`}>Register for that agent instead</button>}
+            <div className="flex gap-2">
+                <button type="button" onClick={onCancel} disabled={busy} className={SECONDARY}>Cancel</button>
+                <button type="submit" disabled={busy} className={`${PRIMARY} flex-1`}>{busy ? <><Loader2 size={18} className="animate-spin" /> Adding...</> : <><UserPlus size={18} /> Add agent</>}</button>
+            </div>
+        </form>
+    );
+};
+
 const SuperAgentDesk: React.FC = () => {
     const [params, setParams] = useSearchParams();
     const agentId = params.get('sa') || '';
@@ -265,6 +303,7 @@ const SuperAgentDesk: React.FC = () => {
     const [error, setError] = useState<string | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
     const [q, setQ] = useState('');
+    const [adding, setAdding] = useState(false);
 
     const go = (patch: Record<string, string | null>) => {
         const next = new URLSearchParams(params); next.set('tab', 'superagent');
@@ -320,6 +359,11 @@ const SuperAgentDesk: React.FC = () => {
             </div>
             {error && <ErrorBox>{error}</ErrorBox>}
             {agentId && agents && !agent && <ErrorBox>That agent is not active any more. Choose another.</ErrorBox>}
+            {adding ? (
+                <Card><AddAgent onCancel={() => setAdding(false)} onAdded={id => { setAdding(false); void refresh().then(() => { setNotice('Agent added. You can now register people for them.'); go({ sa: id }); }); }} /></Card>
+            ) : (
+                <button type="button" onClick={() => setAdding(true)} className={`${SECONDARY} w-full`}><UserPlus size={18} /> Add an agent with no email or smartphone</button>
+            )}
             <div className="relative">
                 <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 opacity-50" />
                 <input value={q} onChange={e => setQ(e.target.value)} placeholder="Find an agent by name, code or phone" aria-label="Find an agent" className={`${INPUT} !bg-white dark:!bg-night-2 pl-10`} />
