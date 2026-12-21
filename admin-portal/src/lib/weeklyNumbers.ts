@@ -5,6 +5,7 @@
 // (supabase/migrations/20261221090000_weekly_numbers_report.sql). Kampala days; weeks run Monday to Sunday.
 
 import { supabaseClient } from './supabaseClient';
+import { buildOutreachWorkbook } from './outreachTemplate';
 
 export interface HqStats {
     weeks: number;
@@ -25,6 +26,7 @@ export interface WeekNumbers {
     from: string; to: string;
     portal: number; agents: number; agents_paper: number; agents_direct: number; agent_links: number;
     agent_links_account: number; agent_links_no_account: number; personal: number; new_people: number;
+    online: number; physical: number;
     accounts: number; enrolments: number;
     courses: Partial<Record<'ai_fundamentals' | 'beyond_class' | 'gemini' | 'advanced_vibe' | 'vibe' | 'general' | 'other', number>>;
     students_studying: number; lectures_completed: number; minutes_watched: number; quizzes: number; certificates: number;
@@ -55,16 +57,10 @@ const hqLessons = (w: WeekNumbers) => {
 /** The report, line by line, in the COO's order. */
 export const LINES: Line[] = [
     { kind: 'section', label: 'Registrations' },
-    { kind: 'line', label: 'Registrations on portal', get: w => w.portal, bold: true, note: 'By agents + by agents links. Every person counts once.' },
-    { kind: 'line', label: 'By agents', get: w => w.agents },
-    { kind: 'line', label: 'Scanned paper forms', get: w => w.agents_paper, sub: true },
-    { kind: 'line', label: 'Entered directly by agents', get: w => w.agents_direct, sub: true },
-    { kind: 'line', label: 'By agents links', get: w => w.agent_links },
-    { kind: 'line', label: 'Opened an account', get: w => w.agent_links_account, sub: true },
-    { kind: 'line', label: 'No account yet', get: w => w.agent_links_no_account, sub: true },
-    { kind: 'section', label: 'Regular registrations on app' },
-    { kind: 'line', label: 'Personal registrations', get: w => w.personal, note: 'No agent: the website form, or an account opened straight away.' },
-    { kind: 'line', label: 'Total new people registered', get: w => w.new_people, bold: true, note: 'Agents + agent links + personal, each person once.' },
+    { kind: 'line', label: 'Total registrations', get: w => w.new_people, bold: true, note: 'Every person counted once.' },
+    { kind: 'line', label: 'Online registrations', get: w => w.online, sub: true, note: 'Gave an email.' },
+    { kind: 'line', label: 'Physical registrations', get: w => w.physical, sub: true, note: 'No email.' },
+    { kind: 'section', label: 'Accounts and enrollments' },
     { kind: 'line', label: 'Accounts opened', get: w => w.accounts },
     { kind: 'line', label: 'Course enrollments', get: w => w.enrolments },
     { kind: 'section', label: 'Course enrollments online breakdown' },
@@ -86,11 +82,6 @@ export const LINES: Line[] = [
     { kind: 'line', label: 'Unique visitors', get: w => w.unique_visitors },
     { kind: 'line', label: 'Came back 2 or more times', get: w => w.came_back },
     { kind: 'line', label: 'Visited Welile Technologies', get: w => w.welile_tech },
-    { kind: 'section', label: 'Outreach (not added to registrations)' },
-    { kind: 'line', label: "People on agents' outreach list", get: w => w.outreach_people },
-    { kind: 'line', label: 'New on the list in this period', get: w => w.outreach_new, sub: true },
-    { kind: 'line', label: 'Paper-form scans', get: w => w.scans },
-    { kind: 'line', label: 'Photos read', get: w => w.scan_photos, sub: true },
     { kind: 'section', label: 'Physical stats (HQ)' },
     { kind: 'line', label: 'Lessons taught at HQ', get: hqLessons, bold: true },
     { kind: 'line', label: 'Vibe coding', get: hq('vibe_coding_lessons'), sub: true },
@@ -166,160 +157,86 @@ type Row = Record<string, any>;
 interface Rows { people: Row[]; accounts: Row[]; enrolments: Row[] }
 
 const PURPLE = 'FF5B2BC4';
-const LAVENDER = 'FFEDE7F6';
 const fill = (argb: string) => ({ type: 'pattern' as const, pattern: 'solid' as const, fgColor: { argb } });
-const SOURCES: [string, string, string][] = [
-    ['paper', 'Agent – scanned paper form', 'Scanned forms'],
-    ['agent', 'Agent – entered directly', 'Agent entered'],
-    ['link', 'Agent link (online)', 'Agent links'],
-    ['own', 'Personal (online, self)', 'Personal sign-ups'],
-];
-const SRC_NAME = Object.fromEntries(SOURCES.map(([k, v]) => [k, v]));
-const CHANNEL: Record<string, string> = { paper: 'Field', agent: 'Field', link: 'Online - agent link', own: 'Online - self' };
 const kampala = (iso: string | null | undefined) => (iso ? new Date(new Date(iso).getTime() + 3 * 3600 * 1000) : null);
-const asDate = (d: string | null | undefined) => (d ? new Date(`${String(d).slice(0, 10)}T00:00:00Z`) : null);
+const day10 = (d: string | null | undefined) => (d ? String(d).slice(0, 10) : null);
 const yes = (v: unknown) => (v === true || v === 'true' || v === 'Yes' ? 'Yes' : v === false || v === 'false' || v === 'No' ? 'No' : null);
+const ONLINE = (r: Row) => (r.online != null ? !!r.online : !!(r.email && String(r.email).trim()));
 
-/** The People columns of the outreach template, then how the person came in. */
-const PEOPLE_COLS: { label: string; key: string; width: number; date?: boolean; time?: boolean }[] = [
-    { label: 'Learner ID', key: 'learner_id', width: 14 },
-    { label: 'Full name *', key: 'name', width: 24 },
-    { label: 'Phone *', key: 'phone', width: 14 },
-    { label: 'Sex', key: 'sex', width: 6 },
-    { label: 'Age band', key: 'age_band', width: 10 },
-    { label: 'District', key: 'district', width: 14 },
-    { label: 'Sub-county', key: 'sub_county', width: 14 },
-    { label: 'Village / cell', key: 'village', width: 16 },
-    { label: 'Occupation', key: 'occupation', width: 16 },
-    { label: 'Has smartphone', key: 'smartphone', width: 10 },
-    { label: 'How reached', key: 'channel', width: 18 },
-    { label: 'Reached by (teacher / agent)', key: 'reached_by', width: 22 },
-    { label: 'Date first reached', key: 'first_reached_on', width: 12, date: true },
-    { label: 'May Welile contact? *', key: 'consent', width: 11 },
-    { label: 'Account opened', key: 'account_opened', width: 10 },
-    { label: 'Enrolled in a course', key: 'enrolled', width: 10 },
-    { label: 'Completed course', key: 'completed', width: 10 },
-    { label: 'Certificate no.', key: 'certificate_no', width: 13 },
-    { label: 'Certificate date', key: 'certificate_date', width: 12, date: true },
-    { label: 'Email', key: 'email', width: 26 },
-    { label: 'Course registered for', key: 'course', width: 22 },
-    { label: 'Courses enrolled online', key: 'courses_enrolled', width: 22 },
-    { label: 'Location (as entered)', key: 'location', width: 20 },
-    { label: 'Date registered', key: 'registered_at', width: 16, time: true },
-    { label: 'Registration source', key: 'source', width: 24 },
-];
-
-/** The database already gives one row per person (same phone, else same email = same person). */
+/** One template People row per person (the database already counts each person once).
+ *  "How reached": Online (gave an email) or Field (no email), in the template's own list values. */
 function people(rows: Row[]): Row[] {
     return rows.map(r => {
         const o = r.op || {};
+        const online = ONLINE(r);
         return {
             learner_id: o.learner_id, name: r.name, phone: r.phone, sex: o.sex, age_band: o.age_band,
-            district: o.district, sub_county: o.sub_county, village: o.village, occupation: o.occupation, smartphone: o.smartphone,
-            channel: o.channel || CHANNEL[r.src], reached_by: r.agent, first_reached_on: asDate(o.first_reached_on) || asDate(kampala(r.at)?.toISOString()),
+            district: o.district, sub_county: o.sub_county, village: o.village || (o.district ? null : r.location), occupation: o.occupation,
+            smartphone: o.smartphone, channel: online ? (r.agent ? 'Online - agent link' : 'Online - self') : 'Field',
+            reached_by: r.agent, first_reached_on: day10(o.first_reached_on) || day10(kampala(r.at)?.toISOString()),
             consent: yes(r.consent) || o.consent, account_opened: r.account ? 'Yes' : 'No', enrolled: r.enrolled ? 'Yes' : 'No',
-            completed: r.cert_date ? 'Yes' : null, certificate_no: o.certificate_no, certificate_date: asDate(r.cert_date),
-            email: r.email, course: r.course, courses_enrolled: r.enrolled, location: r.location, registered_at: kampala(r.at),
-            source: SRC_NAME[r.src], _src: r.src,
+            completed: r.cert_date ? 'Yes' : null, certificate_no: o.certificate_no, certificate_date: day10(r.cert_date),
+            outcome: [r.course ? `Registered for ${r.course}` : '', r.email ? `Email ${r.email}` : ''].filter(Boolean).join('. ') || null,
         };
     });
 }
 
 export const weeklyFileName = (from: string, to: string) => `Welile_SoAI_Report_${from}_to_${to}.xlsx`;
 
-/** Summary first (every report line, this period and the one before), then everyone registered, one sheet per source,
- *  accounts opened and enrolments. Purple header and grey system-name row, as in the outreach template. */
+/** The Weekly Outreach Template, filled for the period (How to fill, People, Week check, Lessons, Requests, Lists),
+ *  with a Summary sheet in front carrying every report line, this period and the one before. */
 export async function buildWeeklyWorkbook(r: WeeklyReport): Promise<Blob> {
-    const { data, error } = await supabaseClient.rpc('report_numbers_rows', { p_from: r.from, p_to: r.to });
-    if (error) throw new Error(error.message);
-    const rows = data as Rows;
+    const [a, b] = await Promise.all([
+        supabaseClient.rpc('report_numbers_rows', { p_from: r.from, p_to: r.to }),
+        supabaseClient.rpc('op_report_rows', { p_from: r.from, p_to: r.to, p_staff: null }),
+    ]);
+    const err = a.error || b.error;
+    if (err) throw new Error(err.message);
+    const rows = a.data as { people: Row[] };
+    const op = (b.data || { lessons: [], requests: [] }) as { lessons: Row[]; requests: Row[] };
+    const inPeriod = (d: unknown) => { const x = String(d ?? '').slice(0, 10); return x >= r.from && x <= r.to; };
     const list = people(rows.people || []);
 
-    const ExcelJS: any = (await import('exceljs')).default ?? (await import('exceljs'));
-    const wb = new ExcelJS.Workbook();
-    wb.creator = 'Welile School of AI';
-
-    const head = (ws: any, labels: string[], widths: number[], keys?: string[]) => {
-        labels.forEach((l, i) => {
-            const c = ws.getCell(1, i + 1); c.value = l;
-            c.font = { bold: true, size: 11, color: { argb: 'FFFFFFFF' } }; c.fill = fill(PURPLE);
-            c.alignment = { wrapText: true, vertical: 'middle' };
-            ws.getColumn(i + 1).width = widths[i];
-            if (keys) { const s = ws.getCell(2, i + 1); s.value = keys[i]; s.font = { size: 8, color: { argb: 'FF666666' } }; s.fill = fill(LAVENDER); }
+    const summary = (wb: any) => {
+        const S = wb.addWorksheet('Summary', { views: [{ showGridLines: false }] });
+        S.getColumn(1).width = 44; S.getColumn(2).width = 16; S.getColumn(3).width = 16; S.getColumn(4).width = 12; S.getColumn(5).width = 60;
+        S.getCell('A1').value = `Welile School of AI: report, ${weekLabel(r.this.from, r.this.to)}`;
+        S.getCell('A1').font = { bold: true, size: 14, color: { argb: PURPLE } };
+        S.getCell('A2').value = `Kampala time. Last column: ${weekLabel(r.last.from, r.last.to)}. Read from the live system on ${new Date(r.read_at).toLocaleString('en-GB', { timeZone: 'Africa/Kampala', dateStyle: 'medium', timeStyle: 'short' })}.${r.complete ? '' : ' This period is not over yet.'} Physical stats are typed in per week on the desk; a longer period adds up the whole weeks inside it.`;
+        S.getCell('A2').font = { italic: true, size: 10, color: { argb: 'FF666666' } };
+        ['Line', shortWeek(r.this.from, r.this.to), shortWeek(r.last.from, r.last.to), 'Change', 'Note'].forEach((h, i) => {
+            const c = S.getCell(4, i + 1); c.value = h; c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = fill(PURPLE);
         });
-        ws.getRow(1).height = 32;
-        ws.views = [{ state: 'frozen', ySplit: keys ? 2 : 1, xSplit: keys ? 2 : 0 }];
-    };
-
-    // Summary
-    const S = wb.addWorksheet('Summary', { views: [{ showGridLines: false }] });
-    S.getColumn(1).width = 44; S.getColumn(2).width = 16; S.getColumn(3).width = 16; S.getColumn(4).width = 12; S.getColumn(5).width = 60;
-    S.getCell('A1').value = `Welile School of AI: report, ${weekLabel(r.this.from, r.this.to)}`;
-    S.getCell('A1').font = { bold: true, size: 14, color: { argb: PURPLE } };
-    S.getCell('A2').value = `Kampala time. Last column: ${weekLabel(r.last.from, r.last.to)}. Read from the live system on ${new Date(r.read_at).toLocaleString('en-GB', { timeZone: 'Africa/Kampala', dateStyle: 'medium', timeStyle: 'short' })}.${r.complete ? '' : ' This period is not over yet.'} Physical stats are typed in per week on the desk; a longer period adds up the whole weeks inside it.`;
-    S.getCell('A2').font = { italic: true, size: 10, color: { argb: 'FF666666' } };
-    ['Line', shortWeek(r.this.from, r.this.to), shortWeek(r.last.from, r.last.to), 'Change', 'Note'].forEach((h, i) => {
-        const c = S.getCell(4, i + 1); c.value = h; c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = fill(PURPLE);
-    });
-    let rn = 5;
-    for (const l of visibleLines(r)) {
-        if (l.kind === 'section') {
-            const c = S.getCell(rn, 1); c.value = l.label; c.font = { bold: true, color: { argb: PURPLE } };
-            rn += 1; continue;
+        let rn = 5;
+        for (const l of visibleLines(r)) {
+            if (l.kind === 'section') {
+                const c = S.getCell(rn, 1); c.value = l.label; c.font = { bold: true, color: { argb: PURPLE } };
+                rn += 1; continue;
+            }
+            const a = l.get(r.this); const b = l.get(r.last);
+            S.getCell(rn, 1).value = `${l.sub ? '    ' : ''}${l.label}`;
+            if (l.bold) S.getCell(rn, 1).font = { bold: true };
+            if (a != null) S.getCell(rn, 2).value = a;
+            if (b != null) S.getCell(rn, 3).value = b;
+            if (a != null && b != null) S.getCell(rn, 4).value = { formula: `B${rn}-C${rn}` };
+            [2, 3, 4].forEach(k => { S.getCell(rn, k).numFmt = '#,##0;[Red]-#,##0'; });
+            if (l.bold) [2, 3].forEach(k => { S.getCell(rn, k).font = { bold: true }; });
+            if (l.note) { S.getCell(rn, 5).value = l.note; S.getCell(rn, 5).font = { size: 9, color: { argb: 'FF777777' } }; }
+            rn += 1;
         }
-        const a = l.get(r.this); const b = l.get(r.last);
-        S.getCell(rn, 1).value = `${l.sub ? '    ' : ''}${l.label}`;
-        if (l.bold) S.getCell(rn, 1).font = { bold: true };
-        if (a != null) S.getCell(rn, 2).value = a;
-        if (b != null) S.getCell(rn, 3).value = b;
-        if (a != null && b != null) S.getCell(rn, 4).value = { formula: `B${rn}-C${rn}` };
-        [2, 3, 4].forEach(k => { S.getCell(rn, k).numFmt = '#,##0;[Red]-#,##0'; });
-        if (l.bold) [2, 3].forEach(k => { S.getCell(rn, k).font = { bold: true }; });
-        if (l.note) { S.getCell(rn, 5).value = l.note; S.getCell(rn, 5).font = { size: 9, color: { argb: 'FF777777' } }; }
         rn += 1;
-    }
-    rn += 1;
-    const foot = (t: string) => { const c = S.getCell(rn, 1); c.value = t; c.font = { italic: true, size: 9, color: { argb: 'FF777777' } }; rn += 1; };
-    foot(`People sheet: ${list.length.toLocaleString()} people registered in this period, one row each (same phone, else same email, is the same person).`);
-    foot("Outreach list: shown on its own and not added to registrations; most of them are already among this period's agent registrations.");
-    foot('Course breakdown: website sign-ups by the course chosen at sign-up, so it need not add up to course enrollments.');
-    if (r.this.hq?.note) foot(`HQ note: ${r.this.hq.note}`);
-    if (r.this.hq?.other_lessons_note) foot(`Other HQ lessons: ${r.this.hq.other_lessons_note}`);
-    S.views = [{ state: 'frozen', ySplit: 4, showGridLines: false }];
+        const foot = (t: string) => { const c = S.getCell(rn, 1); c.value = t; c.font = { italic: true, size: 9, color: { argb: 'FF777777' } }; rn += 1; };
+        foot(`People sheet: ${list.length.toLocaleString()} people registered in this period, one row each (same phone, else same email, is the same person).`);
+        foot('How reached (People sheet): Online = the person gave an email; Field = no email (a physical registration).');
+        foot('Course breakdown: website sign-ups by the course chosen at sign-up, so it need not add up to course enrollments.');
+        if (r.this.hq?.note) foot(`HQ note: ${r.this.hq.note}`);
+        if (r.this.hq?.other_lessons_note) foot(`Other HQ lessons: ${r.this.hq.other_lessons_note}`);
+        S.views = [{ state: 'frozen', ySplit: 4, showGridLines: false }];
 
-    // People, then one sheet per source
-    const writePeople = (title: string, rs: Row[]) => {
-        const ws = wb.addWorksheet(title);
-        head(ws, PEOPLE_COLS.map(c => c.label), PEOPLE_COLS.map(c => c.width), PEOPLE_COLS.map(c => c.key));
-        rs.forEach((p, i) => {
-            const row = ws.getRow(i + 3);
-            PEOPLE_COLS.forEach((c, j) => {
-                const v = p[c.key];
-                if (v == null || v === '') return;
-                const cell = row.getCell(j + 1); cell.value = v;
-                if (c.date) cell.numFmt = 'dd/mm/yyyy';
-                if (c.time) cell.numFmt = 'dd/mm/yyyy hh:mm';
-            });
-        });
-        ws.autoFilter = { from: { row: 2, column: 1 }, to: { row: 2, column: PEOPLE_COLS.length } };
     };
-    writePeople('People', list);
-    SOURCES.forEach(([k, , title]) => writePeople(title, list.filter(p => p._src === k)));
 
-    const simple = (title: string, labels: string[], widths: number[], data: unknown[][]) => {
-        const ws = wb.addWorksheet(title);
-        head(ws, labels, widths);
-        data.forEach((d, i) => d.forEach((v, j) => {
-            if (v == null || v === '') return;
-            const cell = ws.getCell(i + 2, j + 1); cell.value = v;
-            if (v instanceof Date) cell.numFmt = 'dd/mm/yyyy hh:mm';
-        }));
-    };
-    simple('Accounts opened', ['Full name', 'Phone', 'Email', 'Account created', 'Location', 'Sign-up source', 'Agent', 'Courses enrolled'], [24, 14, 28, 16, 20, 18, 22, 28],
-        (rows.accounts || []).map(a => [a.name, a.phone, a.email, kampala(a.at), a.location, a.signup_source, a.agent, a.courses]));
-    simple('Enrollments', ['Full name', 'Phone', 'Email', 'Enrolled at', 'Course', 'Enrollment source'], [24, 14, 28, 16, 24, 18],
-        (rows.enrolments || []).map(e => [e.name, e.phone, e.email, kampala(e.at), e.course, e.source]));
-
-    const buf = await wb.xlsx.writeBuffer();
-    return new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    return buildOutreachWorkbook(
+        { people: list, lessons: (op.lessons || []).filter(l => inPeriod(l.date)), requests: (op.requests || []).filter(q => inPeriod(q.date)) },
+        { from: r.from, to: r.to, firstSheets: summary },
+    );
 }

@@ -12,6 +12,8 @@ export interface BuildOptions {
     to: string;
     /** Add an "Agent" column after the template columns (the all-agents report). */
     withAgent?: boolean;
+    /** Adds sheets before the template's own sheets (the desks' Numbers report puts its Summary first). */
+    firstSheets?: (wb: any) => void;
 }
 
 export const LISTS: Record<string, string[]> = {
@@ -146,6 +148,7 @@ export async function buildOutreachWorkbook(data: OutreachData, opts: BuildOptio
     const wb = new ExcelJS.Workbook();
     wb.creator = 'Welile School of AI';
     wb.created = new Date();
+    opts.firstSheets?.(wb);
     const lastRow = Math.max(3003, 3 + data.people.length, 3 + data.lessons.length, 3 + data.requests.length);
     const week = isWeek(opts.from, opts.to);
 
