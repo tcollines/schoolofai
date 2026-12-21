@@ -186,14 +186,17 @@ export const weeklyFileName = (from: string, to: string) => `Welile_SoAI_Report_
 /** The Weekly Outreach Template, filled for the period (How to fill, People, Week check, Lessons, Requests, Lists),
  *  with a Summary sheet in front carrying every report line, this period and the one before. */
 export async function buildWeeklyWorkbook(r: WeeklyReport): Promise<Blob> {
-    const [a, b] = await Promise.all([
+    const [a, b, c] = await Promise.all([
         supabaseClient.rpc('report_numbers_rows', { p_from: r.from, p_to: r.to }),
         supabaseClient.rpc('op_report_rows', { p_from: r.from, p_to: r.to, p_staff: null }),
+        supabaseClient.rpc('report_numbers_lessons', { p_from: r.from, p_to: r.to }),
     ]);
-    const err = a.error || b.error;
+    const err = a.error || b.error || c.error;
     if (err) throw new Error(err.message);
     const rows = a.data as { people: Row[] };
-    const op = (b.data || { lessons: [], requests: [] }) as { lessons: Row[]; requests: Row[] };
+    const op = (b.data || { requests: [] }) as { requests: Row[] };
+    // Every lesson of the period: online (website / app), HQ (register and the classes typed in), field (agents)
+    const lessons = (c.data || []) as Row[];
     const inPeriod = (d: unknown) => { const x = String(d ?? '').slice(0, 10); return x >= r.from && x <= r.to; };
     const list = people(rows.people || []);
 
@@ -227,6 +230,7 @@ export async function buildWeeklyWorkbook(r: WeeklyReport): Promise<Blob> {
         rn += 1;
         const foot = (t: string) => { const c = S.getCell(rn, 1); c.value = t; c.font = { italic: true, size: 9, color: { argb: 'FF777777' } }; rn += 1; };
         foot(`People sheet: ${list.length.toLocaleString()} people registered in this period, one row each (same phone, else same email, is the same person).`);
+        foot(`Lessons sheet: ${lessons.length.toLocaleString()} lessons. Where says Online (finished on the website or app), HQ (attendance register, and one row per HQ class typed in on the desk) or Field (agents).`);
         foot('How reached (People sheet): Online = the person gave an email; Field = no email (a physical registration).');
         foot('Course breakdown: website sign-ups by the course chosen at sign-up, so it need not add up to course enrollments.');
         if (r.this.hq?.note) foot(`HQ note: ${r.this.hq.note}`);
@@ -236,7 +240,7 @@ export async function buildWeeklyWorkbook(r: WeeklyReport): Promise<Blob> {
     };
 
     return buildOutreachWorkbook(
-        { people: list, lessons: (op.lessons || []).filter(l => inPeriod(l.date)), requests: (op.requests || []).filter(q => inPeriod(q.date)) },
+        { people: list, lessons, requests: (op.requests || []).filter(q => inPeriod(q.date)) },
         { from: r.from, to: r.to, firstSheets: summary },
     );
 }
