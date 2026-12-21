@@ -83,14 +83,14 @@ BEGIN
         -- HQ attendance register
         SELECT jsonb_build_object('learner_id', NULL, 'name', a.person_name, 'phone', a.phone, 'email', a.email,
                    'course', public._wr_course_name(a.course_slug), 'lesson', 'Lesson ' || a.lesson_no, 'date', a.attended_on,
-                   'mode', 'HQ', 'teacher', NULL, 'quiz_score', NULL)
+                   'mode', 'HQ', 'teacher', 'Timothy Christian Waniaye', 'quiz_score', NULL)
         FROM physical_lesson_attendance a
         WHERE a.attended_on BETWEEN p_from AND p_to AND coalesce(a.status, 'present') <> 'absent'
         UNION ALL
         -- HQ classes typed in on the desk (whole weeks inside the period): one row per class, no learner
         SELECT jsonb_build_object('learner_id', NULL, 'name', NULL, 'phone', NULL, 'email', NULL, 'course', c.course,
                    'lesson', c.label || ' (class ' || n || ' of ' || c.cnt || ')' || coalesce(', ' || c.extra, ''),
-                   'date', h.week_start, 'mode', 'HQ', 'teacher', NULL, 'quiz_score', NULL)
+                   'date', h.week_start, 'mode', 'HQ', 'teacher', 'Timothy Christian Waniaye', 'quiz_score', NULL)
         FROM weekly_hq_stats h
         CROSS JOIN LATERAL (VALUES
             ('Vibe Coding', 'HQ class', h.vibe_coding_lessons, NULL::text),
