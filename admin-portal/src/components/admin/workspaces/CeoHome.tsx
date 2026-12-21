@@ -48,7 +48,7 @@ const CeoHome: React.FC<HomeProps> = ({ go }) => {
                 ]} onClick={() => go('/people')} />
             </Section>
             <Section title="Growth">
-                <div className="mb-3"><LinkCard title="Weekly report" sub="The Monday numbers: registrations, studying, website, outreach and HQ, beside last week" icon={<ClipboardList size={22} />} onClick={() => go('/workspace?tab=weekly')} /></div>
+                <div className="mb-3"><LinkCard title="Numbers report" sub="Registrations, studying, website, outreach and HQ for any day, week, month or dates, with Excel" icon={<ClipboardList size={22} />} onClick={() => go('/workspace?tab=weekly')} /></div>
                 <LinkCard title="Growth report" sub="Daily, weekly and monthly: registered, accounts, studying, completed, graduated" icon={<TrendingUp size={22} />} onClick={() => go('/workspace?tab=growth')} />
                 <div className="mt-3"><FreeCoursesLine go={go} /></div>
             </Section>

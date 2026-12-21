@@ -1,12 +1,14 @@
-// The weekly numbers report (CEO, COO and Marketing desks): the lines of the COO's Monday report, this week beside
+// The numbers report (CEO, COO and Marketing desks): the lines of the COO's Monday report for a day, week, month or
+// any period, the period before beside each line,
 // last week, the HQ numbers typed in on the desk, and the Excel in the outreach template's colours.
-// Numbers come from the database functions weekly_numbers_report / weekly_numbers_rows
-// (supabase/migrations/20261221090000_weekly_numbers_report.sql). Weeks run Monday to Sunday, Kampala time.
+// Numbers come from the database functions report_numbers / report_numbers_rows
+// (supabase/migrations/20261221090000_weekly_numbers_report.sql). Kampala days; weeks run Monday to Sunday.
 
 import { supabaseClient } from './supabaseClient';
 
 export interface HqStats {
-    week_start: string;
+    weeks: number;
+    week_start: string | null;
     vibe_coding_lessons: number | null;
     ai_fundamentals_lessons: number | null;
     google_call_lessons: number | null;
@@ -33,7 +35,7 @@ export interface WeekNumbers {
 }
 
 export interface WeeklyReport {
-    week_start: string; week_end: string; complete: boolean;
+    from: string; to: string; complete: boolean;
     this: WeekNumbers; last: WeekNumbers;
     can_edit_hq: boolean; read_at: string;
 }
@@ -86,7 +88,7 @@ export const LINES: Line[] = [
     { kind: 'line', label: 'Visited Welile Technologies', get: w => w.welile_tech },
     { kind: 'section', label: 'Outreach (not added to registrations)' },
     { kind: 'line', label: "People on agents' outreach list", get: w => w.outreach_people },
-    { kind: 'line', label: 'New on the list this week', get: w => w.outreach_new, sub: true },
+    { kind: 'line', label: 'New on the list in this period', get: w => w.outreach_new, sub: true },
     { kind: 'line', label: 'Paper-form scans', get: w => w.scans },
     { kind: 'line', label: 'Photos read', get: w => w.scan_photos, sub: true },
     { kind: 'section', label: 'Physical stats (HQ)' },
@@ -113,13 +115,27 @@ export function visibleLines(r: WeeklyReport): Line[] {
 export const num = (v: number | null | undefined) => (v == null ? '-' : Number(v).toLocaleString('en-US'));
 
 const DAY = (d: string, o: Intl.DateTimeFormatOptions) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { ...o, timeZone: 'UTC' });
-export const weekLabel = (from: string, to: string) => `${DAY(from, { day: 'numeric', month: 'short' })} to ${DAY(to, { day: 'numeric', month: 'short', year: 'numeric' })}`;
-export const shortWeek = (from: string, to: string) => `${DAY(from, { day: 'numeric' })}–${DAY(to, { day: 'numeric', month: 'short' })}`;
+/** "14 Dec to 20 Dec 2026", "18 Dec 2026" or "December 2026". */
+export const weekLabel = (from: string, to: string) => {
+    if (from === to) return DAY(from, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+    const lastOfMonth = new Date(Date.UTC(+from.slice(0, 4), +from.slice(5, 7), 0)).toISOString().slice(0, 10);
+    if (from.endsWith('-01') && to === lastOfMonth) return DAY(from, { month: 'long', year: 'numeric' });
+    return `${DAY(from, { day: 'numeric', month: 'short' })} to ${DAY(to, { day: 'numeric', month: 'short', year: 'numeric' })}`;
+};
+/** Short column heading: "14–20 Dec", "18 Dec", "Dec 2026", "28 Nov–4 Dec". */
+export const shortWeek = (from: string, to: string) => {
+    if (from === to) return DAY(from, { day: 'numeric', month: 'short' });
+    const lastOfMonth = new Date(Date.UTC(+from.slice(0, 4), +from.slice(5, 7), 0)).toISOString().slice(0, 10);
+    if (from.endsWith('-01') && to === lastOfMonth) return DAY(from, { month: 'short', year: 'numeric' });
+    return from.slice(0, 7) === to.slice(0, 7)
+        ? `${DAY(from, { day: 'numeric' })}–${DAY(to, { day: 'numeric', month: 'short' })}`
+        : `${DAY(from, { day: 'numeric', month: 'short' })}–${DAY(to, { day: 'numeric', month: 'short' })}`;
+};
 
-export async function loadWeeklyReport(week: string): Promise<{ data?: WeeklyReport; error?: string }> {
-    const { data, error } = await supabaseClient.rpc('weekly_numbers_report', { p_week: week });
-    if (error) return { error: /weekly_numbers_report|schema cache|could not find the function/i.test(error.message)
-        ? 'The weekly report is not set up on the database yet. Ask the engineer to apply the latest database update.' : error.message };
+export async function loadWeeklyReport(from: string, to: string): Promise<{ data?: WeeklyReport; error?: string }> {
+    const { data, error } = await supabaseClient.rpc('report_numbers', { p_from: from, p_to: to });
+    if (error) return { error: /report_numbers|schema cache|could not find the function/i.test(error.message)
+        ? 'The numbers report is not set up on the database yet. Ask the engineer to apply the latest database update.' : error.message };
     return { data: data as WeeklyReport };
 }
 
@@ -137,7 +153,7 @@ export async function saveHqStats(week: string, v: HqInput): Promise<{ error?: s
 
 /** The report as plain text, in the COO's message format, last week in brackets. */
 export function reportText(r: WeeklyReport): string {
-    const out: string[] = [`Welile School of AI: weekly report, ${weekLabel(r.this.from, r.this.to)}`, `(last week, ${shortWeek(r.last.from, r.last.to)}, in brackets)`];
+    const out: string[] = [`Welile School of AI: report, ${weekLabel(r.this.from, r.this.to)}`, `(the period before, ${shortWeek(r.last.from, r.last.to)}, in brackets)`];
     for (const l of visibleLines(r)) {
         if (l.kind === 'section') { out.push('', `${l.label}:`); continue; }
         out.push(`${l.sub ? '  ' : ''}${l.label}: ${num(l.get(r.this))} (${num(l.get(r.last))})`);
@@ -209,12 +225,12 @@ function people(rows: Row[]): Row[] {
     });
 }
 
-export const weeklyFileName = (from: string, to: string) => `Welile_SoAI_Weekly_Report_${DAY(from, { day: 'numeric' })}-${DAY(to, { day: 'numeric', month: 'short', year: 'numeric' }).replace(/ /g, '_')}.xlsx`;
+export const weeklyFileName = (from: string, to: string) => `Welile_SoAI_Report_${from}_to_${to}.xlsx`;
 
-/** Summary first (every report line, this week and last), then everyone registered, one sheet per source,
+/** Summary first (every report line, this period and the one before), then everyone registered, one sheet per source,
  *  accounts opened and enrolments. Purple header and grey system-name row, as in the outreach template. */
 export async function buildWeeklyWorkbook(r: WeeklyReport): Promise<Blob> {
-    const { data, error } = await supabaseClient.rpc('weekly_numbers_rows', { p_week: r.week_start });
+    const { data, error } = await supabaseClient.rpc('report_numbers_rows', { p_from: r.from, p_to: r.to });
     if (error) throw new Error(error.message);
     const rows = data as Rows;
     const list = people(rows.people || []);
@@ -238,9 +254,9 @@ export async function buildWeeklyWorkbook(r: WeeklyReport): Promise<Blob> {
     // Summary
     const S = wb.addWorksheet('Summary', { views: [{ showGridLines: false }] });
     S.getColumn(1).width = 44; S.getColumn(2).width = 16; S.getColumn(3).width = 16; S.getColumn(4).width = 12; S.getColumn(5).width = 60;
-    S.getCell('A1').value = `Welile School of AI: weekly report, ${weekLabel(r.this.from, r.this.to)}`;
+    S.getCell('A1').value = `Welile School of AI: report, ${weekLabel(r.this.from, r.this.to)}`;
     S.getCell('A1').font = { bold: true, size: 14, color: { argb: PURPLE } };
-    S.getCell('A2').value = `Monday to Sunday, Kampala time. Read from the live system on ${new Date(r.read_at).toLocaleString('en-GB', { timeZone: 'Africa/Kampala', dateStyle: 'medium', timeStyle: 'short' })}.${r.complete ? '' : ' This week is not over yet.'} Physical stats are typed in on the desk.`;
+    S.getCell('A2').value = `Kampala time. Last column: ${weekLabel(r.last.from, r.last.to)}. Read from the live system on ${new Date(r.read_at).toLocaleString('en-GB', { timeZone: 'Africa/Kampala', dateStyle: 'medium', timeStyle: 'short' })}.${r.complete ? '' : ' This period is not over yet.'} Physical stats are typed in per week on the desk; a longer period adds up the whole weeks inside it.`;
     S.getCell('A2').font = { italic: true, size: 10, color: { argb: 'FF666666' } };
     ['Line', shortWeek(r.this.from, r.this.to), shortWeek(r.last.from, r.last.to), 'Change', 'Note'].forEach((h, i) => {
         const c = S.getCell(4, i + 1); c.value = h; c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = fill(PURPLE);
@@ -264,8 +280,8 @@ export async function buildWeeklyWorkbook(r: WeeklyReport): Promise<Blob> {
     }
     rn += 1;
     const foot = (t: string) => { const c = S.getCell(rn, 1); c.value = t; c.font = { italic: true, size: 9, color: { argb: 'FF777777' } }; rn += 1; };
-    foot(`People sheet: ${list.length.toLocaleString()} people registered this week, one row each (same phone, else same email, is the same person).`);
-    foot("Outreach list: shown on its own and not added to registrations; most of them are already among this week's agent registrations.");
+    foot(`People sheet: ${list.length.toLocaleString()} people registered in this period, one row each (same phone, else same email, is the same person).`);
+    foot("Outreach list: shown on its own and not added to registrations; most of them are already among this period's agent registrations.");
     foot('Course breakdown: website sign-ups by the course chosen at sign-up, so it need not add up to course enrollments.');
     if (r.this.hq?.note) foot(`HQ note: ${r.this.hq.note}`);
     if (r.this.hq?.other_lessons_note) foot(`Other HQ lessons: ${r.this.hq.other_lessons_note}`);

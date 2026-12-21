@@ -1,7 +1,7 @@
 -- =============================================================================
--- Weekly numbers report for the CEO, COO and Marketing desks.
+-- Reporting page for the CEO, COO and Marketing desks: the weekly numbers report, for any period.
 -- The report the COO used to put together by hand every Monday ("Registrations on portal ... Physical stats"),
--- for any week (Monday to Sunday, Kampala time), with the week before beside every line.
+-- for a day, a week (Monday to Sunday), a month or any period (Kampala days), with the period before beside every line.
 --
 -- Where each line comes from (the same counting used for the 14-20 Dec 2026 report, checked against the COO's own
 -- figures for 7-13 Dec):
@@ -14,7 +14,8 @@
 --   Course breakdown     = website sign-ups (leads) by the course chosen at sign-up
 --   Unique visitors, came back, Welile Technologies = the same visit model as the Analytics page
 --   Outreach             = _op_check (agents' outreach list) and outreach_scan_log
---   Physical stats (HQ)  = weekly_hq_stats, typed in on the desk (nothing else records them)
+--   Physical stats (HQ)  = weekly_hq_stats, typed in per week on the desk (nothing else records them); a longer
+--                          period adds up the weeks that lie wholly inside it
 -- Read-only except weekly_hq_stats. Reading: admin or the CEO / COO / Marketing desk. HQ entry: those three desks.
 -- =============================================================================
 
@@ -130,8 +131,8 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
     );
 $$;
 
--- Every number of one week (p_from .. p_to are Kampala days).
-CREATE OR REPLACE FUNCTION public._wr_week(p_from DATE, p_to DATE) RETURNS JSONB
+-- Every number of one period (p_from .. p_to are Kampala days).
+CREATE OR REPLACE FUNCTION public._wr_period(p_from DATE, p_to DATE) RETURNS JSONB
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
 DECLARE
     f TIMESTAMPTZ := p_from::timestamp AT TIME ZONE 'Africa/Kampala';
@@ -146,7 +147,14 @@ BEGIN
            count(*) FILTER (WHERE src = 'link') AS link, count(*) FILTER (WHERE src = 'link' AND has_account) AS link_acct,
            count(*) FILTER (WHERE src = 'own') AS own, count(*) AS total
     INTO pc FROM public._wr_people(f, t);
-    SELECT to_jsonb(h) - 'updated_by' INTO hq FROM weekly_hq_stats h WHERE h.week_start = p_from;
+    SELECT CASE WHEN count(*) = 0 THEN NULL ELSE jsonb_build_object(
+               'weeks', count(*), 'week_start', CASE WHEN count(*) = 1 THEN min(week_start) END,
+               'vibe_coding_lessons', sum(vibe_coding_lessons), 'ai_fundamentals_lessons', sum(ai_fundamentals_lessons),
+               'google_call_lessons', sum(google_call_lessons), 'google_call_attendees', sum(google_call_attendees),
+               'other_lessons', sum(other_lessons), 'other_lessons_note', string_agg(other_lessons_note, '; ' ORDER BY week_start),
+               'hq_attendees', sum(hq_attendees), 'hq_certificates', sum(hq_certificates),
+               'note', string_agg(note, '; ' ORDER BY week_start), 'updated_at', max(updated_at)) END
+    INTO hq FROM weekly_hq_stats WHERE week_start >= p_from AND week_start + 6 <= p_to;
 
     RETURN jsonb_build_object(
         'from', p_from, 'to', p_to,
@@ -193,34 +201,45 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
     SELECT public.is_admin() OR coalesce(public.my_workspace() IN ('ceo', 'coo', 'marketing'), false);
 $$;
 
--- p_week: any day of the week wanted; the report runs Monday to Sunday.
-CREATE OR REPLACE FUNCTION public.weekly_numbers_report(p_week DATE) RETURNS JSONB
+CREATE OR REPLACE FUNCTION public._wr_check(p_from DATE, p_to DATE) RETURNS VOID
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
-DECLARE
-    mon DATE := p_week - (extract(isodow FROM p_week)::int - 1);
-    today DATE := (now() AT TIME ZONE 'Africa/Kampala')::date;
 BEGIN
     IF NOT public._wr_can_read() THEN RAISE EXCEPTION 'not authorized'; END IF;
-    IF mon > today THEN RAISE EXCEPTION 'That week has not started yet'; END IF;
+    IF p_from IS NULL OR p_to IS NULL OR p_to < p_from THEN RAISE EXCEPTION 'Pick a start day on or before the end day'; END IF;
+    IF p_to - p_from > 400 THEN RAISE EXCEPTION 'Pick a period of at most 400 days'; END IF;
+    IF p_from > (now() AT TIME ZONE 'Africa/Kampala')::date THEN RAISE EXCEPTION 'That period has not started yet'; END IF;
+END $$;
+
+-- The report for p_from .. p_to (Kampala days), with the period before: the month before for a calendar month,
+-- otherwise the same number of days just before.
+CREATE OR REPLACE FUNCTION public.report_numbers(p_from DATE, p_to DATE) RETURNS JSONB
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+    today DATE := (now() AT TIME ZONE 'Africa/Kampala')::date;
+    is_month BOOLEAN := extract(day FROM p_from) = 1 AND p_to = (date_trunc('month', p_from) + interval '1 month - 1 day')::date;
+    pf DATE; pt DATE;
+BEGIN
+    PERFORM public._wr_check(p_from, p_to);
+    IF is_month THEN pf := (p_from - interval '1 month')::date; pt := p_from - 1;
+    ELSE pf := p_from - (p_to - p_from + 1); pt := p_from - 1; END IF;
     RETURN jsonb_build_object(
-        'week_start', mon, 'week_end', mon + 6,
-        'complete', mon + 6 < today,
-        'this', public._wr_week(mon, mon + 6),
-        'last', public._wr_week(mon - 7, mon - 1),
+        'from', p_from, 'to', p_to,
+        'complete', p_to < today,
+        'this', public._wr_period(p_from, p_to),
+        'last', public._wr_period(pf, pt),
         'can_edit_hq', coalesce(public.my_workspace() IN ('ceo', 'coo', 'marketing'), false),
         'read_at', now()
     );
 END $$;
 
--- Everyone registered in the week, one row per registration with how they came in (for the Excel download).
-CREATE OR REPLACE FUNCTION public.weekly_numbers_rows(p_week DATE) RETURNS JSONB
+-- Everyone registered in the period, one row per person with how they came in, plus accounts and enrolments (for the Excel).
+CREATE OR REPLACE FUNCTION public.report_numbers_rows(p_from DATE, p_to DATE) RETURNS JSONB
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
 DECLARE
-    mon DATE := p_week - (extract(isodow FROM p_week)::int - 1);
-    f TIMESTAMPTZ := mon::timestamp AT TIME ZONE 'Africa/Kampala';
-    t TIMESTAMPTZ := (mon + 7)::timestamp AT TIME ZONE 'Africa/Kampala';
+    f TIMESTAMPTZ := p_from::timestamp AT TIME ZONE 'Africa/Kampala';
+    t TIMESTAMPTZ := (p_to + 1)::timestamp AT TIME ZONE 'Africa/Kampala';
 BEGIN
-    IF NOT public._wr_can_read() THEN RAISE EXCEPTION 'not authorized'; END IF;
+    PERFORM public._wr_check(p_from, p_to);
     RETURN (
         WITH pk AS (SELECT p.id, lower(nullif(trim(p.email), '')) AS em, public._op_key(p.phone) AS k FROM profiles p),
         reg AS (
@@ -298,11 +317,12 @@ END $$;
 
 REVOKE ALL ON FUNCTION public._wr_people(TIMESTAMPTZ, TIMESTAMPTZ) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public._wr_site(TIMESTAMPTZ, TIMESTAMPTZ) FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public._wr_week(DATE, DATE) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public._wr_period(DATE, DATE) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public._wr_check(DATE, DATE) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public._wr_can_read() FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public.weekly_numbers_report(DATE) FROM PUBLIC, anon;
-REVOKE ALL ON FUNCTION public.weekly_numbers_rows(DATE) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.report_numbers(DATE, DATE) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.report_numbers_rows(DATE, DATE) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.weekly_hq_stats_save(DATE, INT, INT, INT, INT, INT, TEXT, INT, INT, TEXT) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.weekly_numbers_report(DATE) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.weekly_numbers_rows(DATE) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.report_numbers(DATE, DATE) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.report_numbers_rows(DATE, DATE) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.weekly_hq_stats_save(DATE, INT, INT, INT, INT, INT, TEXT, INT, INT, TEXT) TO authenticated;

@@ -102,8 +102,8 @@ const WorkspaceShell: React.FC = () => {
                 : [{ id: 'rep-day', label: 'Daily' }, { id: 'rep-week', label: 'Weekly' }, { id: 'rep-month', label: 'Monthly' }] });
             out.push({ id: 'agents', label: 'Agents', icon: Users, items: [{ id: 'agents', label: 'My agents' }, { id: 'agents-call', label: 'Who to call' }] });
         }
-        // The Monday weekly report (registrations, studying, website, outreach, HQ) for the CEO, COO and Marketing desks
-        if (role === 'coo' || role === 'ceo' || role === 'marketing') out.push({ id: 'weekly', label: 'Weekly report', icon: ClipboardList, items: [{ id: 'weekly', label: 'Weekly report', icon: ClipboardList }] });
+        // The numbers report (the Monday report for any day, week, month or dates) for the CEO, COO and Marketing desks
+        if (role === 'coo' || role === 'ceo' || role === 'marketing') out.push({ id: 'weekly', label: 'Numbers report', icon: ClipboardList, items: [{ id: 'weekly', label: 'Numbers report', icon: ClipboardList }] });
         if (role === 'coo' || role === 'ceo' || role === 'marketing') out.push({ id: 'growth', label: 'Growth', icon: TrendingUp, items: [{ id: 'growth', label: 'Growth report', icon: TrendingUp }] });
         // Agents' outreach report (the Weekly Outreach Template, rolled up) for the CEO, COO and Marketing desks
         if (role === 'coo' || role === 'ceo' || role === 'marketing') out.push({ id: 'outreach', label: 'Outreach report', icon: FileSpreadsheet, items: [{ id: 'outreach', label: 'Outreach report', icon: FileSpreadsheet }, { id: 'agentpeople', label: 'People agents entered', icon: Users }] });

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Check, ChevronLeft, ChevronRight, Copy, Download, Loader2, Pencil, RefreshCw } from 'lucide-react';
-import { addDay, todayDay, weekStart } from '../../../../lib/marketingAgents';
+import { addDay, addMonth, monthEnd, monthStart, todayDay, weekStart } from '../../../../lib/marketingAgents';
 import { saveBlob } from '../../../../lib/pdfDownload';
 import { Card, ErrorBox } from '../marketing/agentUi';
 import {
@@ -12,18 +12,44 @@ import {
 const MUTED = 'text-[#6B6680] dark:text-slate-400';
 const iconBtn = 'press shrink-0 w-12 h-12 rounded-[16px] bg-white dark:bg-night-2 text-brand dark:text-violet-300 inline-flex items-center justify-center border-0 cursor-pointer';
 
+type Kind = 'day' | 'week' | 'month' | 'custom';
+const KINDS: [Kind, string][] = [['day', 'Day'], ['week', 'Week'], ['month', 'Month'], ['custom', 'Pick dates']];
+const isDay = (d: string | null) => !!d && /^\d{4}-\d{2}-\d{2}$/.test(d);
+
 /**
- * Weekly report for the CEO, COO and Marketing desks: the lines of the COO's Monday report for any week
- * (Monday to Sunday, Kampala time), last week beside each line, an entry form for the HQ numbers, an Excel download
- * and a copy-as-text for WhatsApp. The week lives in the address as ?tab=weekly&ww=YYYY-MM-DD (its Monday).
+ * Numbers report for the CEO, COO and Marketing desks: the lines of the COO's Monday report for a day, a week
+ * (Monday to Sunday), a month or any dates (Kampala time), the period before beside each line, an entry form for the
+ * weekly HQ numbers, an Excel download and a copy-as-text for WhatsApp.
+ * State lives in the address: ?tab=weekly&wp=day|week|month|custom&wd=<a day in the period>&wf=&wt= (custom).
  */
 const WeeklyNumbersReport: React.FC = () => {
     const [params, setParams] = useSearchParams();
     const today = todayDay();
-    const thisMonday = weekStart(today);
-    const ww = params.get('ww') || '';
-    // Opens on the last full week: that is the one the Monday report is about
-    const monday = /^\d{4}-\d{2}-\d{2}$/.test(ww) && weekStart(ww) <= thisMonday ? weekStart(ww) : addDay(thisMonday, -7);
+    const kind: Kind = (['day', 'week', 'month', 'custom'] as string[]).includes(params.get('wp') || '') ? (params.get('wp') as Kind) : 'week';
+    const wd = params.get('wd');
+    // A week opens on the last full week (the one the Monday report is about); a day on today; a month on this month
+    const anchor = isDay(wd) && wd! <= today ? wd! : kind === 'week' ? addDay(weekStart(today), -7) : today;
+    const cf = isDay(params.get('wf')) ? params.get('wf')! : addDay(today, -6);
+    const ct = isDay(params.get('wt')) ? params.get('wt')! : today;
+    const [from, to] = kind === 'day' ? [anchor, anchor]
+        : kind === 'week' ? [weekStart(anchor), addDay(weekStart(anchor), 6)]
+        : kind === 'month' ? [monthStart(anchor), monthEnd(anchor)]
+        : [cf <= ct ? cf : ct, cf <= ct ? ct : cf];
+    const isCurrent = to >= today;
+    const isWeek = from === weekStart(from) && to === addDay(from, 6);
+    const periodWord = kind === 'custom' ? 'period' : kind;
+
+    const go = (patch: Record<string, string | null>) => {
+        const next = new URLSearchParams(params);
+        next.set('tab', 'weekly');
+        Object.entries(patch).forEach(([k, v]) => { if (v === null) next.delete(k); else next.set(k, v); });
+        setParams(next);
+        setEditing(false);
+    };
+    const shift = (d: number) => {
+        const a = kind === 'day' ? addDay(anchor, d) : kind === 'week' ? addDay(anchor, 7 * d) : addMonth(anchor, d);
+        go({ wd: a > today ? today : a });
+    };
 
     const [report, setReport] = useState<WeeklyReport | null>(null);
     const [busy, setBusy] = useState(true);
@@ -32,21 +58,13 @@ const WeeklyNumbersReport: React.FC = () => {
     const [notice, setNotice] = useState<string | null>(null);
     const [editing, setEditing] = useState(false);
 
-    const setWeek = (m: string) => {
-        const next = new URLSearchParams(params);
-        next.set('tab', 'weekly');
-        next.set('ww', m);
-        setParams(next);
-        setEditing(false);
-    };
-
     const load = useCallback(async () => {
         setBusy(true);
-        const { data, error: e } = await loadWeeklyReport(monday);
+        const { data, error: e } = await loadWeeklyReport(from, to);
         setError(e || null);
         setReport(data || null);
         setBusy(false);
-    }, [monday]);
+    }, [from, to]);
     useEffect(() => { void load(); }, [load]);
 
     const download = async () => {
@@ -71,8 +89,8 @@ const WeeklyNumbersReport: React.FC = () => {
         <div className="flex flex-col gap-3">
             <div className="flex items-center gap-3">
                 <div className="flex-1 min-w-0">
-                    <h2 className="m-0 text-[22px] font-extrabold tracking-[-0.01em]">Weekly report</h2>
-                    <p className={`m-0 text-[13px] ${MUTED}`}>The Monday numbers, Monday to Sunday, with last week beside each line.</p>
+                    <h2 className="m-0 text-[22px] font-extrabold tracking-[-0.01em]">Numbers report</h2>
+                    <p className={`m-0 text-[13px] ${MUTED}`}>Registrations, studying, website, outreach and HQ, with the {periodWord} before beside each line.</p>
                 </div>
                 <button type="button" onClick={() => void download()} disabled={!report || exporting}
                     className="press h-12 px-4 rounded-[16px] bg-brand text-white inline-flex items-center gap-2 border-0 cursor-pointer text-[15px] font-extrabold disabled:opacity-40">
@@ -83,19 +101,39 @@ const WeeklyNumbersReport: React.FC = () => {
                 <button type="button" onClick={() => void load()} aria-label="Refresh" className={iconBtn}>{busy ? <Loader2 size={20} className="animate-spin" /> : <RefreshCw size={20} />}</button>
             </div>
 
-            <div className="flex items-center gap-2">
-                <button type="button" onClick={() => setWeek(addDay(monday, -7))} aria-label="Earlier week" className={iconBtn}><ChevronLeft size={24} /></button>
-                <label className="flex-1 min-w-0 text-center">
-                    <span className="block text-[17px] font-extrabold leading-tight">{weekLabel(monday, addDay(monday, 6))}{monday === thisMonday ? ' (this week, so far)' : ''}</span>
-                    <input type="date" value={monday} max={today} aria-label="Pick a week" onChange={e => e.target.value && setWeek(weekStart(e.target.value))}
-                        className={`mt-1 h-9 rounded-[12px] bg-white dark:bg-night-2 px-3 text-[13px] border-0 ${MUTED}`} />
-                </label>
-                <button type="button" onClick={() => setWeek(addDay(monday, 7))} disabled={monday >= thisMonday} aria-label="Later week" className={`${iconBtn} disabled:opacity-30`}><ChevronRight size={24} /></button>
+            <div className="grid grid-cols-4 gap-2" role="tablist" aria-label="Period">
+                {KINDS.map(([k, label]) => (
+                    <button key={k} type="button" role="tab" aria-selected={kind === k}
+                        onClick={() => go(k === 'custom' ? { wp: k, wd: null, wf: from, wt: to } : { wp: k, wd: null, wf: null, wt: null })}
+                        className={`press min-h-[48px] rounded-[16px] border-0 cursor-pointer text-[15px] font-extrabold ${kind === k ? 'bg-brand text-white' : 'bg-white dark:bg-night-2 text-ink dark:text-white'}`}>{label}</button>
+                ))}
             </div>
+            {kind === 'custom' ? (
+                <div className="flex flex-wrap items-end gap-3">
+                    <label className="flex flex-col gap-1 flex-1 min-w-[150px]">
+                        <span className="text-[13px] font-bold">From</span>
+                        <input type="date" value={from} max={today} onChange={e => isDay(e.target.value) && go({ wf: e.target.value, wt: to })} className="h-12 rounded-[14px] bg-white dark:bg-night-2 px-3 text-[15px] border-0" />
+                    </label>
+                    <label className="flex flex-col gap-1 flex-1 min-w-[150px]">
+                        <span className="text-[13px] font-bold">To</span>
+                        <input type="date" value={to} min={from} onChange={e => isDay(e.target.value) && go({ wf: from, wt: e.target.value })} className="h-12 rounded-[14px] bg-white dark:bg-night-2 px-3 text-[15px] border-0" />
+                    </label>
+                </div>
+            ) : (
+                <div className="flex items-center gap-2">
+                    <button type="button" onClick={() => shift(-1)} aria-label={`Earlier ${periodWord}`} className={iconBtn}><ChevronLeft size={24} /></button>
+                    <label className="flex-1 min-w-0 text-center">
+                        <span className="block text-[17px] font-extrabold leading-tight">{weekLabel(from, to)}{isCurrent ? ` (this ${periodWord}, so far)` : ''}</span>
+                        <input type="date" value={anchor} max={today} aria-label={`Pick a ${periodWord}`} onChange={e => isDay(e.target.value) && go({ wd: e.target.value })}
+                            className={`mt-1 h-9 rounded-[12px] bg-white dark:bg-night-2 px-3 text-[13px] border-0 ${MUTED}`} />
+                    </label>
+                    <button type="button" onClick={() => shift(1)} disabled={isCurrent} aria-label={`Later ${periodWord}`} className={`${iconBtn} disabled:opacity-30`}><ChevronRight size={24} /></button>
+                </div>
+            )}
 
             {error && <ErrorBox>{error}</ErrorBox>}
             {notice && <p className="m-0 rounded-[14px] bg-[#F6F4FB] dark:bg-night-3 px-4 py-3 text-[14px] font-semibold">{notice}</p>}
-            {busy && !report && <p className={`m-0 text-[14px] ${MUTED}`}>Counting this week's numbers...</p>}
+            {busy && !report && <p className={`m-0 text-[14px] ${MUTED}`}>Counting the numbers...</p>}
 
             {report && (
                 <Card className="overflow-x-auto">
@@ -104,7 +142,7 @@ const WeeklyNumbersReport: React.FC = () => {
                             <tr className={`text-left text-[12px] ${MUTED}`}>
                                 <th className="py-2 pr-3 font-bold">Line</th>
                                 <th className="py-2 pr-3 font-bold text-right">{shortWeek(report.this.from, report.this.to)}</th>
-                                <th className="py-2 pr-3 font-bold text-right">Last week<span className="block font-semibold">{shortWeek(report.last.from, report.last.to)}</span></th>
+                                <th className="py-2 pr-3 font-bold text-right">Before<span className="block font-semibold">{shortWeek(report.last.from, report.last.to)}</span></th>
                                 <th className="py-2 font-bold text-right">Change</th>
                             </tr>
                         </thead>
@@ -130,9 +168,9 @@ const WeeklyNumbersReport: React.FC = () => {
                         </tbody>
                     </table>
                     <p className={`m-0 mt-3 text-[12px] ${MUTED}`}>
-                        {report.complete ? '' : 'This week is not over yet, so its numbers will still grow. '}
+                        {report.complete ? '' : `This ${periodWord} is not over yet, so its numbers will still grow. `}
                         Course breakdown counts website sign-ups by the course chosen, so it need not add up to course enrollments.
-                        Physical stats are typed in below; nothing else records them.
+                        Physical stats are typed in per week below; a longer period adds up the whole weeks inside it.
                     </p>
                 </Card>
             )}
@@ -141,13 +179,14 @@ const WeeklyNumbersReport: React.FC = () => {
                 <Card>
                     <div className="flex items-center gap-3">
                         <div className="flex-1 min-w-0">
-                            <p className="m-0 text-[15px] font-extrabold">HQ numbers for {shortWeek(report.this.from, report.this.to)}</p>
+                            <p className="m-0 text-[15px] font-extrabold">{isWeek ? `HQ numbers for ${shortWeek(report.this.from, report.this.to)}` : 'HQ numbers'}</p>
                             <p className={`m-0 text-[12px] ${MUTED}`}>
-                                {report.this.hq ? `Last saved ${new Date(report.this.hq.updated_at).toLocaleString('en-GB', { timeZone: 'Africa/Kampala', dateStyle: 'medium', timeStyle: 'short' })}` : 'Not entered yet for this week.'}
+                                {!isWeek ? 'HQ numbers are entered one week at a time. Choose Week to enter or change them.'
+                                    : report.this.hq ? `Last saved ${new Date(report.this.hq.updated_at).toLocaleString('en-GB', { timeZone: 'Africa/Kampala', dateStyle: 'medium', timeStyle: 'short' })}` : 'Not entered yet for this week.'}
                                 {report.this.hq_attendance_recorded > 0 ? ` · ${report.this.hq_attendance_recorded} HQ attendances are also recorded in the attendance register.` : ''}
                             </p>
                         </div>
-                        {report.can_edit_hq && !editing && (
+                        {report.can_edit_hq && isWeek && !editing && (
                             <button type="button" onClick={() => setEditing(true)} className="press h-11 px-4 rounded-[14px] bg-brand text-white text-[14px] font-bold border-0 cursor-pointer inline-flex items-center gap-2">
                                 <Pencil size={16} /> {hqMissing ? 'Enter' : 'Edit'}
                             </button>
@@ -185,7 +224,7 @@ const HqForm: React.FC<{ report: WeeklyReport; onCancel: () => void; onSaved: ()
     const save = async () => {
         if (FIELDS.some(([k]) => v[k].trim() !== '' && !Number.isFinite(Number(v[k])))) { setErr('Use numbers only, or leave a box empty.'); return; }
         setSaving(true); setErr(null);
-        const { error } = await saveHqStats(report.week_start, {
+        const { error } = await saveHqStats(report.from, {
             vibe: n('vibe'), ai: n('ai'), other: n('other'), attendees: n('attendees'), google: n('google'),
             googleAttendees: n('googleAttendees'), certificates: n('certificates'), otherNote: v.otherNote, note: v.note,
         });
