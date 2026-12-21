@@ -5,11 +5,11 @@
 --
 -- Where each line comes from (the same counting used for the 14-20 Dec 2026 report, checked against the COO's own
 -- figures for 7-13 Dec):
---   By agents            = staff_registrations rows in the week (scanned paper forms = campaign 'paper-form')
---   By agents links      = people who signed up through an agent's link (_funnel_totals registered.link)
---   Personal             = people who signed up on their own (_funnel_totals registered.own). This leaves out
---                          agent-link sign-ups, which the hand-made report used to count twice.
---   Registrations on portal = by agents + by agents links
+--   Every person counts ONCE (same phone, else same email = same person; _wr_people), with one source, in order:
+--     1 scanned paper form (staff_registrations, campaign 'paper-form')   2 entered by an agent (other staff_registrations)
+--     3 agent link (lead with an agent, or account tagged to an agent; with or without an account)
+--     4 personal (everyone else new this week: website form with no agent, or an account opened with no lead/agent)
+--   By agents = 1 + 2; Registrations on portal = 1 + 2 + 3; Total new people = 1 + 2 + 3 + 4
 --   Accounts, enrolments, studying, lectures, minutes, quizzes, certificates, views = _report_totals
 --   Course breakdown     = website sign-ups (leads) by the course chosen at sign-up
 --   Unique visitors, came back, Welile Technologies = the same visit model as the Analytics page
@@ -41,6 +41,61 @@ INSERT INTO public.weekly_hq_stats (week_start, vibe_coding_lessons, ai_fundamen
 VALUES ('2026-12-07', 3, 12, 2, NULL, 3, 'From the COO''s weekly report'),
        ('2026-12-14', 3, 12, 2, 36, 4, 'From the COO''s weekly report')
 ON CONFLICT (week_start) DO NOTHING;
+
+-- Everyone who registered in the week, each person once (same phone, else same email = same person).
+-- One source per person: scanned form > entered by an agent > agent link > personal.
+CREATE OR REPLACE FUNCTION public._wr_people(p_from TIMESTAMPTZ, p_to TIMESTAMPTZ)
+RETURNS TABLE (grp INT, src TEXT, has_account BOOLEAN, ids TEXT[])
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+    WITH RECURSIVE
+    rec AS (
+        SELECT row_number() OVER ()::int AS id, x.* FROM (
+            SELECT 's:' || s.id::text AS rid, CASE WHEN s.campaign = 'paper-form' THEN 'scanned' ELSE 'entered' END AS kind,
+                   public._op_key(s.phone) AS k, lower(nullif(trim(s.email), '')) AS em, s.profile_id AS prof
+            FROM staff_registrations s WHERE s.created_at >= p_from AND s.created_at < p_to
+            UNION ALL
+            SELECT 'l:' || l.id::text, CASE WHEN l.staff_id IS NOT NULL OR l.source = 'agent_link' THEN 'link_lead' ELSE 'personal_lead' END,
+                   public._op_key(l.phone), lower(nullif(trim(l.email), '')), NULL::uuid
+            FROM leads l WHERE l.created_at >= p_from AND l.created_at < p_to
+            UNION ALL
+            SELECT 'p:' || p.id::text,
+                   CASE WHEN coalesce(p.registered_by_staff_id, p.referred_by_staff_id) IS NULL THEN 'own_acct'
+                        WHEN EXISTS (SELECT 1 FROM staff_registrations r2 WHERE r2.profile_id = p.id
+                                     OR (r2.email IS NOT NULL AND p.email IS NOT NULL AND lower(r2.email) = lower(p.email))) THEN 'agent_acct'
+                        ELSE 'link_acct' END,
+                   public._op_key(p.phone), lower(nullif(trim(p.email), '')), p.id
+            FROM profiles p WHERE p.created_at >= p_from AND p.created_at < p_to AND upper(coalesce(p.role, '')) <> 'FIELD_AGENT'
+        ) x
+    ),
+    keys AS (
+        SELECT id, 'k:' || k AS key FROM rec WHERE k IS NOT NULL
+        UNION SELECT id, 'e:' || em FROM rec WHERE em IS NOT NULL
+    ),
+    edge AS (SELECT DISTINCT a.id AS a, b.id AS b FROM keys a JOIN keys b ON a.key = b.key AND a.id <> b.id),
+    reach (a, b) AS (
+        SELECT id, id FROM rec
+        UNION
+        SELECT r.a, e.b FROM reach r JOIN edge e ON e.a = r.b
+    ),
+    g AS (SELECT a AS id, min(b) AS grp FROM reach GROUP BY a),
+    pk AS (SELECT public._op_key(phone) AS k, lower(nullif(trim(email), '')) AS em FROM profiles),
+    rec2 AS (
+        SELECT g.grp, r.*,
+               (r.prof IS NOT NULL
+                OR (r.k IS NOT NULL AND EXISTS (SELECT 1 FROM pk WHERE pk.k = r.k))
+                OR (r.em IS NOT NULL AND EXISTS (SELECT 1 FROM pk WHERE pk.em = r.em))) AS acct
+        FROM rec r JOIN g ON g.id = r.id
+    )
+    SELECT grp,
+           CASE WHEN bool_or(kind = 'scanned') THEN 'paper'
+                WHEN bool_or(kind = 'entered') THEN 'agent'
+                WHEN bool_or(kind IN ('link_lead', 'link_acct')) THEN 'link'
+                WHEN bool_or(kind IN ('personal_lead', 'own_acct')) THEN 'own'
+                ELSE 'agent' END,
+           bool_or(acct),
+           array_agg(rid ORDER BY rid)
+    FROM rec2 GROUP BY grp;
+$$;
 
 -- Website: unique visitors, people who came back 2+ times, clicks to Welile Technologies.
 -- Same visit model as admin_site_analytics (site events, logins, course activity, sign-ups, agent-link clicks).
@@ -81,27 +136,29 @@ LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
 DECLARE
     f TIMESTAMPTZ := p_from::timestamp AT TIME ZONE 'Africa/Kampala';
     t TIMESTAMPTZ := (p_to + 1)::timestamp AT TIME ZONE 'Africa/Kampala';
-    fun JSONB; tot JSONB; site JSONB; op JSONB; hq JSONB;
-    v_agents INT; v_paper INT; v_link INT; v_own INT;
+    tot JSONB; site JSONB; op JSONB; hq JSONB;
+    pc RECORD;
 BEGIN
-    fun := public._funnel_totals(f, t);
     tot := public._report_totals(f, t);
     site := public._wr_site(f, t);
     op := public._op_check(p_from, p_to, NULL, false);
-    SELECT count(*), count(*) FILTER (WHERE campaign = 'paper-form') INTO v_agents, v_paper
-    FROM staff_registrations WHERE created_at >= f AND created_at < t;
-    v_link := coalesce((fun #>> '{registered,link}')::int, 0);
-    v_own := coalesce((fun #>> '{registered,own}')::int, 0);
+    SELECT count(*) FILTER (WHERE src = 'paper') AS paper, count(*) FILTER (WHERE src = 'agent') AS agent,
+           count(*) FILTER (WHERE src = 'link') AS link, count(*) FILTER (WHERE src = 'link' AND has_account) AS link_acct,
+           count(*) FILTER (WHERE src = 'own') AS own, count(*) AS total
+    INTO pc FROM public._wr_people(f, t);
     SELECT to_jsonb(h) - 'updated_by' INTO hq FROM weekly_hq_stats h WHERE h.week_start = p_from;
 
     RETURN jsonb_build_object(
         'from', p_from, 'to', p_to,
-        'portal', v_agents + v_link,
-        'agents', v_agents,
-        'agents_paper', v_paper,
-        'agents_direct', v_agents - v_paper,
-        'agent_links', v_link,
-        'personal', v_own,
+        'portal', pc.paper + pc.agent + pc.link,
+        'agents', pc.paper + pc.agent,
+        'agents_paper', pc.paper,
+        'agents_direct', pc.agent,
+        'agent_links', pc.link,
+        'agent_links_account', pc.link_acct,
+        'agent_links_no_account', pc.link - pc.link_acct,
+        'personal', pc.own,
+        'new_people', pc.total,
         'accounts', tot->'accounts',
         'enrolments', tot->'enrolments',
         'courses', coalesce((SELECT jsonb_object_agg(c, n) FROM (
@@ -167,29 +224,32 @@ BEGIN
     RETURN (
         WITH pk AS (SELECT p.id, lower(nullif(trim(p.email), '')) AS em, public._op_key(p.phone) AS k FROM profiles p),
         reg AS (
-            SELECT s.created_at, s.full_name AS name, s.phone, s.email, s.location, coalesce(s.course_title, s.course_slug) AS course,
-                   CASE WHEN s.campaign = 'paper-form' THEN 'paper' ELSE 'agent' END AS src,
-                   sm.display_name AS agent, s.consent_contact::text AS consent, s.profile_id
+            SELECT 's:' || s.id::text AS rid, 1 AS rank, s.created_at, s.full_name AS name, s.phone, s.email, s.location,
+                   coalesce(s.course_title, s.course_slug) AS course, sm.display_name AS agent, s.consent_contact::text AS consent, s.profile_id
             FROM staff_registrations s LEFT JOIN staff_members sm ON sm.id = s.registered_by_staff_id
             WHERE s.created_at >= f AND s.created_at < t
             UNION ALL
-            SELECT l.created_at, l.full_name, l.phone, l.email, l.location, coalesce(l.course_title, l.course_slug),
-                   CASE WHEN l.staff_id IS NOT NULL OR l.source = 'agent_link' THEN 'link' ELSE 'own' END,
+            SELECT 'l:' || l.id::text, 2, l.created_at, l.full_name, l.phone, l.email, l.location, coalesce(l.course_title, l.course_slug),
                    sm.display_name, l.consent::text, NULL::uuid
             FROM leads l LEFT JOIN staff_members sm ON sm.id = l.staff_id
             WHERE l.created_at >= f AND l.created_at < t
+            UNION ALL
+            SELECT 'p:' || p.id::text, 3, p.created_at, p.full_name, p.phone, p.email, p.location, NULL, sm.display_name, NULL, p.id
+            FROM profiles p LEFT JOIN staff_members sm ON sm.id = coalesce(p.registered_by_staff_id, p.referred_by_staff_id)
+            WHERE p.created_at >= f AND p.created_at < t
         ),
         reg2 AS (
-            SELECT r.*, public._op_key(r.phone) AS k,
+            SELECT DISTINCT ON (w.grp) r.*, w.src, w.has_account, public._op_key(r.phone) AS k,
                    coalesce(r.profile_id,
                             (SELECT id FROM pk WHERE pk.em = lower(nullif(trim(r.email), '')) LIMIT 1),
                             (SELECT id FROM pk WHERE pk.k = public._op_key(r.phone) AND public._op_key(r.phone) IS NOT NULL LIMIT 1)) AS prof
-            FROM reg r
+            FROM public._wr_people(f, t) w JOIN reg r ON r.rid = ANY (w.ids)
+            ORDER BY w.grp, r.rank, r.created_at
         )
         SELECT jsonb_build_object(
             'people', coalesce((SELECT jsonb_agg(jsonb_build_object(
                 'at', created_at, 'name', name, 'phone', phone, 'email', email, 'location', location, 'course', course,
-                'src', src, 'agent', agent, 'consent', consent, 'k', k, 'account', prof IS NOT NULL,
+                'src', src, 'agent', agent, 'consent', consent, 'k', k, 'account', has_account OR prof IS NOT NULL,
                 'enrolled', (SELECT string_agg(DISTINCT e.course_slug, ', ') FROM learn_enrollments e WHERE e.user_id = reg2.prof),
                 'cert_date', (SELECT min((c.issued_at AT TIME ZONE 'Africa/Kampala')::date) FROM learn_certificates c WHERE c.user_id = reg2.prof AND c.status = 'valid'),
                 'op', (SELECT jsonb_build_object('learner_id', o.learner_id, 'sex', o.sex, 'age_band', o.age_band, 'district', o.district,
@@ -236,6 +296,7 @@ BEGIN
     RETURN to_jsonb(r) - 'updated_by';
 END $$;
 
+REVOKE ALL ON FUNCTION public._wr_people(TIMESTAMPTZ, TIMESTAMPTZ) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public._wr_site(TIMESTAMPTZ, TIMESTAMPTZ) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public._wr_week(DATE, DATE) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public._wr_can_read() FROM PUBLIC, anon, authenticated;

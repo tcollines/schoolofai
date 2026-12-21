@@ -21,7 +21,8 @@ export interface HqStats {
 
 export interface WeekNumbers {
     from: string; to: string;
-    portal: number; agents: number; agents_paper: number; agents_direct: number; agent_links: number; personal: number;
+    portal: number; agents: number; agents_paper: number; agents_direct: number; agent_links: number;
+    agent_links_account: number; agent_links_no_account: number; personal: number; new_people: number;
     accounts: number; enrolments: number;
     courses: Partial<Record<'ai_fundamentals' | 'beyond_class' | 'gemini' | 'advanced_vibe' | 'vibe' | 'general' | 'other', number>>;
     students_studying: number; lectures_completed: number; minutes_watched: number; quizzes: number; certificates: number;
@@ -52,13 +53,16 @@ const hqLessons = (w: WeekNumbers) => {
 /** The report, line by line, in the COO's order. */
 export const LINES: Line[] = [
     { kind: 'section', label: 'Registrations' },
-    { kind: 'line', label: 'Registrations on portal', get: w => w.portal, bold: true, note: 'By agents + by agents links' },
+    { kind: 'line', label: 'Registrations on portal', get: w => w.portal, bold: true, note: 'By agents + by agents links. Every person counts once.' },
     { kind: 'line', label: 'By agents', get: w => w.agents },
     { kind: 'line', label: 'Scanned paper forms', get: w => w.agents_paper, sub: true },
     { kind: 'line', label: 'Entered directly by agents', get: w => w.agents_direct, sub: true },
     { kind: 'line', label: 'By agents links', get: w => w.agent_links },
+    { kind: 'line', label: 'Opened an account', get: w => w.agent_links_account, sub: true },
+    { kind: 'line', label: 'No account yet', get: w => w.agent_links_no_account, sub: true },
     { kind: 'section', label: 'Regular registrations on app' },
-    { kind: 'line', label: 'Personal registrations', get: w => w.personal, note: 'Signed up on their own. Agent-link sign-ups are not counted again here.' },
+    { kind: 'line', label: 'Personal registrations', get: w => w.personal, note: 'No agent: the website form, or an account opened straight away.' },
+    { kind: 'line', label: 'Total new people registered', get: w => w.new_people, bold: true, note: 'Agents + agent links + personal, each person once.' },
     { kind: 'line', label: 'Accounts opened', get: w => w.accounts },
     { kind: 'line', label: 'Course enrollments', get: w => w.enrolments },
     { kind: 'section', label: 'Course enrollments online breakdown' },
@@ -80,7 +84,7 @@ export const LINES: Line[] = [
     { kind: 'line', label: 'Unique visitors', get: w => w.unique_visitors },
     { kind: 'line', label: 'Came back 2 or more times', get: w => w.came_back },
     { kind: 'line', label: 'Visited Welile Technologies', get: w => w.welile_tech },
-    { kind: 'section', label: 'Outreach' },
+    { kind: 'section', label: 'Outreach (not added to registrations)' },
     { kind: 'line', label: "People on agents' outreach list", get: w => w.outreach_people },
     { kind: 'line', label: 'New on the list this week', get: w => w.outreach_new, sub: true },
     { kind: 'line', label: 'Paper-form scans', get: w => w.scans },
@@ -189,14 +193,11 @@ const PEOPLE_COLS: { label: string; key: string; width: number; date?: boolean; 
     { label: 'Registration source', key: 'source', width: 24 },
 ];
 
-/** One row per person (same phone, else same email = same person; the first registration wins). */
-function people(rows: Row[]): { list: Row[]; merged: number } {
-    const seen = new Map<string, Row>(); let merged = 0;
-    [...rows].sort((a, b) => String(a.at).localeCompare(String(b.at))).forEach((r, i) => {
-        const key = r.k ? `k:${r.k}` : r.email ? `e:${String(r.email).trim().toLowerCase()}` : `i:${i}`;
-        if (seen.has(key)) { merged += 1; return; }
+/** The database already gives one row per person (same phone, else same email = same person). */
+function people(rows: Row[]): Row[] {
+    return rows.map(r => {
         const o = r.op || {};
-        seen.set(key, {
+        return {
             learner_id: o.learner_id, name: r.name, phone: r.phone, sex: o.sex, age_band: o.age_band,
             district: o.district, sub_county: o.sub_county, village: o.village, occupation: o.occupation, smartphone: o.smartphone,
             channel: o.channel || CHANNEL[r.src], reached_by: r.agent, first_reached_on: asDate(o.first_reached_on) || asDate(kampala(r.at)?.toISOString()),
@@ -204,9 +205,8 @@ function people(rows: Row[]): { list: Row[]; merged: number } {
             completed: r.cert_date ? 'Yes' : null, certificate_no: o.certificate_no, certificate_date: asDate(r.cert_date),
             email: r.email, course: r.course, courses_enrolled: r.enrolled, location: r.location, registered_at: kampala(r.at),
             source: SRC_NAME[r.src], _src: r.src,
-        });
+        };
     });
-    return { list: Array.from(seen.values()), merged };
 }
 
 export const weeklyFileName = (from: string, to: string) => `Welile_SoAI_Weekly_Report_${DAY(from, { day: 'numeric' })}-${DAY(to, { day: 'numeric', month: 'short', year: 'numeric' }).replace(/ /g, '_')}.xlsx`;
@@ -217,7 +217,7 @@ export async function buildWeeklyWorkbook(r: WeeklyReport): Promise<Blob> {
     const { data, error } = await supabaseClient.rpc('weekly_numbers_rows', { p_week: r.week_start });
     if (error) throw new Error(error.message);
     const rows = data as Rows;
-    const { list, merged } = people(rows.people || []);
+    const list = people(rows.people || []);
 
     const ExcelJS: any = (await import('exceljs')).default ?? (await import('exceljs'));
     const wb = new ExcelJS.Workbook();
@@ -264,7 +264,8 @@ export async function buildWeeklyWorkbook(r: WeeklyReport): Promise<Blob> {
     }
     rn += 1;
     const foot = (t: string) => { const c = S.getCell(rn, 1); c.value = t; c.font = { italic: true, size: 9, color: { argb: 'FF777777' } }; rn += 1; };
-    foot(`People sheet: ${list.length.toLocaleString()} people registered this week, one row each.${merged ? ` ${merged} repeat registrations of the same phone or email were merged.` : ''}`);
+    foot(`People sheet: ${list.length.toLocaleString()} people registered this week, one row each (same phone, else same email, is the same person).`);
+    foot("Outreach list: shown on its own and not added to registrations; most of them are already among this week's agent registrations.");
     foot('Course breakdown: website sign-ups by the course chosen at sign-up, so it need not add up to course enrollments.');
     if (r.this.hq?.note) foot(`HQ note: ${r.this.hq.note}`);
     if (r.this.hq?.other_lessons_note) foot(`Other HQ lessons: ${r.this.hq.other_lessons_note}`);
