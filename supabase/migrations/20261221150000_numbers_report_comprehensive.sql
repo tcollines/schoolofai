@@ -75,7 +75,7 @@ BEGIN
         -- online: lessons finished on the website or app
         SELECT jsonb_build_object('learner_id', NULL, 'name', pr.full_name, 'phone', pr.phone, 'email', pr.email,
                    'course', public._wr_course_name(lp.course_slug), 'lesson', lp.item_id,
-                   'date', (lp.completed_at AT TIME ZONE 'Africa/Kampala')::date, 'mode', 'Online', 'teacher', 'Online course',
+                   'date', (lp.completed_at AT TIME ZONE 'Africa/Kampala')::date, 'mode', 'Online', 'teacher', 'Timothy Christian Waniaye',
                    'quiz_score', NULL) AS x
         FROM learn_progress lp LEFT JOIN profiles pr ON pr.id = lp.user_id
         WHERE lp.status = 'completed' AND lp.completed_at >= f AND lp.completed_at < t
