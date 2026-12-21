@@ -414,19 +414,69 @@ const TONES = {
     violet: 'bg-brand-soft text-brand-ink dark:bg-night-3 dark:text-violet-200', green: 'bg-mint-soft text-[#0E5A35]'
 };
 
+// How a registration came in. Older servers do not send `source`: treat theirs as typed in / link.
+type Source = 'paper' | 'typed' | 'link';
+const sourceOf = (s: StaffStudent): Source => s.source || (s.kind === 'link' ? 'link' : 'typed');
+const joinedLabel = (s: StaffStudent) => {
+    const src = sourceOf(s);
+    const base = src === 'paper' ? 'Paper form (scanned)' : src === 'typed' ? 'Typed in' : 'Joined by your link';
+    return s.entered_by ? `${base}, entered for you by ${s.entered_by}` : src === 'link' ? base : `${base} by you`;
+};
+// Dates in Kampala time; the week runs Monday to Sunday.
+const kampalaDay = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Kampala', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+const kampalaWeekStart = (d: Date) => {
+    const day = new Date(`${kampalaDay(d)}T00:00:00Z`);
+    day.setUTCDate(day.getUTCDate() - ((day.getUTCDay() + 6) % 7));
+    return day.toISOString().slice(0, 10);
+};
+const fmtDate = (iso: string) => {
+    if (!iso) return '';
+    const d = new Date(iso);
+    return Number.isNaN(d.getTime()) ? '' : new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Kampala', day: 'numeric', month: 'short', year: 'numeric' }).format(d);
+};
+const fmtDateTime = (iso: string) => {
+    if (!iso) return '';
+    const d = new Date(iso);
+    return Number.isNaN(d.getTime()) ? '' : new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Kampala', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(d);
+};
+
 const Students: React.FC<{ profile: StaffProfile; students: StaffStudent[] | null; onRefresh: () => void }> = ({ profile, students, onRefresh }) => {
     const [filter, setFilter] = useState<'all' | 'waiting' | 'learning' | 'done'>('all');
+    const [how, setHow] = useState<'any' | Source>('any');
+    const [when, setWhen] = useState<'any' | 'today' | 'week'>('any');
     const [q, setQ] = useState('');
     const link = staffLink(profile.slug, '/free/ai-fundamentals');
+
+    const today = kampalaDay(new Date());
+    const thisWeek = kampalaWeekStart(new Date());
+    const inToday = (s: StaffStudent) => !!s.registered_at && kampalaDay(new Date(s.registered_at)) === today;
+    const inWeek = (s: StaffStudent) => !!s.registered_at && kampalaWeekStart(new Date(s.registered_at)) === thisWeek;
+
+    const counts = useMemo(() => {
+        const all = students || [];
+        return {
+            total: all.length,
+            paper: all.filter(s => sourceOf(s) === 'paper').length,
+            typed: all.filter(s => sourceOf(s) === 'typed').length,
+            link: all.filter(s => sourceOf(s) === 'link').length,
+            today: all.filter(inToday).length,
+            week: all.filter(inWeek).length,
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [students, today, thisWeek]);
 
     const rows = useMemo(() => (students || []).filter(s => {
         const st = statusOf(s).label;
         if (filter === 'waiting' && s.account_linked) return false;
         if (filter === 'learning' && !(s.account_linked && !s.completed)) return false;
         if (filter === 'done' && !s.completed) return false;
-        const hay = `${s.name} ${s.email || ''} ${s.phone || ''} ${s.course} ${st}`.toLowerCase();
+        if (how !== 'any' && sourceOf(s) !== how) return false;
+        if (when === 'today' && !inToday(s)) return false;
+        if (when === 'week' && !inWeek(s)) return false;
+        const hay = `${s.name} ${s.email || ''} ${s.phone || ''} ${s.course} ${st} ${joinedLabel(s)} ${fmtDate(s.registered_at)}`.toLowerCase();
         return hay.includes(q.trim().toLowerCase());
-    }), [students, filter, q]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }), [students, filter, how, when, q, today, thisWeek]);
     const paged = usePaged(rows);
 
     if (!students) return <Loader2 className="animate-spin text-brand" />;
@@ -439,6 +489,26 @@ const Students: React.FC<{ profile: StaffProfile; students: StaffStudent[] | nul
                     <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search students" aria-label="Search students" className={`${INPUT} pl-10 bg-white dark:bg-night-2`} />
                 </div>
                 <button onClick={onRefresh} aria-label="Refresh" className="press w-[50px] h-[50px] rounded-[14px] bg-white dark:bg-night-2 inline-flex items-center justify-center text-brand dark:text-violet-300"><RefreshCw size={17} /></button>
+            </div>
+            <div className={`${CARD} p-3 mb-3`}>
+                <p className={`text-[12px] font-bold uppercase tracking-wide mb-2 ${MUTED}`}>My registrations</p>
+                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                    {([
+                        ['Total', counts.total, () => { setHow('any'); setWhen('any'); }, how === 'any' && when === 'any'],
+                        ['Paper forms', counts.paper, () => { setHow(how === 'paper' ? 'any' : 'paper'); }, how === 'paper'],
+                        ['Typed in', counts.typed, () => { setHow(how === 'typed' ? 'any' : 'typed'); }, how === 'typed'],
+                        ['By link', counts.link, () => { setHow(how === 'link' ? 'any' : 'link'); }, how === 'link'],
+                        ['Today', counts.today, () => { setWhen(when === 'today' ? 'any' : 'today'); }, when === 'today'],
+                        ['This week', counts.week, () => { setWhen(when === 'week' ? 'any' : 'week'); }, when === 'week'],
+                    ] as const).map(([label, n, onClick, on]) => (
+                        <button key={label} onClick={onClick} aria-pressed={on}
+                            className={`press rounded-[14px] px-2 py-2 text-left ${on ? 'bg-brand text-white' : 'bg-panel dark:bg-night-3'}`}>
+                            <span className="block text-[20px] font-extrabold tabular-nums leading-tight">{n}</span>
+                            <span className={`block text-[11px] font-bold ${on ? 'text-white/85' : MUTED}`}>{label}</span>
+                        </button>
+                    ))}
+                </div>
+                <p className={`text-[12px] mt-2 ${MUTED}`}>Tap a box to show only those. This week is Monday to Sunday.</p>
             </div>
             <div className="no-scrollbar flex gap-2 overflow-x-auto pb-2 mb-3">
                 {([['all', 'All'], ['waiting', 'Waiting'], ['learning', 'Learning'], ['done', 'Completed']] as const).map(([id, label]) => (
@@ -461,7 +531,7 @@ const Students: React.FC<{ profile: StaffProfile; students: StaffStudent[] | nul
                             <RecordRow
                                 key={`${s.kind}-${s.id}`}
                                 title={s.name || 'Student'}
-                                sub={s.course}
+                                sub={`${s.course}${s.registered_at ? ` · ${fmtDate(s.registered_at)}` : ''}${sourceOf(s) === 'paper' ? ' · Paper form' : ''}`}
                                 chip={<span className={`shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-full ${TONES[st.tone]}`}>{st.label}</span>}
                                 action={canRemind ? (
                                     <a href={whatsappShare(startMessage(s.name, link), s.phone as string)} target="_blank" rel="noreferrer" aria-label="Remind on WhatsApp"
@@ -471,7 +541,8 @@ const Students: React.FC<{ profile: StaffProfile; students: StaffStudent[] | nul
                                     { label: 'Phone', value: s.phone ? `+${s.phone}` : '' },
                                     { label: 'Email', value: s.email },
                                     { label: 'Course', value: s.course },
-                                    { label: 'How they joined', value: s.kind === 'assisted' ? 'Registered by you' : 'Joined by your link' },
+                                    { label: 'How they joined', value: joinedLabel(s) },
+                                    { label: 'Registered on', value: fmtDateTime(s.registered_at) },
                                     { label: 'Last active', value: ago(s.last_active) },
                                     { label: 'Status', value: st.label },
                                 ]} />}
