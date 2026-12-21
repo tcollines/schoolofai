@@ -14,6 +14,8 @@ export interface BuildOptions {
     withAgent?: boolean;
     /** Adds sheets before the template's own sheets (the desks' Numbers report puts its Summary first). */
     firstSheets?: (wb: any) => void;
+    /** Adds sheets after the template's own sheets. */
+    lastSheets?: (wb: any) => void;
 }
 
 export const LISTS: Record<string, string[]> = {
@@ -264,6 +266,7 @@ export async function buildOutreachWorkbook(data: OutreachData, opts: BuildOptio
         LISTS[k].forEach((v, j) => { ls.getCell(j + 2, i + 1).value = v; });
     });
 
+    opts.lastSheets?.(wb);
     wb.calcProperties = { fullCalcOnLoad: true };
     const buf = await wb.xlsx.writeBuffer();
     return new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });

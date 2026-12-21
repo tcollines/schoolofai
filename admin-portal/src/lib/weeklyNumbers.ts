@@ -34,6 +34,13 @@ export interface WeekNumbers {
     outreach_people: number; outreach_new: number; scans: number; scan_photos: number;
     hq: HqStats | null;
     hq_attendance_recorded: number;
+    certs_online: number; certs_exam: number; certs_by_course: Record<string, number>;
+    finals: number; finals_passed: number; public_exams: number; public_exams_passed: number;
+    live_classes: number; ratings: number; rating_avg: number | null; questions: number; outreach_requests: number;
+    hq_enquiries: number; hq_enrolled: number; hq_graduated: number;
+    /** Requisitions: only for the CEO and COO desks (null on Marketing). */
+    req: { raised: number; raised_ugx: number; approved: number; approved_ugx: number; paid: number; paid_ugx: number;
+           declined: number; open_now: number } | null;
 }
 
 export interface WeeklyReport {
@@ -43,10 +50,13 @@ export interface WeeklyReport {
 }
 
 export type Line =
-    | { kind: 'section'; label: string }
-    | { kind: 'line'; label: string; get: (w: WeekNumbers) => number | null | undefined; sub?: boolean; bold?: boolean; note?: string };
+    | { kind: 'section'; label: string; show?: (r: WeeklyReport) => boolean }
+    | { kind: 'line'; label: string; show?: (r: WeeklyReport) => boolean; get: (w: WeekNumbers) => number | null | undefined; sub?: boolean; bold?: boolean; note?: string };
 
 const hq = (k: keyof HqStats) => (w: WeekNumbers) => (w.hq ? (w.hq[k] as number | null) : null);
+const req = (k: keyof NonNullable<WeekNumbers['req']>) => (w: WeekNumbers) => (w.req ? w.req[k] : null);
+const seesReq = (r: WeeklyReport) => r.this.req != null;
+const allCerts = (w: WeekNumbers) => (w.certificates ?? 0) + (w.hq?.hq_certificates ?? 0);
 const course = (k: keyof WeekNumbers['courses']) => (w: WeekNumbers) => w.courses?.[k] ?? 0;
 const hqLessons = (w: WeekNumbers) => {
     if (!w.hq) return null;
@@ -76,7 +86,20 @@ export const LINES: Line[] = [
     { kind: 'line', label: 'Lectures completed', get: w => w.lectures_completed },
     { kind: 'line', label: 'Minutes watched', get: w => w.minutes_watched },
     { kind: 'line', label: 'Quizzes taken', get: w => w.quizzes },
-    { kind: 'line', label: 'Certificates issued', get: w => w.certificates },
+    { kind: 'line', label: 'Live classes held', get: w => w.live_classes },
+    { kind: 'line', label: 'Course ratings given', get: w => w.ratings },
+    { kind: 'line', label: 'Average rating (out of 5)', get: w => w.rating_avg, sub: true },
+    { kind: 'line', label: 'Questions asked by learners', get: w => w.questions },
+    { kind: 'section', label: 'Certificates given out' },
+    { kind: 'line', label: 'Certificates given out', get: allCerts, bold: true, note: 'Online courses + exams + HQ lessons.' },
+    { kind: 'line', label: 'Online courses', get: w => w.certs_online, sub: true },
+    { kind: 'line', label: 'Exams', get: w => w.certs_exam, sub: true },
+    { kind: 'line', label: 'HQ lessons', get: hq('hq_certificates'), sub: true, note: 'Typed in on the desk.' },
+    { kind: 'section', label: 'Exams' },
+    { kind: 'line', label: 'Final course exams taken', get: w => w.finals },
+    { kind: 'line', label: 'Passed', get: w => w.finals_passed, sub: true },
+    { kind: 'line', label: 'Public exams written', get: w => w.public_exams },
+    { kind: 'line', label: 'Passed (certificate)', get: w => w.public_exams_passed, sub: true },
     { kind: 'section', label: 'Website stats' },
     { kind: 'line', label: 'Views', get: w => w.views },
     { kind: 'line', label: 'Unique visitors', get: w => w.unique_visitors },
@@ -90,13 +113,27 @@ export const LINES: Line[] = [
     { kind: 'line', label: 'Students who attended at HQ', get: hq('hq_attendees') },
     { kind: 'line', label: 'Google call AI Fundamentals', get: hq('google_call_lessons') },
     { kind: 'line', label: 'Students on the Google calls', get: hq('google_call_attendees'), sub: true },
-    { kind: 'line', label: 'Certificates issued for lessons at HQ', get: hq('hq_certificates') },
+    { kind: 'line', label: 'HQ enquiries (visitors)', get: w => w.hq_enquiries },
+    { kind: 'line', label: 'HQ course enrolments', get: w => w.hq_enrolled },
+    { kind: 'line', label: 'HQ graduates', get: w => w.hq_graduated },
+    { kind: 'line', label: 'Outreach requests (e.g. rent)', get: w => w.outreach_requests },
+    { kind: 'section', label: 'Requisitions', show: seesReq },
+    { kind: 'line', label: 'Requisitions raised', get: req('raised'), show: seesReq },
+    { kind: 'line', label: 'Amount requested (UGX)', get: req('raised_ugx'), sub: true, show: seesReq },
+    { kind: 'line', label: 'Approved', get: req('approved'), show: seesReq },
+    { kind: 'line', label: 'Amount approved (UGX)', get: req('approved_ugx'), sub: true, show: seesReq },
+    { kind: 'line', label: 'Paid', get: req('paid'), show: seesReq },
+    { kind: 'line', label: 'Amount paid (UGX)', get: req('paid_ugx'), sub: true, show: seesReq },
+    { kind: 'line', label: 'Declined', get: req('declined'), show: seesReq },
+    { kind: 'line', label: 'Still waiting today', get: req('open_now'), show: seesReq, note: 'Raised and not yet paid or declined, as of now.' },
 ];
 
 /** Course lines that are 0 in both weeks are left out, so the report stays as short as the COO's. */
-const OPTIONAL = new Set(['Vibe coding', 'Other courses', 'Other lessons', 'Students who attended at HQ', 'Students on the Google calls']);
+const OPTIONAL = new Set(['Vibe coding', 'Other courses', 'Other lessons', 'Students who attended at HQ', 'Students on the Google calls',
+    'HQ enquiries (visitors)', 'HQ course enrolments', 'HQ graduates', 'Outreach requests (e.g. rent)', 'Questions asked by learners']);
 export function visibleLines(r: WeeklyReport): Line[] {
     return LINES.filter(l => {
+        if (l.show && !l.show(r)) return false;
         if (l.kind === 'section' || !OPTIONAL.has(l.label)) return true;
         const a = l.get(r.this); const b = l.get(r.last);
         return (a != null && a !== 0) || (b != null && b !== 0);
@@ -170,7 +207,7 @@ function people(rows: Row[]): Row[] {
         const o = r.op || {};
         const online = ONLINE(r);
         return {
-            learner_id: o.learner_id, name: r.name, phone: r.phone, sex: o.sex, age_band: o.age_band,
+            learner_id: o.learner_id || r.learner_id, name: r.name, phone: r.phone, sex: o.sex, age_band: o.age_band,
             district: o.district, sub_county: o.sub_county, village: o.village || (o.district ? null : r.location), occupation: o.occupation,
             smartphone: o.smartphone, channel: online ? (r.agent ? 'Online - agent link' : 'Online - self') : 'Field',
             reached_by: r.agent, first_reached_on: day10(o.first_reached_on) || day10(kampala(r.at)?.toISOString()),
@@ -181,17 +218,47 @@ function people(rows: Row[]): Row[] {
     });
 }
 
+type More = { certificates?: Row[]; requisitions?: Row[] | null };
+
+/** After the template: one row per certificate given out, and (CEO / COO) one row per requisition of the period. */
+function extraSheets(wb: any, m: More) {
+    const sheet = (name: string, cols: [string, string, number][], rows: Row[]) => {
+        const S = wb.addWorksheet(name);
+        cols.forEach(([, h, w], i) => {
+            S.getColumn(i + 1).width = w;
+            const c = S.getCell(1, i + 1); c.value = h; c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = fill(PURPLE);
+        });
+        rows.forEach((r, j) => cols.forEach(([k], i) => {
+            const v = r[k];
+            const c = S.getCell(j + 2, i + 1);
+            c.value = v == null || v === '' ? null : /^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? new Date(`${v}T00:00:00Z`) : v;
+            if (c.value instanceof Date) c.numFmt = 'dd/mm/yyyy';
+            if (k.endsWith('_ugx')) c.numFmt = '#,##0';
+        }));
+        S.views = [{ state: 'frozen', ySplit: 1 }];
+        if (rows.length) S.autoFilter = { from: { row: 1, column: 1 }, to: { row: rows.length + 1, column: cols.length } };
+    };
+    sheet('Certificates', [['date', 'Date given', 12], ['certificate_no', 'Certificate no.', 28], ['learner_id', 'Learner ID', 12],
+        ['name', 'Name on certificate', 30], ['phone', 'Phone', 15], ['email', 'Email', 30], ['course', 'Course or exam', 44],
+        ['kind', 'Kind', 14]], m.certificates || []);
+    if (m.requisitions) sheet('Requisitions', [['no', 'No.', 6], ['raised', 'Raised', 12], ['by', 'Raised by', 22], ['what', 'What', 36],
+        ['amount_ugx', 'Amount (UGX)', 14], ['why', 'Why', 50], ['status', 'Status', 16], ['approved', 'Approved / decided', 14],
+        ['approved_by', 'By', 20], ['paid', 'Paid', 12], ['paid_by', 'Paid by', 20], ['reference', 'Payment ref.', 16], ['note', 'Note', 40]],
+        m.requisitions);
+}
+
 export const weeklyFileName = (from: string, to: string) => `Welile_SoAI_Report_${from}_to_${to}.xlsx`;
 
 /** The Weekly Outreach Template, filled for the period (How to fill, People, Week check, Lessons, Requests, Lists),
  *  with a Summary sheet in front carrying every report line, this period and the one before. */
 export async function buildWeeklyWorkbook(r: WeeklyReport): Promise<Blob> {
-    const [a, b, c] = await Promise.all([
+    const [a, b, c, m] = await Promise.all([
         supabaseClient.rpc('report_numbers_rows', { p_from: r.from, p_to: r.to }),
         supabaseClient.rpc('op_report_rows', { p_from: r.from, p_to: r.to, p_staff: null }),
         supabaseClient.rpc('report_numbers_lessons', { p_from: r.from, p_to: r.to }),
+        supabaseClient.rpc('report_numbers_more', { p_from: r.from, p_to: r.to }),
     ]);
-    const err = a.error || b.error || c.error;
+    const err = a.error || b.error || c.error || m.error;
     if (err) throw new Error(err.message);
     const rows = a.data as { people: Row[] };
     const op = (b.data || { requests: [] }) as { requests: Row[] };
@@ -241,6 +308,6 @@ export async function buildWeeklyWorkbook(r: WeeklyReport): Promise<Blob> {
 
     return buildOutreachWorkbook(
         { people: list, lessons, requests: (op.requests || []).filter(q => inPeriod(q.date)) },
-        { from: r.from, to: r.to, firstSheets: summary },
+        { from: r.from, to: r.to, firstSheets: summary, lastSheets: wb => extraSheets(wb, (m.data || {}) as More) },
     );
 }
