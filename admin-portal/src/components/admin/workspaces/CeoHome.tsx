@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { TrendingUp } from 'lucide-react';
+import { ClipboardList, TrendingUp } from 'lucide-react';
 import { supabaseClient } from '../../../lib/supabaseClient';
 import { GLOSSARY } from '../../../lib/peopleMetrics';
 import RequisitionCard from '../requisitions/RequisitionCard';
@@ -48,6 +48,7 @@ const CeoHome: React.FC<HomeProps> = ({ go }) => {
                 ]} onClick={() => go('/people')} />
             </Section>
             <Section title="Growth">
+                <div className="mb-3"><LinkCard title="Numbers report" sub="Registrations, studying, website, outreach and HQ for any day, week, month or dates, with Excel" icon={<ClipboardList size={22} />} onClick={() => go('/workspace?tab=weekly')} /></div>
                 <LinkCard title="Growth report" sub="Daily, weekly and monthly: registered, accounts, studying, completed, graduated" icon={<TrendingUp size={22} />} onClick={() => go('/workspace?tab=growth')} />
                 <div className="mt-3"><FreeCoursesLine go={go} /></div>
             </Section>

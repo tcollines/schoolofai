@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { BarChart3, BookOpen, UserCog, CalendarDays, ConciergeBell, FileSpreadsheet, GraduationCap, Handshake, Home, Mail, Send, TrendingUp, Users, Wallet } from 'lucide-react';
+import { BarChart3, BookOpen, ClipboardList, UserCog, CalendarDays, ConciergeBell, FileSpreadsheet, GraduationCap, Handshake, Home, Mail, Send, TrendingUp, Users, Wallet } from 'lucide-react';
 import SideShell from '../SideShell';
 import type { MenuGroup, MenuLeaf } from '../NavMenu';
 import RequisitionsHub from '../requisitions/RequisitionsHub';
@@ -15,10 +15,11 @@ import ExamsDesk from './exams/ExamsDesk';
 import OutreachDeskReport from './outreach/OutreachDeskReport';
 import SuperAgentDesk from './superagent/SuperAgentDesk';
 import AgentPeople from './outreach/AgentPeople';
+import WeeklyNumbersReport from './weekly/WeeklyNumbersReport';
 import { LinkCard } from './WorkspaceUi';
 
-type Tab = 'home' | 'agents' | 'reports' | 'growth' | 'exams' | 'requests' | 'outreach' | 'superagent' | 'agentpeople';
-const TABS: Tab[] = ['home', 'agents', 'reports', 'growth', 'exams', 'requests', 'outreach', 'superagent', 'agentpeople'];
+type Tab = 'home' | 'agents' | 'reports' | 'growth' | 'exams' | 'requests' | 'outreach' | 'superagent' | 'agentpeople' | 'weekly';
+const TABS: Tab[] = ['home', 'agents', 'reports', 'growth', 'exams', 'requests', 'outreach', 'superagent', 'agentpeople', 'weekly'];
 type NavIcon = React.ComponentType<{ size?: number | string; className?: string }>;
 
 /** The admin pages each desk goes to most. They live in the menu's "Go to" group (the old Tools tab is gone). */
@@ -64,7 +65,7 @@ const WorkspaceShell: React.FC = () => {
     const parsed: Tab = (TABS as string[]).includes(raw) ? (raw as Tab) : 'home';
     // The Agents page belongs to the Marketing and COO desks
     const seesGrowth = role === 'coo' || role === 'ceo' || role === 'marketing';
-    const tab: Tab = parsed === 'agentpeople' ? (seesGrowth ? 'agentpeople' : 'home') : parsed === 'superagent' ? (role === 'marketing' ? 'superagent' : 'home') : parsed === 'outreach' ? (seesGrowth ? 'outreach' : 'home') : parsed === 'growth' ? (seesGrowth ? 'growth' : 'home') : parsed === 'exams' ? (role === 'coo' ? 'exams' : 'home') : (parsed === 'agents' || parsed === 'reports') && role !== 'marketing' && role !== 'coo' ? 'home' : parsed;
+    const tab: Tab = parsed === 'weekly' ? (seesGrowth ? 'weekly' : 'home') : parsed === 'agentpeople' ? (seesGrowth ? 'agentpeople' : 'home') : parsed === 'superagent' ? (role === 'marketing' ? 'superagent' : 'home') : parsed === 'outreach' ? (seesGrowth ? 'outreach' : 'home') : parsed === 'growth' ? (seesGrowth ? 'growth' : 'home') : parsed === 'exams' ? (role === 'coo' ? 'exams' : 'home') : (parsed === 'agents' || parsed === 'reports') && role !== 'marketing' && role !== 'coo' ? 'home' : parsed;
     const rp = params.get('rp') || 'day';
     // The COO's Reports open on the whole-school overview; the by-agent reports are one tap away
     const rs = role === 'coo' && params.get('rs') !== 'agents' ? 'overview' : 'agents';
@@ -101,6 +102,8 @@ const WorkspaceShell: React.FC = () => {
                 : [{ id: 'rep-day', label: 'Daily' }, { id: 'rep-week', label: 'Weekly' }, { id: 'rep-month', label: 'Monthly' }] });
             out.push({ id: 'agents', label: 'Agents', icon: Users, items: [{ id: 'agents', label: 'My agents' }, { id: 'agents-call', label: 'Who to call' }] });
         }
+        // The numbers report (the Monday report for any day, week, month or dates) for the CEO, COO and Marketing desks
+        if (role === 'coo' || role === 'ceo' || role === 'marketing') out.push({ id: 'weekly', label: 'Numbers report', icon: ClipboardList, items: [{ id: 'weekly', label: 'Numbers report', icon: ClipboardList }] });
         if (role === 'coo' || role === 'ceo' || role === 'marketing') out.push({ id: 'growth', label: 'Growth', icon: TrendingUp, items: [{ id: 'growth', label: 'Growth report', icon: TrendingUp }] });
         // Agents' outreach report (the Weekly Outreach Template, rolled up) for the CEO, COO and Marketing desks
         if (role === 'coo' || role === 'ceo' || role === 'marketing') out.push({ id: 'outreach', label: 'Outreach report', icon: FileSpreadsheet, items: [{ id: 'outreach', label: 'Outreach report', icon: FileSpreadsheet }, { id: 'agentpeople', label: 'People agents entered', icon: Users }] });
@@ -114,6 +117,7 @@ const WorkspaceShell: React.FC = () => {
     const activeId = tab === 'home' ? 'home'
         : tab === 'reports' ? (role === 'coo' ? (rs === 'overview' ? 'rep-overview' : 'rep-agents') : `rep-${['day', 'week', 'month'].includes(rp) ? rp : 'day'}`)
         : tab === 'growth' ? 'growth'
+        : tab === 'weekly' ? 'weekly'
         : tab === 'outreach' ? 'outreach'
         : tab === 'superagent' ? 'superagent'
         : tab === 'agentpeople' ? 'agentpeople'
@@ -127,6 +131,7 @@ const WorkspaceShell: React.FC = () => {
         if (l.id === 'rep-agents') return goTab('reports', { rp: 'day', rs: 'agents' });
         if (l.id.startsWith('rep-')) return goTab('reports', { rp: l.id.slice(4) });
         if (l.id === 'growth') return goTab('growth');
+        if (l.id === 'weekly') return goTab('weekly');
         if (l.id === 'outreach') return goTab('outreach');
         if (l.id === 'superagent') return goTab('superagent');
         if (l.id === 'agentpeople') return goTab('agentpeople');
@@ -176,6 +181,7 @@ const WorkspaceShell: React.FC = () => {
                     {tab === 'agents' && <MarketingAgents />}
                     {tab === 'reports' && (rs === 'overview' ? <OverviewReports /> : <MarketingReports onSwitch={role === 'coo' ? () => goTab('reports', { rp, rs: 'overview' }) : undefined} />)}
                     {tab === 'growth' && <GrowthReport />}
+                    {tab === 'weekly' && <WeeklyNumbersReport />}
                     {tab === 'outreach' && <OutreachDeskReport role={role} />}
                     {tab === 'superagent' && <SuperAgentDesk />}
                     {tab === 'agentpeople' && <AgentPeople />}
