@@ -7,7 +7,8 @@ import { BTN_PRIMARY, BTN_SECONDARY, CARD, MUTED } from '../learn/learnUi';
 import type { StaffProfile } from '../../src/lib/staffApi';
 import UgLocationPicker from './UgLocationPicker';
 import ScanForms from './ScanForms';
-import { PHONE_HELP, PHONE_PLACEHOLDER, tidyPhone, ugPhone } from '../../src/lib/ugPhone';
+import { editPhone, fullPhone, phoneHelp, tidyPhone } from '../../src/lib/ugPhone';
+import PhoneField from '../PhoneField';
 import {
     LISTS, PEOPLE_COLS, buildOutreachWorkbook, parseOutreachWorkbook, templateFileName, type Row
 } from '../../src/lib/outreachTemplate';
@@ -86,6 +87,7 @@ const PersonForm: React.FC<{ row?: Row; prefill?: Row; agentName: string; onSave
     const init: Row = useMemo(() => {
         const base: Row = {};
         PEOPLE_COLS.forEach(c => { base[c.key] = (row?.[c.key] ?? prefill?.[c.key] ?? '') as any; });
+        base.phone = editPhone(base.phone);
         if (!row) base.first_reached_on = base.first_reached_on || kampalaToday();
         base.reached_by = base.reached_by || agentName; // automatic: the agent filling the form
         return base;
@@ -103,8 +105,8 @@ const PersonForm: React.FC<{ row?: Row; prefill?: Row; agentName: string; onSave
         setError(null);
         if (!String(f.name).trim()) return setError('Full name is needed.');
         // an old wrong number may stay as it is while other details are edited; anything typed must be right
-        const samePhone = !!row?.id && !!row.phone && String(f.phone) === String(row.phone);
-        if (!minorNoConsent && !samePhone && !ugPhone(f.phone)) return setError(PHONE_HELP);
+        const samePhone = !!row?.id && !!row.phone && String(f.phone) === editPhone(row.phone);
+        if (!minorNoConsent && !samePhone && !fullPhone(f.phone)) return setError(phoneHelp(f.phone));
         if (!f.consent) return setError('Ask "May Welile contact you later?" and choose Yes or No.');
         setBusy(true);
         const payload: Row = { ...f, phone: minorNoConsent ? '' : tidyPhone(f.phone) };
@@ -131,7 +133,7 @@ const PersonForm: React.FC<{ row?: Row; prefill?: Row; agentName: string; onSave
                 </Field>
             )}
             <Field id="o-phone" label={minorNoConsent ? 'Phone (not kept without parent consent)' : 'Phone *'} hint="One phone = one person. Do not reuse a phone for family members.">
-                <input id="o-phone" type="tel" inputMode="tel" value={minorNoConsent ? '' : f.phone} disabled={minorNoConsent} onChange={ev('phone')} placeholder={PHONE_PLACEHOLDER} className={`${INPUT} disabled:opacity-50`} />
+                <PhoneField id="o-phone" value={minorNoConsent ? '' : f.phone} onChange={v => setF(s => ({ ...s, phone: v }))} disabled={minorNoConsent} className={`${INPUT} disabled:opacity-50`} />
             </Field>
             <Field id="o-consent" label="May Welile contact? *" hint="People with No are counted but never called."><YesNo id="o-consent" value={f.consent} onChange={set('consent')} /></Field>
             <UgLocationPicker idPrefix="o" value={{ district: f.district || '', sub_county: f.sub_county || '', village: f.village || '' }}
@@ -248,22 +250,22 @@ const LessonForm: React.FC<{ people: Row[]; personId?: string; agentName: string
 // ---- Requests form -------------------------------------------------------------------------------------------------
 const RequestForm: React.FC<{ row?: Row; people: Row[]; onSaved: (msg: string) => void }> = ({ row, people, onSaved }) => {
     const [f, setF] = useState<Row>(() => ({
-        type: row?.type || 'rent', name: row?.name || '', phone: row?.phone || '', learner_id: row?.learner_id || '', district: row?.district || '',
-        area: row?.area || '', rent_amount: row?.rent_amount ?? '', landlord_name: row?.landlord_name || '', landlord_phone: row?.landlord_phone || '',
+        type: row?.type || 'rent', name: row?.name || '', phone: editPhone(row?.phone), learner_id: row?.learner_id || '', district: row?.district || '',
+        area: row?.area || '', rent_amount: row?.rent_amount ?? '', landlord_name: row?.landlord_name || '', landlord_phone: editPhone(row?.landlord_phone),
         date: row?.date || kampalaToday(), note: row?.note || '',
     }));
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const ev = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF(s => ({ ...s, [k]: e.target.value }));
-    const fromPerson = (id: string) => { const p = people.find(x => x.id === id); if (p) setF(s => ({ ...s, name: p.name, phone: p.phone || s.phone, learner_id: p.learner_id, district: p.district || s.district, area: p.village || s.area })); };
+    const fromPerson = (id: string) => { const p = people.find(x => x.id === id); if (p) setF(s => ({ ...s, name: p.name, phone: editPhone(p.phone) || s.phone, learner_id: p.learner_id, district: p.district || s.district, area: p.village || s.area })); };
 
     const submit = async (e: React.FormEvent) => {
         e.preventDefault();
         setError(null);
         if (!f.name.trim()) return setError('Full name is needed.');
-        const same = (k: 'phone' | 'landlord_phone') => !!row?.id && !!row[k] && String(f[k]) === String(row[k]);
-        if (!same('phone') && !ugPhone(f.phone)) return setError(PHONE_HELP);
-        if (String(f.landlord_phone || '').trim() && !same('landlord_phone') && !ugPhone(f.landlord_phone)) return setError(`Landlord phone: ${PHONE_HELP}`);
+        const same = (k: 'phone' | 'landlord_phone') => !!row?.id && !!row[k] && String(f[k]) === editPhone(row[k]);
+        if (!same('phone') && !fullPhone(f.phone)) return setError(phoneHelp(f.phone));
+        if (String(f.landlord_phone || '').trim() && !same('landlord_phone') && !fullPhone(f.landlord_phone)) return setError(`Landlord phone: ${phoneHelp(f.landlord_phone)}`);
         setBusy(true);
         const r = await saveRequest({ ...f, phone: tidyPhone(f.phone), landlord_phone: tidyPhone(f.landlord_phone), ...(row?.id ? { id: row.id } : {}) });
         setBusy(false);
@@ -291,7 +293,7 @@ const RequestForm: React.FC<{ row?: Row; people: Row[]; onSaved: (msg: string) =
             )}
             <div className="grid sm:grid-cols-2 gap-4">
                 <Field id="q-name" label="Full name *"><input id="q-name" value={f.name} onChange={ev('name')} className={INPUT} /></Field>
-                <Field id="q-phone" label="Phone *"><input id="q-phone" type="tel" inputMode="tel" value={f.phone} onChange={ev('phone')} placeholder={PHONE_PLACEHOLDER} className={INPUT} /></Field>
+                <Field id="q-phone" label="Phone *"><PhoneField id="q-phone" value={f.phone} onChange={v => setF(s => ({ ...s, phone: v }))} className={INPUT} /></Field>
             </div>
             <div className="grid sm:grid-cols-3 gap-4">
                 <Field id="q-lid" label="Learner ID (if a learner)"><input id="q-lid" value={f.learner_id} onChange={ev('learner_id')} className={INPUT} /></Field>
@@ -302,7 +304,7 @@ const RequestForm: React.FC<{ row?: Row; people: Row[]; onSaved: (msg: string) =
                 <div className="grid sm:grid-cols-3 gap-4">
                     <Field id="q-rent" label="Monthly rent (UGX)"><input id="q-rent" inputMode="numeric" value={f.rent_amount} onChange={ev('rent_amount')} placeholder="250000" className={INPUT} /></Field>
                     <Field id="q-ll" label="Landlord name"><input id="q-ll" value={f.landlord_name} onChange={ev('landlord_name')} className={INPUT} /></Field>
-                    <Field id="q-llp" label="Landlord phone"><input id="q-llp" type="tel" inputMode="tel" value={f.landlord_phone} onChange={ev('landlord_phone')} className={INPUT} /></Field>
+                    <Field id="q-llp" label="Landlord phone"><PhoneField id="q-llp" value={f.landlord_phone} onChange={v => setF(s => ({ ...s, landlord_phone: v }))} className={INPUT} /></Field>
                 </div>
             )}
             <div className="grid sm:grid-cols-2 gap-4">

@@ -3,7 +3,7 @@
 // Every wrapper is non-throwing and returns { ok, data?, error? }. Lists are cached in sessionStorage for 90 seconds
 // (Supabase egress is limited): no polling, no bulk table reads.
 import { createIsolatedClient, supabaseClient } from './supabaseClient';
-import { PHONE_HELP, ugPhone } from './ugPhone';
+import { fullPhone, phoneHelp } from './ugPhone';
 import { mainSiteUrl } from './dashboards';
 
 export interface Agent {
@@ -140,10 +140,10 @@ export interface NewAgentInfo { name: string; slug: string; code: string; email?
  */
 export async function addAgent(input: { name: string; phone: string; email: string }): Promise<Result<NewAgentInfo>> {
     const name = input.name.trim();
-    const phone = ugPhone(input.phone);
+    const phone = fullPhone(input.phone);
     const email = input.email.trim().toLowerCase();
     if (name.length < 2) return { ok: false, error: 'Please write the agent\'s name.' };
-    if (!phone) return { ok: false, error: PHONE_HELP };
+    if (!phone) return { ok: false, error: phoneHelp(input.phone) };
     try {
         if (!email) {
             const { count } = await supabaseClient.from('staff_members').select('id', { count: 'exact', head: true });

@@ -17,7 +17,8 @@ import {
     StaffFunnel, loadMyFunnel, joinLink, generateTempPassword, createClientAccount, clientCredentialsMessage
 } from '../../src/lib/staffApi';
 import { BTN_PRIMARY, BTN_SECONDARY, CARD, INK, Logo, MUTED, PAPER, ThemeButton } from '../learn/learnUi';
-import { PHONE_HELP, PHONE_PLACEHOLDER, ugPhone } from '../../src/lib/ugPhone';
+import { fullPhone, phoneHelp } from '../../src/lib/ugPhone';
+import PhoneField from '../PhoneField';
 import StaffCalendar from './StaffCalendar';
 import WrongNumbers from './WrongNumbers';
 // The outreach report (Weekly Outreach Template) loads only when its tab is opened.
@@ -261,8 +262,8 @@ const Register: React.FC<{ profile: StaffProfile; onDone: () => void }> = ({ pro
         if (sending.current) return;   // a double tap must not send the same student twice
         setError(null);
         if (form.name.trim().length < 2) return setError("Please enter the student's full name.");
-        const cleanPhone = ugPhone(form.phone);
-        if (!cleanPhone) return setError(PHONE_HELP);
+        const cleanPhone = fullPhone(form.phone);
+        if (!cleanPhone) return setError(phoneHelp(form.phone));
         if (form.location.trim().length < 2) return setError('Please enter where the student is based (town or district).');
         if (!form.consent) return setError('The student must agree to be contacted.');
         const wantAccount = form.createNow && !!form.email.trim();
@@ -342,7 +343,7 @@ const Register: React.FC<{ profile: StaffProfile; onDone: () => void }> = ({ pro
             <div className="grid sm:grid-cols-2 gap-4">
                 <div>
                     <label htmlFor="r-phone" className="block text-[13px] font-bold mb-1.5">Phone number *</label>
-                    <input id="r-phone" type="tel" inputMode="tel" value={form.phone} onChange={set('phone')} placeholder={PHONE_PLACEHOLDER} className={INPUT} />
+                    <PhoneField id="r-phone" value={form.phone} onChange={v => setForm(s => ({ ...s, phone: v }))} className={INPUT} />
                 </div>
                 <div>
                     <label htmlFor="r-email" className="block text-[13px] font-bold mb-1.5">Email (optional)</label>
@@ -643,8 +644,8 @@ const FieldOnlyRegister: React.FC<{ profile: StaffProfile; onDone: () => void }>
         if (sending.current) return;
         setError(null);
         if (name.trim().length < 2) return setError("Please enter the student's full name.");
-        const cleanPhone = ugPhone(phone);
-        if (!cleanPhone) return setError(PHONE_HELP);
+        const cleanPhone = fullPhone(phone);
+        if (!cleanPhone) return setError(phoneHelp(phone));
         if (location.trim().length < 2) return setError('Please enter the student\'s location (town or district).');
 
         const input: RegisterInput = {
@@ -723,7 +724,7 @@ const FieldOnlyRegister: React.FC<{ profile: StaffProfile; onDone: () => void }>
 
             <div>
                 <label htmlFor="fo-phone" className="block text-sm font-semibold mb-1.5">Phone Number *</label>
-                <input id="fo-phone" type="tel" inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder={PHONE_PLACEHOLDER} className={INPUT} />
+                <PhoneField id="fo-phone" value={phone} onChange={v => setPhone(v)} className={INPUT} />
             </div>
 
             <div>

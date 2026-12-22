@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { CheckCircle2, Loader2 } from 'lucide-react';
 import { CHANNELS, EnquiryChannel, EnquiryOutcome, EnquiryTopic, OUTCOMES, TOPICS, logEnquiry } from '../../lib/hqApi';
-import { PHONE_HELP, PHONE_PLACEHOLDER, ugPhone } from '../../lib/ugPhone';
+import { fullPhone, phoneHelp } from '../../lib/ugPhone';
+import PhoneField from '../PhoneField';
 import type { FrontDeskData } from './frontDeskData';
 import type { Prefill } from './FrontDeskWalkIn';
 import { addDays, card, chip, errorBox, input, label, today } from './frontDeskUi';
@@ -26,8 +27,8 @@ const FrontDeskConsult: React.FC<{ data: FrontDeskData; onRegister: (p: Prefill)
     const reset = () => { setName(''); setPhone(''); setEmail(''); setChannel('walk_in'); setTopic('course_info'); setCourse(''); setOutcome('answered'); setFollowUp(''); setNotes(''); setError(null); setSaved(null); };
 
     const save = async () => {
-        const cleanPhone = ugPhone(phone);
-        if (phone.trim() && !cleanPhone) { setError(PHONE_HELP); return; }
+        const cleanPhone = fullPhone(phone);
+        if (phone.trim() && !cleanPhone) { setError(phoneHelp(phone)); return; }
         setBusy(true); setError(null);
         const res = await logEnquiry({
             name, phone: cleanPhone || '', email, channel, topic, courseSlug: course || null, courseText: course ? null : 'Not sure',
@@ -61,7 +62,7 @@ const FrontDeskConsult: React.FC<{ data: FrontDeskData; onRegister: (p: Prefill)
             </div>
             <label className="block"><span className={label}>Name</span><input value={name} onChange={e => setName(e.target.value)} className={input} autoComplete="off" /></label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <label className="block"><span className={label}>Phone</span><input value={phone} onChange={e => setPhone(e.target.value)} className={input} inputMode="tel" autoComplete="off" placeholder={PHONE_PLACEHOLDER} /></label>
+                <div><label htmlFor="c-phone" className={label}>Phone</label><PhoneField id="c-phone" value={phone} onChange={v => setPhone(v)} className={input} /></div>
                 <label className="block"><span className={label}>Email</span><input value={email} onChange={e => setEmail(e.target.value)} className={input} inputMode="email" autoComplete="off" /></label>
             </div>
 

@@ -1,6 +1,10 @@
--- One rule for every phone number: a Uganda number, stored as 256 and 9 digits (for example 256772123456).
---   * What people may type: 0772 123 456, 772 123 456, +256 772 123 456 or 256 772 123 456, with spaces or dashes.
---     Anything else is refused with a plain message, including foreign numbers.
+-- One rule for every phone number.
+--   * Uganda (the default): stored as 256 and 9 digits (for example 256772123456). People may type 0772 123 456, 772 123 456,
+--     +256 772 123 456 or 256 772 123 456, with spaces or dashes.
+--   * Another country, only when it was chosen on purpose: the app sends the number with + and its country code. It must be a
+--     valid number of that country and is stored as digits, without the +. The same digits without the + are refused, so a
+--     mistyped Uganda number can never pass as a foreign one.
+--   * Anything else is refused with a plain message.
 --   * The rule is checked only when a phone is added or changed. Old wrong numbers stay as they are, and every other
 --     detail of those people can still be edited, until somebody corrects the number.
 --   * Registration dates (staff_registrations.created_at, outreach_people.first_reached_on) never change after saving.
@@ -21,16 +25,244 @@ $function$;
 
 CREATE FUNCTION public._ug_phone_help()
  RETURNS text LANGUAGE sql IMMUTABLE
-AS $function$ SELECT 'Enter a Uganda phone number: 256 and then 9 digits, for example 256772123456. You can also type it as 0772123456.' $function$;
+AS $function$ SELECT 'Enter a Uganda phone number: 256 and then 9 digits, for example 256772123456. You can also type it as 0772123456. For another country, choose the country first.' $function$;
 
--- Old numbers that look like a real number from another country. They are not put on anybody's list to correct.
+-- Country codes and what a number of that country looks like after the code (from Google's libphonenumber, the same data the
+-- app uses). Uganda is not here: it has its own strict rule above. A few very small countries with numbers under 10 digits are left out.
+CREATE FUNCTION public._phone_countries()
+ RETURNS TABLE(code text, pattern text) LANGUAGE sql IMMUTABLE
+AS $function$ SELECT * FROM (VALUES
+        ('1', '(?:268|[58]\d\d|900)\d{7}|(?:264|[58]\d\d|900)\d{7}|(?:[58]\d\d|684|900)\d{7}|(?:246|[58]\d\d|900)\d{7}|(?:441|[58]\d\d|900)\d{7}|(?:242|[58]\d\d|900)\d{7}|[2-9]\d{9}|3\d{6}|(?:[58]\d\d|767|900)\d{7}|(?:[58]\d\d|900)\d{7}|(?:473|[58]\d\d|900)\d{7}|(?:[58]\d\d|671|900)\d{7}|(?:[58]\d\d|658|900)\d{7}|(?:345|[58]\d\d|900)\d{7}|(?:[58]\d\d|758|900)\d{7}|[58]\d{9}|(?:67|90)0\d{7}|(?:[58]\d\d|664|900)\d{7}|(?:[589]\d\d|787)\d{7}|7215\d{6}|(?:[58]\d\d|900)\d{7}|(?:[58]\d\d|649|900)\d{7}|(?:[58]\d\d|784|900)\d{7}|(?:284|[58]\d\d|900)\d{7}|[58]\d{9}|(?:34|90)0\d{7}'),
+        ('20', '[189]\d{8,9}|[24-6]\d{8}|[135]\d{7}'),
+        ('211', '[19]\d{8}'),
+        ('212', '[5-8]\d{8}'),
+        ('213', '(?:[1-4]|[5-79]\d|80)\d{7}'),
+        ('216', '[2-57-9]\d{7}'),
+        ('218', '[2-9]\d{8}'),
+        ('220', '[48]\d{8}|[2-9]\d{6}'),
+        ('221', '(?:[378]\d|93)\d{7}'),
+        ('222', '800\d{5}|(?:[2-4]\d|77)\d{6}'),
+        ('223', '[24-9]\d{7}'),
+        ('224', '722\d{6}|(?:3|6\d)\d{7}'),
+        ('225', '[02]\d{9}'),
+        ('226', '[024-7]\d{7}'),
+        ('227', '[027-9]\d{7}'),
+        ('228', '[279]\d{7}'),
+        ('229', '01\d{8}'),
+        ('230', '(?:[57]|8\d\d)\d{7}|[2-468]\d{6}'),
+        ('231', '(?:[2457]\d|33|88)\d{7}|(?:2\d|[4-6])\d{6}'),
+        ('232', '(?:[237-9]\d|66)\d{6}'),
+        ('233', '[235]\d{8}|800\d{5,6}'),
+        ('234', '(?:20|9\d)\d{8}|[78]\d{9,13}'),
+        ('235', '(?:22|[3689]\d|77)\d{6}'),
+        ('236', '8776\d{4}|(?:[27]\d|61)\d{6}'),
+        ('237', '[26]\d{8}|88\d{6,7}'),
+        ('238', '(?:[2-59]\d\d|800)\d{4}'),
+        ('239', '(?:22|9\d)\d{5}'),
+        ('240', '222\d{6}|(?:3\d|55|[89]0)\d{7}'),
+        ('241', '(?:[067]\d|11)\d{6}|[2-7]\d{6}'),
+        ('242', '222\d{6}|(?:0\d|80)\d{7}'),
+        ('243', '(?:(?:[189]|5\d)\d|2)\d{7}|[1-68]\d{6}'),
+        ('244', '[29]\d{8}'),
+        ('245', '[49]\d{8}|4\d{6}'),
+        ('246', '3\d{6}'),
+        ('248', '(?:[2489]\d|64)\d{5}'),
+        ('249', '[19]\d{8}'),
+        ('250', '(?:06|[27]\d\d|[89]00)\d{6}'),
+        ('251', '(?:11|[2-57-9]\d)\d{7}'),
+        ('252', '[346-9]\d{8}|[12679]\d{7}|[1-5]\d{6}|[1348]\d{5}'),
+        ('253', '(?:2\d|77)\d{6}'),
+        ('254', '(?:[17]\d\d|900)\d{6}|(?:2|80)0\d{6,7}|[4-6]\d{6,8}'),
+        ('255', '(?:[25-8]\d|41|90)\d{7}'),
+        ('257', '(?:[267]\d|31)\d{6}'),
+        ('258', '(?:2|8\d)\d{7}'),
+        ('260', '800\d{6}|(?:21|[579]\d|63)\d{7}'),
+        ('261', '[23]\d{8}'),
+        ('262', '709\d{6}|(?:26|[689]\d)\d{7}|(?:639\d|7093)\d{5}|(?:26|80|9\d)\d{7}'),
+        ('263', '8\d{6}(?:\d{3})?|[235-8]\d{8}'),
+        ('264', '[68]\d{7,8}'),
+        ('265', '(?:[1289]\d|31|77)\d{7}|1\d{6}'),
+        ('266', '(?:[256]\d\d|800)\d{5}'),
+        ('267', '90\d{5}|(?:0800|[2-6]|(?:7|800)\d)\d{6}'),
+        ('268', '0800\d{4}|(?:[237]\d|900)\d{6}'),
+        ('269', '[3478]\d{6}'),
+        ('27', '[1-79]\d{8}|8\d{4,9}'),
+        ('291', '[178]\d{6}'),
+        ('297', '(?:[25-79]\d\d|800)\d{4}'),
+        ('30', '5005000\d{3}|8\d{9,11}|(?:[269]\d|70)\d{8}'),
+        ('31', '(?:[124-7]\d\d|3(?:[02-9]\d|1[0-8]))\d{6}|8\d{6,9}|9\d{6,10}|1\d{4,5}'),
+        ('32', '4\d{8}|[1-9]\d{7}'),
+        ('33', '[1-9]\d{8}'),
+        ('34', '400\d{6}|(?:51|[6-9]\d)\d{7}'),
+        ('350', '(?:[25]\d|60)\d{6}'),
+        ('351', '1693\d{5}|(?:[26-9]\d|30)\d{7}'),
+        ('352', '35[013-9]\d{4,8}|6\d{8}|35\d{2,4}|(?:[2457-9]\d|3[0-46-9])\d{2,9}'),
+        ('353', '(?:1\d|[2569])\d{6,8}|4\d{6,9}|7\d{8}|8\d{8,9}'),
+        ('354', '(?:38\d|[4-9])\d{6}'),
+        ('355', '(?:700\d\d|900)\d{3}|8\d{5,7}|(?:[2-5]|6\d)\d{7}'),
+        ('356', '3550\d{4}|(?:[2579]\d\d|800)\d{5}'),
+        ('357', '(?:[279]\d|[58]0)\d{6}'),
+        ('358', '2\d{4,9}|35\d{4,5}|(?:60\d\d|800)\d{4,6}|7\d{5,11}|(?:[14]\d|3[0-46-9]|50)\d{4,8}|[1-35689]\d{4}|7\d{10,11}|(?:[124-7]\d|3[0-46-9])\d{8}|[1-9]\d{5,8}'),
+        ('359', '00800\d{7}|[2-7]\d{6,7}|[89]\d{6,8}|2\d{5}'),
+        ('36', '[235-7]\d{8}|[1-9]\d{7}'),
+        ('370', '(?:[3469]\d|52|[78]0)\d{6}'),
+        ('371', '(?:[268]\d|78|90)\d{6}'),
+        ('372', '8\d{9}|[4578]\d{7}|(?:[3-8]\d|90)\d{5}'),
+        ('373', '(?:[235-7]\d|[89]0)\d{6}'),
+        ('374', '(?:[1-489]\d|55|60|77)\d{6}'),
+        ('375', '(?:[12]\d|33|44|902)\d{7}|8(?:0[0-79]\d{5,7}|[1-7]\d{9})|8(?:1[0-489]|[5-79]\d)\d{7}|8[1-79]\d{6,7}|8[0-79]\d{5}|8\d{5}'),
+        ('376', '(?:1|6\d)\d{7}|[135-9]\d{5}'),
+        ('377', '(?:[3489]|[67]\d)\d{7}'),
+        ('378', '(?:0549|[5-7]\d)\d{6}'),
+        ('380', '[89]\d{9}|[3-9]\d{8}'),
+        ('381', '38[02-9]\d{6,9}|6\d{7,9}|90\d{4,8}|38\d{5,6}|(?:7\d\d|800)\d{3,9}|(?:[12]\d|3[0-79])\d{5,10}'),
+        ('382', '(?:20|[3-79]\d)\d{6}|80\d{6,7}'),
+        ('383', '2\d{7,8}|3\d{7,11}|(?:4\d\d|[89]00)\d{5}'),
+        ('385', '[2-69]\d{8}|80\d{5,7}|[1-79]\d{7}|6\d{6}'),
+        ('386', '[1-7]\d{7}|8\d{4,7}|90\d{4,6}'),
+        ('387', '6\d{8}|(?:[35689]\d|49|70)\d{6}'),
+        ('389', '[2-578]\d{7}'),
+        ('39', '0\d{5,11}|1\d{8,10}|3(?:[0-8]\d{7,10}|9\d{7,8})|(?:43|55|70)\d{8}|8\d{5}(?:\d{2,4})?|0\d{5,10}|3[0-8]\d{7,10}|55\d{8}|8\d{5}(?:\d{2,4})?|(?:1\d|39)\d{7,8}'),
+        ('40', '(?:[2378]\d|90)\d{7}|[23]\d{5}'),
+        ('41', '8\d{11}|[2-9]\d{8}'),
+        ('420', '(?:[2-578]\d|60)\d{7}|9\d{8,11}'),
+        ('421', '[2-689]\d{8}|[2-59]\d{6}|[2-5]\d{5}'),
+        ('423', '[68]\d{8}|(?:[2378]\d|90)\d{5}'),
+        ('43', '1\d{3,12}|2\d{6,12}|43(?:2\d{4,5}|[3467]\d{4}|5[02-9]\d{3,9}|8\d{4,6}|9\d{4,7})|5\d{4,12}|8\d{7,12}|9\d{8,12}|(?:[367]\d|4[0-24-9])\d{4,11}'),
+        ('44', '[1-357-9]\d{9}|[18]\d{8}|8\d{6}|(?:1481|[357-9]\d{3})\d{6}|8\d{6}(?:\d{2})?|1624\d{6}|(?:[3578]\d|90)\d{8}|1534\d{6}|(?:[3578]\d|90)\d{8}'),
+        ('45', '[2-9]\d{7}'),
+        ('46', '(?:[26]\d\d|9)\d{9}|[1-9]\d{8}|[1-689]\d{7}|[1-4689]\d{6}|2\d{5}'),
+        ('47', '(?:0|[2-9]\d{3})\d{4}|0\d{4}|(?:[489]\d|79)\d{6}'),
+        ('48', '(?:6|8\d\d)\d{7}|[1-9]\d{6}(?:\d{2})?|[26]\d{5}'),
+        ('49', '[2579]\d{5,14}|490[579]\d{1,4}|49(?:01|[34]0|69|8\d)\d\d?|49(?:0[468]|37|49|60|7[089]|9\d)\d{1,3}|49(?:0[023]|2[024-9]|3[2-689]|7[1-7])\d{1,8}|(?:1|[368]\d|4[0-8])\d{3,13}|49(?:[15]\d|2[13]|31|[46][1-8])\d{1,9}'),
+        ('501', '(?:0800\d|[2-8])\d{6}'),
+        ('502', '80\d{6}|(?:1\d{3}|[2-7])\d{7}'),
+        ('503', '[25-7]\d{7}|(?:80\d|900)\d{4}(?:\d{4})?'),
+        ('504', '8\d{10}|[237-9]\d{7}'),
+        ('505', '(?:1800|[25-8]\d{3})\d{4}'),
+        ('506', '(?:8\d|90)\d{8}|(?:[24-8]\d{3}|3005)\d{4}'),
+        ('507', '(?:00800|8\d{3})\d{6}|[68]\d{7}|[1-57-9]\d{6}'),
+        ('508', '[78]\d{8}|[2-9]\d{5}'),
+        ('509', '[2-589]\d{7}'),
+        ('51', '(?:[14-8]|9\d)\d{7}'),
+        ('52', '[2-9]\d{9}'),
+        ('53', '(?:[2-7]|8\d\d)\d{7}|[2-47]\d{6}|[34]\d{5}'),
+        ('54', '(?:11|[89]\d\d)\d{8}|[2368]\d{9}'),
+        ('55', '[1-467]\d{9,10}|55[1-46-9]\d{8}|[34]\d{7}|55\d{7,8}|(?:5[0-46-9]|[89]\d)\d{7,9}'),
+        ('56', '12300\d{6}|6\d{9,10}|[2-9]\d{8}'),
+        ('57', '(?:46|60\d\d)\d{6}|(?:1\d|[39])\d{9}'),
+        ('58', '[68]00\d{7}|(?:[24]\d|[59]0)\d{8}'),
+        ('590', '7090\d{5}|(?:[56]9|[89]\d)\d{7}'),
+        ('591', '(?:[2-7]\d\d|8001)\d{5}'),
+        ('592', '(?:[2-8]\d{3}|9008)\d{3}'),
+        ('593', '1\d{9,10}|(?:[2-7]|9\d)\d{7}'),
+        ('594', '(?:694\d|7093)\d{5}|(?:59|[89]\d)\d{7}'),
+        ('595', '[36-8]\d{5,8}|4\d{6,8}|59\d{6}|9\d{5,10}|(?:2\d|5[0-8])\d{6,7}'),
+        ('596', '7091\d{5}|(?:[56]9|[89]\d)\d{7}'),
+        ('597', '(?:[2-5]|[6-9]\d)\d{5}'),
+        ('598', '0004\d{2,9}|[1249]\d{7}|2\d{3,4}|(?:[49]\d|80)\d{5}'),
+        ('599', '(?:[34]1|7\d)\d{5}|(?:[34]1|60|(?:7|9\d)\d)\d{5}'),
+        ('60', '1\d{8,9}|(?:3\d|[4-9])\d{7}'),
+        ('61', '1(?:[0-79]\d{7}(?:\d(?:\d{2})?)?|8[0-24-9]\d{7})|[2-478]\d{8}|1\d{4,7}|1(?:[0-79]\d{8}(?:\d{2})?|8[0-24-9]\d{7})|[148]\d{8}|1\d{5,7}'),
+        ('62', '00[1-9]\d{9,14}|(?:[1-36]|8\d{5})\d{6}|00\d{9}|[1-9]\d{8,10}|[2-9]\d{7}'),
+        ('63', '(?:[2-7]|9\d)\d{8}|2\d{5}|(?:1800|8)\d{7,9}'),
+        ('64', '11\d{8,12}|[29]\d{7,9}|(?:[34]\d|6[0-35-9])\d{6}|50\d{5}(?:\d{2,3})?|7\d{7,8}|8\d{4,9}'),
+        ('65', '(?:(?:1\d|8)\d\d|7000)\d{7}|[3689]\d{7}'),
+        ('66', '(?:001800|[2-57]|[689]\d)\d{7}|1\d{7,9}'),
+        ('670', '7\d{7}|(?:[2-47]\d|[89]0)\d{5}'),
+        ('673', '[2-578]\d{6}'),
+        ('674', '(?:222|444|(?:55|8\d)\d|666|777|999)\d{4}'),
+        ('675', '(?:180|[78]\d{3})\d{4}|(?:[2-589]\d|64)\d{5}'),
+        ('676', '(?:0800|(?:[5-8]\d\d|999)\d)\d{3}|[2-8]\d{4}'),
+        ('677', '[6-9]\d{6}|[1-6]\d{4}'),
+        ('678', '[57-9]\d{6}|(?:[238]\d|48)\d{3}'),
+        ('679', '45\d{5}|(?:0800\d|[235-9])\d{6}'),
+        ('680', '(?:[24-8]\d\d|345|900)\d{4}'),
+        ('681', '(?:40|72|8\d{4})\d{4}|[89]\d{5}'),
+        ('683', '(?:[4-7]|888\d)\d{3}'),
+        ('685', '(?:[2-6]|8\d{5})\d{4}|[78]\d{6}|[68]\d{5}'),
+        ('686', '(?:[37]\d|6[0-79])\d{6}|(?:[2-48]\d|50)\d{3}'),
+        ('688', '(?:2|7\d\d|90)\d{4}'),
+        ('689', '4\d{5}(?:\d{2})?|8\d{7,8}'),
+        ('690', '[2-47]\d{3,6}'),
+        ('691', '(?:[39]\d\d|820)\d{4}'),
+        ('692', '329\d{4}|(?:[256]\d|45)\d{5}'),
+        ('7', '8\d{13}|[78]\d{9}|8\d{13}|[347-9]\d{9}'),
+        ('81', '00[1-9]\d{6,14}|[25-9]\d{9}|(?:00|[1-9]\d\d)\d{6}'),
+        ('82', '00[1-9]\d{8,11}|(?:[12]|5\d{3})\d{7}|[13-6]\d{9}|(?:[1-6]\d|80)\d{7}|[3-6]\d{4,5}|(?:00|7)0\d{8}'),
+        ('84', '[12]\d{9}|[135-9]\d{8}|[16]\d{6,7}|7\d{6}'),
+        ('850', '85\d{6}|(?:19\d|[2-7])\d{7}'),
+        ('852', '8[0-46-9]\d{6,7}|9\d{4,7}|(?:[2-7]|9\d{3})\d{7}'),
+        ('853', '0800\d{3}|(?:28|[68]\d)\d{6}'),
+        ('855', '1\d{9}|[1-9]\d{7,8}'),
+        ('856', '(?:2\d|3)\d{8}|(?:[235-8]\d|41)\d{6}'),
+        ('86', '(?:(?:1[03-689]|2\d)\d\d|6)\d{8}|1\d{10}|[126]\d{6}(?:\d(?:\d{2})?)?|86\d{5,6}|(?:[3-579]\d|8[0-57-9])\d{5,9}'),
+        ('880', '[1-469]\d{9}|8[0-79]\d{7,8}|[2-79]\d{8}|[2-9]\d{7}|[3-9]\d{6}|[57-9]\d{5}'),
+        ('886', '(?:00801|[2-689]\d\d)\d{6}|7\d{9,10}|[2-8]\d{7}|2\d{6}'),
+        ('90', '4\d{6}|8\d{11,12}|(?:[2-58]\d\d|900)\d{7}'),
+        ('91', '(?:000800|[2-9]\d\d)\d{7}|1\d{7,12}'),
+        ('92', '122\d{6}|[24-8]\d{10,11}|9(?:[013-9]\d{8,10}|2(?:1\d\d|2(?:[06-8]\d|1[01]))\d{7})|(?:[2-8]\d{3}|92(?:[0-7]\d|8[1-9]))\d{6}|[24-9]\d{8}|[89]\d{7}'),
+        ('93', '[2-7]\d{8}'),
+        ('94', '[1-9]\d{8}'),
+        ('95', '1\d{5,7}|95\d{6}|(?:[4-7]|9[0-46-9])\d{6,8}|(?:2|8\d)\d{5,8}'),
+        ('960', '(?:800|9[0-57-9]\d)\d{7}|[34679]\d{6}'),
+        ('961', '[27-9]\d{7}|[13-9]\d{6}'),
+        ('962', '(?:(?:[2689]|7\d)\d|32|427|53)\d{6}'),
+        ('963', '[1-359]\d{8}|[1-5]\d{7}'),
+        ('964', '(?:1|7\d\d)\d{7}|[2-6]\d{7,8}'),
+        ('965', '18\d{5}|(?:[2569]\d|41)\d{6}'),
+        ('966', '(?:[15]\d|800|92)\d{7}'),
+        ('967', '(?:1|7\d)\d{7}|[1-7]\d{6}'),
+        ('968', '(?:1505|[279]\d{3}|500)\d{4}|800\d{5,6}'),
+        ('970', '[2489]2\d{6}|(?:1\d|5)\d{8}'),
+        ('971', '(?:[4-7]\d|9[0-689])\d{7}|800\d{2,9}|[2-4679]\d{7}'),
+        ('972', '1\d{6}(?:\d{3,5})?|[57]\d{8}|[1-489]\d{7}'),
+        ('973', '[136-9]\d{7}'),
+        ('974', '800\d{4}|(?:2|800)\d{6}|(?:0080|[3-7])\d{7}'),
+        ('975', '[178]\d{7}|[2-8]\d{6}'),
+        ('976', '[12]\d{7,9}|[5-9]\d{7}'),
+        ('977', '(?:1\d|9)\d{9}|[1-9]\d{7}'),
+        ('98', '(?:[1-8]\d\d|9)\d{3,4}|(?:[1-8]\d|9[0-79])\d{8}'),
+        ('992', '(?:[0-57-9]\d|66)\d{7}'),
+        ('993', '[1-7]\d{7}'),
+        ('994', '365\d{6}|(?:[124579]\d|60|88)\d{7}'),
+        ('995', '(?:[3-57]\d\d|800)\d{6}'),
+        ('996', '8\d{9}|[235-9]\d{8}'),
+        ('998', '(?:20|33|[5-9]\d)\d{7}')
+) v(code, pattern) $function$;
+
+-- True when these digits (as we store them) are a full, valid number of another country.
 CREATE FUNCTION public._foreign_phone(p text)
  RETURNS boolean LANGUAGE sql IMMUTABLE
 AS $function$
-    SELECT length(g) BETWEEN 11 AND 15 AND g !~ '^(0|256)'
-       AND g ~ '^(254|255|250|257|211|243|249|251|252|253|234|233|260|263|265|27|20|44|49|33|31|46|47|90|91|92|86|971|966|974|968|965|973|1)'
+    SELECT CASE WHEN length(g) NOT BETWEEN 10 AND 15 OR g ~ '^(0|256)' THEN false
+                ELSE EXISTS (SELECT 1 FROM public._phone_countries() c WHERE starts_with(g, c.code) AND substr(g, length(c.code) + 1) ~ ('^(' || c.pattern || ')$')) END
     FROM (SELECT regexp_replace(coalesce(p, ''), '\D', '', 'g') AS g) x
 $function$;
+
+-- A number from another country as the app sends it (+254712345678), as digits. Null without the + or when it is not valid.
+CREATE FUNCTION public._intl_phone(p text)
+ RETURNS text LANGUAGE sql IMMUTABLE
+AS $function$
+    SELECT CASE WHEN s ~ '^\+[1-9][0-9]+$' AND public._foreign_phone(s) THEN substr(s, 2) END
+    FROM (SELECT regexp_replace(coalesce(p, ''), '[\s\u00A0\u2010-\u2015\u2212()-]', '', 'g') AS s) x
+$function$;
+
+-- What the functions below use for a number that was just typed. A foreign number is remembered for this transaction only,
+-- so the guard on the table can tell it from bare digits.
+CREATE FUNCTION public._in_phone(p text)
+ RETURNS text LANGUAGE plpgsql SET search_path TO 'public'
+AS $function$
+DECLARE v TEXT := coalesce(public._ug_phone(p), public._intl_phone(p));
+BEGIN
+    IF v IS NOT NULL AND v NOT LIKE '256%' THEN PERFORM set_config('welile.phones', coalesce(current_setting('welile.phones', true), '') || ',' || v || ',', true); END IF;
+    RETURN v;
+END $function$;
+
+-- The same for a number copied from another of our own tables, where a foreign number is already stored without the +.
+CREATE FUNCTION public._stored_phone(p text)
+ RETURNS text LANGUAGE sql SET search_path TO 'public'
+AS $function$ SELECT public._in_phone(CASE WHEN public._ug_phone(p) IS NULL AND public._foreign_phone(p) THEN '+' || regexp_replace(p, '\D', '', 'g') ELSE p END) $function$;
 
 -- The time to store for a registration: the date written on the paper form, else the moment the phone saved it, else now.
 -- A phone with a wrong clock (future, or before 2025) is ignored rather than refused.
@@ -51,7 +283,8 @@ AS $function$
 DECLARE v_col TEXT := TG_ARGV[0]; v_new TEXT := to_jsonb(NEW) ->> v_col; v_ok TEXT;
 BEGIN
     IF TG_OP = 'UPDATE' AND v_new IS NOT DISTINCT FROM (to_jsonb(OLD) ->> v_col) THEN RETURN NEW; END IF;
-    v_ok := public._ug_phone(v_new);
+    v_ok := coalesce(public._ug_phone(v_new), public._intl_phone(v_new),
+                     CASE WHEN position(',' || v_new || ',' IN current_setting('welile.phones', true)) > 0 THEN v_new END);
     IF v_ok IS NULL AND (trim(coalesce(v_new, '')) <> '' OR TG_ARGV[1] = 'required') THEN
         RAISE EXCEPTION USING ERRCODE = 'invalid_parameter_value', MESSAGE = public._ug_phone_help();
     END IF;
@@ -93,6 +326,29 @@ CREATE TRIGGER registered_date_guard BEFORE INSERT OR UPDATE ON public.outreach_
 
 -- ---- Existing functions, now using the rule --------------------------------------------------------------------------
 
+CREATE OR REPLACE FUNCTION public._op_key(p_phone text)
+ RETURNS text
+ LANGUAGE sql
+ IMMUTABLE
+AS $function$
+    -- The last 9 digits, so 0772..., 772... and 256772... are one person. A foreign number keeps all its digits, so it is never taken for a Uganda one.
+    SELECT CASE WHEN public._foreign_phone(d) AND d !~ '^7[0-9]{8}$' THEN d WHEN length(d) >= 9 THEN right(d, 9) END FROM (SELECT regexp_replace(coalesce(p_phone, ''), '\D', '', 'g') AS d) x
+$function$;
+
+CREATE OR REPLACE FUNCTION public._hq_find_enrolment(p_course text, p_key text, p_email text, p_phone text)
+ RETURNS uuid
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+    SELECT e.id FROM public.hq_enrolments e
+     WHERE e.course_slug = p_course
+       AND (e.person_key = trim(p_key)
+            OR (nullif(lower(trim(coalesce(p_email, ''))), '') IS NOT NULL AND e.email = lower(trim(p_email)))
+            OR (public._op_key(p_phone) IS NOT NULL AND public._op_key(e.phone) = public._op_key(p_phone)))
+     ORDER BY e.enrolled_at LIMIT 1;
+$function$;
+
 DROP FUNCTION public.staff_register_student(text, text, text, text, text, text, text, boolean, text);
 CREATE OR REPLACE FUNCTION public.staff_register_student(p_name text, p_email text, p_phone text, p_course_title text, p_course_slug text DEFAULT NULL::text, p_campaign text DEFAULT NULL::text, p_notes text DEFAULT NULL::text, p_consent boolean DEFAULT false, p_location text DEFAULT NULL::text, p_registered_on date DEFAULT NULL::date, p_captured_at timestamp with time zone DEFAULT NULL::timestamp with time zone)
  RETURNS jsonb
@@ -120,7 +376,7 @@ BEGIN
     IF NOT coalesce(p_consent, false) THEN
         RETURN jsonb_build_object('ok', false, 'code', 'invalid', 'message', 'The student must agree to be contacted.');
     END IF;
-    v_phone := public._ug_phone(p_phone);
+    v_phone := public._in_phone(p_phone);
     IF v_phone IS NULL THEN
         -- its own code: an app that is still open from before this change keeps a waiting entry on 'bad_phone' instead of dropping it
         RETURN jsonb_build_object('ok', false, 'code', 'bad_phone', 'message', public._ug_phone_help());
@@ -193,7 +449,7 @@ BEGIN
     IF NOT coalesce(p_consent, false) THEN
         RETURN jsonb_build_object('ok', false, 'code', 'invalid', 'message', 'The student must agree to be contacted.');
     END IF;
-    v_phone := public._ug_phone(p_phone);
+    v_phone := public._in_phone(p_phone);
     IF v_phone IS NULL THEN
         -- its own code: an app that is still open from before this change keeps a waiting entry on 'bad_phone' instead of dropping it
         RETURN jsonb_build_object('ok', false, 'code', 'bad_phone', 'message', public._ug_phone_help());
@@ -267,7 +523,7 @@ BEGIN
     IF v_id IS NULL AND v_learner IS NOT NULL THEN SELECT id INTO v_id FROM outreach_people WHERE staff_id = p_staff AND lower(learner_id) = lower(v_learner); END IF;
     -- The phone must be a Uganda number. An old wrong number that is sent back unchanged is let through, so the rest of that row can still be edited.
     IF v_phone IS NOT NULL THEN
-        v_clean := public._ug_phone(v_phone);
+        v_clean := public._in_phone(v_phone);
         IF v_clean IS NULL AND NOT EXISTS (SELECT 1 FROM outreach_people WHERE id = v_id AND trim(phone) = v_phone) THEN
             RETURN jsonb_build_object('ok', false, 'code', 'bad_phone', 'error', public._ug_phone_help());
         END IF;
@@ -349,13 +605,13 @@ BEGIN
     END IF;
     IF v_rid IS NOT NULL THEN SELECT * INTO v_old FROM outreach_requests WHERE staff_id = p_staff AND lower(request_id) = lower(v_rid); END IF;
     -- Uganda numbers only; an old wrong number sent back unchanged is let through. The landlord's phone may be left empty.
-    IF public._ug_phone(v_phone) IS NULL AND (v_phone IS NULL OR v_phone IS DISTINCT FROM trim(v_old.phone)) THEN
+    IF public._in_phone(v_phone) IS NULL AND (v_phone IS NULL OR v_phone IS DISTINCT FROM trim(v_old.phone)) THEN
         RETURN jsonb_build_object('ok', false, 'code', 'bad_phone', 'error', public._ug_phone_help());
     END IF;
-    IF v_land IS NOT NULL AND public._ug_phone(v_land) IS NULL AND v_land IS DISTINCT FROM trim(v_old.landlord_phone) THEN
+    IF v_land IS NOT NULL AND public._in_phone(v_land) IS NULL AND v_land IS DISTINCT FROM trim(v_old.landlord_phone) THEN
         RETURN jsonb_build_object('ok', false, 'code', 'bad_phone', 'error', 'Landlord phone: ' || public._ug_phone_help());
     END IF;
-    v_phone := coalesce(public._ug_phone(v_phone), v_phone); v_land := coalesce(public._ug_phone(v_land), v_land);
+    v_phone := coalesce(public._in_phone(v_phone), v_phone); v_land := coalesce(public._in_phone(v_land), v_land);
     IF v_old.id IS NOT NULL THEN
         -- its own UPDATE, so an old wrong number that is not being changed is never treated as a new one
         UPDATE outreach_requests q SET
@@ -389,7 +645,7 @@ CREATE OR REPLACE FUNCTION public.sa_create_agent(p_name text, p_phone text)
 AS $function$
 DECLARE
     v_name TEXT := regexp_replace(trim(coalesce(p_name, '')), '\s+', ' ', 'g');
-    v_phone TEXT := public._ug_phone(p_phone);
+    v_phone TEXT := public._in_phone(p_phone);
     v_same public.staff_members;
     v_base TEXT; v_slug TEXT; v_code TEXT; v_id UUID; n INT := 1;
 BEGIN
@@ -402,7 +658,7 @@ BEGIN
     END IF;
 
     -- Same phone already an agent: use that agent instead of making a second one
-    SELECT * INTO v_same FROM public.staff_members s WHERE right(regexp_replace(coalesce(s.phone, ''), '\D', '', 'g'), 9) = right(v_phone, 9) LIMIT 1;
+    SELECT * INTO v_same FROM public.staff_members s WHERE public._op_key(s.phone) = public._op_key(v_phone) LIMIT 1;
     IF FOUND THEN
         RETURN jsonb_build_object('ok', false, 'code', 'exists', 'staff_id', v_same.id, 'active', v_same.active,
             'message', format('%s (%s) already uses this phone number%s.', v_same.display_name, v_same.staff_code,
@@ -430,7 +686,7 @@ CREATE OR REPLACE FUNCTION public.register_lead(p_name text, p_email text, p_pho
  SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$
-DECLARE v_email TEXT := lower(trim(coalesce(p_email, ''))); v_phone TEXT := public._ug_phone(p_phone); v_staff UUID;
+DECLARE v_email TEXT := lower(trim(coalesce(p_email, ''))); v_phone TEXT := public._in_phone(p_phone); v_staff UUID;
 BEGIN
     IF v_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' OR length(v_email) > 254 THEN RETURN FALSE; END IF;
     -- No phone is fine here (the website sign-up does not ask for one). A wrong one is refused out loud.
@@ -465,7 +721,7 @@ BEGIN
     IF NOT pr.registration_open THEN RETURN jsonb_build_object('ok', false, 'error', 'Registration for this programme is closed.'); END IF;
     IF length(trim(coalesce(p_name, ''))) < 2 THEN RETURN jsonb_build_object('ok', false, 'error', 'Please enter your full name.'); END IF;
     IF v_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' OR length(v_email) > 254 THEN RETURN jsonb_build_object('ok', false, 'error', 'Please enter a valid email address.'); END IF;
-    IF public._ug_phone(p_phone) IS NULL THEN RETURN jsonb_build_object('ok', false, 'code', 'bad_phone', 'error', public._ug_phone_help()); END IF;
+    IF public._in_phone(p_phone) IS NULL THEN RETURN jsonb_build_object('ok', false, 'code', 'bad_phone', 'error', public._ug_phone_help()); END IF;
     v_ok := public.register_lead(p_name, v_email, p_phone, p_location, pr.slug, pr.short_title, 'programme', p_ref, coalesce(p_consent, true), true);
     IF NOT v_ok THEN RETURN jsonb_build_object('ok', false, 'error', 'Something went wrong. Please try again.'); END IF;
     UPDATE public.leads SET organisation = left(nullif(trim(coalesce(p_organisation, '')), ''), 120) WHERE email = v_email AND course_title = pr.short_title AND organisation IS NULL;
@@ -484,7 +740,7 @@ AS $function$
 DECLARE
     v_email TEXT := lower(trim(coalesce(p_email, '')));
     v_name TEXT := trim(coalesce(p_name, ''));
-    v_phone TEXT := public._ug_phone(p_phone);
+    v_phone TEXT := public._in_phone(p_phone);
     v_role TEXT := coalesce(nullif(trim(coalesce(p_role, '')), ''), 'Field Agent');
     v_user UUID;
     v_existing public.staff_members;
@@ -584,7 +840,7 @@ BEGIN
                                   'name', v_existing.display_name, 'email', v_email, 'agent_type', v_existing.agent_type);
     END IF;
 
-    SELECT coalesce(nullif(trim(p.full_name), ''), split_part(v_email, '@', 1)), public._ug_phone(p.phone)
+    SELECT coalesce(nullif(trim(p.full_name), ''), split_part(v_email, '@', 1)), public._stored_phone(p.phone)
       INTO v_name, v_phone FROM public.profiles p WHERE p.id = p_user_id;
     v_name := coalesce(v_name, split_part(v_email, '@', 1));
 
@@ -628,7 +884,7 @@ BEGIN
     SELECT * INTO v_course FROM public.hq_courses WHERE slug = coalesce(nullif(p_course, ''), 'ai-fundamentals') AND active;
     IF NOT FOUND THEN RAISE EXCEPTION 'that course is not open for enrolment at HQ'; END IF;
     v_title := CASE WHEN v_course.slug = 'ai-fundamentals' THEN 'AI Fundamentals (free)' ELSE v_course.title END;
-    v_phone := public._ug_phone(p_phone);
+    v_phone := public._in_phone(p_phone);
     -- Someone already registered with an old wrong or foreign number can still be enrolled at HQ
     IF v_phone IS NULL THEN SELECT r.phone INTO v_phone FROM public.staff_registrations r WHERE r.phone = v_digits; END IF;
     IF v_phone IS NULL THEN RAISE EXCEPTION '%', public._ug_phone_help(); END IF;
@@ -700,7 +956,7 @@ BEGIN
         IF v_name IS NULL OR length(v_name) < 2 THEN
             v_skipped := v_skipped || jsonb_build_object('row', v_i, 'name', v_name, 'reason', 'Name is missing.'); CONTINUE;
         END IF;
-        v_phone := public._ug_phone(v_row->>'phone');
+        v_phone := public._in_phone(v_row->>'phone');
         IF v_phone IS NULL THEN
             v_skipped := v_skipped || jsonb_build_object('row', v_i, 'name', v_name, 'reason', public._ug_phone_help()); CONTINUE;
         END IF;
@@ -759,12 +1015,19 @@ begin
     raise exception 'Name is required';
   end if;
 
-  if public._ug_phone(p_row #>> '{sections,outreach_record,phone}') is null then
+  if public._in_phone(p_row #>> '{sections,outreach_record,phone}') is null then
     raise exception using errcode = 'invalid_parameter_value', message = public._ug_phone_help();
   end if;
-  if trim(coalesce(p_row #>> '{sections,outreach_record,guardian_phone}', '')) <> '' and public._ug_phone(p_row #>> '{sections,outreach_record,guardian_phone}') is null then
+  if trim(coalesce(p_row #>> '{sections,outreach_record,guardian_phone}', '')) <> '' and public._in_phone(p_row #>> '{sections,outreach_record,guardian_phone}') is null then
     raise exception using errcode = 'invalid_parameter_value', message = 'Parent or guardian phone: ' || public._ug_phone_help();
   end if;
+
+  -- stored like everywhere else: digits with the country code, no +
+  p_row := jsonb_set(p_row, '{sections,outreach_record,phone}', to_jsonb(public._in_phone(p_row #>> '{sections,outreach_record,phone}')));
+  if public._in_phone(p_row #>> '{sections,outreach_record,guardian_phone}') is not null then
+    p_row := jsonb_set(p_row, '{sections,outreach_record,guardian_phone}', to_jsonb(public._in_phone(p_row #>> '{sections,outreach_record,guardian_phone}')));
+  end if;
+  r := jsonb_populate_record(null::public.courses, p_row);
 
   insert into public.courses (id, title, category, instructor, instructor_email, duration, description, price,
                               status, is_draft, is_verified, platform, "accessTier", sections)
@@ -775,6 +1038,9 @@ begin
   return true;
 end;
 $function$;
+
+-- Foreign numbers already on an outreach list get their full number as the matching key (see _op_key). Only the key changes.
+UPDATE public.outreach_people SET phone_key = public._op_key(phone) WHERE public._foreign_phone(phone) AND phone_key IS DISTINCT FROM public._op_key(phone);
 
 -- ---- Correcting wrong numbers ----------------------------------------------------------------------------------------
 -- Every correction is written down (old and new number, who, when), so a mistake can be undone.
@@ -829,7 +1095,7 @@ CREATE FUNCTION public._fix_phone(p_staff uuid, p_kind text, p_id uuid, p_phone 
  RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
 AS $function$
 DECLARE
-    v_new TEXT := public._ug_phone(p_phone); v_old TEXT; v_person UUID; v_person_old TEXT;
+    v_new TEXT := public._in_phone(p_phone); v_old TEXT; v_person UUID; v_person_old TEXT;
     c_office CONSTANT TEXT := 'This number is already used for another registration. Please ask the office to help with this one.';
 BEGIN
     IF v_new IS NULL THEN RETURN jsonb_build_object('ok', false, 'code', 'bad_phone', 'message', public._ug_phone_help()); END IF;
@@ -839,19 +1105,19 @@ BEGIN
         SELECT phone INTO v_old FROM outreach_people WHERE id = p_id AND staff_id = p_staff FOR UPDATE;
     END IF;
     IF v_old IS NULL THEN RETURN jsonb_build_object('ok', false, 'code', 'not_yours', 'message', 'This person is not on your list.'); END IF;
-    IF public._ug_phone(v_old) IS NOT NULL THEN
+    IF NOT public._wrong_phone(v_old) THEN
         RETURN jsonb_build_object('ok', false, 'code', 'already_right', 'message', 'This number is already in the right format. Ask the office if it still needs to change.');
     END IF;
     IF p_kind = 'registration' THEN
-        IF EXISTS (SELECT 1 FROM staff_registrations WHERE phone IN (v_new, '0' || right(v_new, 9), right(v_new, 9)) AND id <> p_id) THEN
+        IF EXISTS (SELECT 1 FROM staff_registrations WHERE id <> p_id AND (phone = v_new OR (v_new LIKE '256%' AND phone IN ('0' || right(v_new, 9), right(v_new, 9))))) THEN
             RETURN jsonb_build_object('ok', false, 'code', 'clash', 'message', c_office);
         END IF;
         SELECT id, phone INTO v_person, v_person_old FROM outreach_people
-         WHERE staff_id = p_staff AND phone_key = public._op_key(v_old) AND public._ug_phone(phone) IS NULL FOR UPDATE;
+         WHERE staff_id = p_staff AND phone_key = public._op_key(v_old) AND public._wrong_phone(phone) FOR UPDATE;
     ELSE
         v_person := p_id; v_person_old := v_old;
     END IF;
-    IF v_person IS NOT NULL AND EXISTS (SELECT 1 FROM outreach_people WHERE staff_id = p_staff AND phone_key = right(v_new, 9) AND id <> v_person) THEN
+    IF v_person IS NOT NULL AND EXISTS (SELECT 1 FROM outreach_people WHERE staff_id = p_staff AND phone_key = public._op_key(v_new) AND id <> v_person) THEN
         RETURN jsonb_build_object('ok', false, 'code', 'clash', 'message', c_office);
     END IF;
     IF p_kind = 'registration' THEN
@@ -860,7 +1126,7 @@ BEGIN
         PERFORM public._phone_rekey(v_old, v_new);
     END IF;
     IF v_person IS NOT NULL THEN
-        UPDATE outreach_people SET phone = v_new, phone_key = right(v_new, 9), updated_at = now() WHERE id = v_person;
+        UPDATE outreach_people SET phone = v_new, phone_key = public._op_key(v_new), updated_at = now() WHERE id = v_person;
         INSERT INTO phone_corrections (by_user, staff_id, kind, row_id, old_phone, new_phone) VALUES (auth.uid(), p_staff, 'person', v_person, v_person_old, v_new);
     END IF;
     RETURN jsonb_build_object('ok', true, 'phone', v_new);
@@ -913,13 +1179,13 @@ END $function$;
 CREATE FUNCTION public.save_my_phone(p_phone text)
  RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
 AS $function$
-DECLARE v_new TEXT := public._ug_phone(p_phone);
+DECLARE v_new TEXT := public._in_phone(p_phone);
 BEGIN
     IF auth.uid() IS NULL THEN RAISE EXCEPTION 'not authenticated'; END IF;
     IF v_new IS NULL THEN RETURN jsonb_build_object('ok', false, 'code', 'bad_phone', 'message', public._ug_phone_help()); END IF;
     UPDATE profiles SET phone = v_new WHERE id = auth.uid();
     IF NOT FOUND THEN RETURN jsonb_build_object('ok', false, 'message', 'Could not save. Please try again.'); END IF;
-    UPDATE staff_members SET phone = v_new WHERE user_id = auth.uid() AND public._ug_phone(phone) IS NULL;
+    UPDATE staff_members SET phone = v_new WHERE user_id = auth.uid() AND (trim(coalesce(phone, '')) = '' OR public._wrong_phone(phone));
     RETURN jsonb_build_object('ok', true, 'phone', v_new);
 END $function$;
 

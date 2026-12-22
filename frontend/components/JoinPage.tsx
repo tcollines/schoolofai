@@ -3,7 +3,8 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { AlertTriangle, Eye, EyeOff, Loader2, UserPlus } from 'lucide-react';
 import { supabase } from '../src/lib/supabaseClient';
-import { PHONE_HELP, PHONE_PLACEHOLDER, ugPhone } from '../src/lib/ugPhone';
+import { fullPhone, phoneHelp } from '../src/lib/ugPhone';
+import PhoneField from './PhoneField';
 import ExistingAccountNotice from './ExistingAccountNotice';
 import { setReferral, logReferralClick, setFreeCourseIntent } from '../src/lib/acquisition';
 import { OFFICIAL_COURSE_CATALOG } from '../src/lib/outreachSync';
@@ -43,8 +44,8 @@ const JoinPage: React.FC = () => {
         const email = form.email.trim().toLowerCase();
         if (form.name.trim().length < 2) return setError('Please enter your full name.');
         { const issue = emailProblem(email); if (issue) return setError(issue); }
-        const phone = ugPhone(form.phone);
-        if (!phone) return setError(PHONE_HELP);
+        const phone = fullPhone(form.phone);
+        if (!phone) return setError(phoneHelp(form.phone));
         if (form.location.trim().length < 2) return setError('Please tell us where you are based (town or district).');
         if (form.password.length < 8) return setError('Your password needs at least 8 characters.');
         if (!form.consent) return setError('Please agree to be contacted about your programme.');
@@ -101,7 +102,7 @@ const JoinPage: React.FC = () => {
                 <form onSubmit={submit} className={`${CARD} p-5 sm:p-7 space-y-4`} noValidate>
                     <div><label htmlFor="j-name" className="block text-[13px] font-bold mb-1.5">Full name</label><input id="j-name" value={form.name} onChange={set('name')} autoComplete="name" className={INPUT} /></div>
                     <div><label htmlFor="j-email" className="block text-[13px] font-bold mb-1.5">Email</label><input id="j-email" type="email" inputMode="email" value={form.email} onChange={set('email')} autoComplete="email" className={INPUT} /></div>
-                    <div><label htmlFor="j-phone" className="block text-[13px] font-bold mb-1.5">Phone (WhatsApp)</label><input id="j-phone" type="tel" inputMode="tel" value={form.phone} onChange={set('phone')} autoComplete="tel" placeholder={PHONE_PLACEHOLDER} className={INPUT} /></div>
+                    <div><label htmlFor="j-phone" className="block text-[13px] font-bold mb-1.5">Phone (WhatsApp)</label><PhoneField id="j-phone" value={form.phone} onChange={v => setForm(s => ({ ...s, phone: v }))} autoComplete="tel" className={INPUT} /></div>
                     <div><label htmlFor="j-loc" className="block text-[13px] font-bold mb-1.5">Where are you based?</label><input id="j-loc" value={form.location} onChange={set('location')} autoComplete="address-level2" placeholder="Town or district, e.g. Kampala" className={INPUT} /></div>
                     <div>
                         <label htmlFor="j-pass" className="block text-[13px] font-bold mb-1.5">Create a password</label>

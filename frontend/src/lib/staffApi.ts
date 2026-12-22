@@ -1,5 +1,5 @@
 import { supabase, createIsolatedClient } from './supabaseClient';
-import { PHONE_HELP, tidyPhone, ugPhone } from './ugPhone';
+import { fullPhone, phoneHelp, tidyPhone } from './ugPhone';
 
 /** Staff portal data layer. Every call goes through a database function that returns only the signed-in staff member's own data. */
 
@@ -292,12 +292,12 @@ export interface CreateFieldAgentResult {
 export async function createFieldOnlyAgent(input: CreateFieldAgentInput): Promise<CreateFieldAgentResult> {
     const cleanName = input.name.trim();
     const cleanEmail = input.email.trim().toLowerCase();
-    const cleanPhone = ugPhone(input.phone);
+    const cleanPhone = fullPhone(input.phone);
     const cleanRole = (input.role || 'Field Agent').trim() || 'Field Agent';
 
     if (cleanName.length < 2) return { ok: false, message: 'Please enter the agent\'s full name.' };
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(cleanEmail)) return { ok: false, message: 'Please enter a valid email address.' };
-    if (!cleanPhone) return { ok: false, message: PHONE_HELP };
+    if (!cleanPhone) return { ok: false, message: phoneHelp(input.phone) };
     if (input.password.length < 8) return { ok: false, message: 'Temporary password must be at least 8 characters.' };
 
     // 1. Create Auth account via isolated client (never signs out the supervisor)

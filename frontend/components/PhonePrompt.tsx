@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Loader2, Phone } from 'lucide-react';
 import { supabase } from '../src/lib/supabaseClient';
-import { PHONE_HELP, PHONE_PLACEHOLDER, ugPhone } from '../src/lib/ugPhone';
+import { editPhone, fullPhone, phoneHelp } from '../src/lib/ugPhone';
+import PhoneField from './PhoneField';
 
 /**
  * Asks a signed-in student or agent for their phone number when we have none, or a wrong one. The database decides
@@ -27,7 +28,7 @@ const PhonePrompt: React.FC<{ session: any }> = ({ session }) => {
         let live = true;
         supabase.rpc('my_phone_status').then(({ data }) => {
             const d = data as { ask?: boolean; reason?: 'missing' | 'wrong'; phone?: string } | null;
-            if (live && d?.ask) { setAsk(d.reason || 'missing'); setPhone(d.phone || ''); }
+            if (live && d?.ask) { setAsk(d.reason || 'missing'); setPhone(editPhone(d.phone)); }
         }, () => undefined);
         return () => { live = false; };
     }, [uid, mustChange, away]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -37,8 +38,8 @@ const PhonePrompt: React.FC<{ session: any }> = ({ session }) => {
     const close = () => { try { sessionStorage.setItem(key, '1'); } catch { /* ignore */ } setAsk(null); };
     const save = async (e: React.FormEvent) => {
         e.preventDefault();
-        const clean = ugPhone(phone);
-        if (!clean) return setError(PHONE_HELP);
+        const clean = fullPhone(phone);
+        if (!clean) return setError(phoneHelp(phone));
         setBusy(true); setError(null);
         const { data, error: err } = await supabase.rpc('save_my_phone', { p_phone: clean });
         setBusy(false);
@@ -57,7 +58,7 @@ const PhonePrompt: React.FC<{ session: any }> = ({ session }) => {
                 </div>
                 <div>
                     <label htmlFor="my-phone" className="block text-[13px] font-bold mb-1.5">Phone number</label>
-                    <input id="my-phone" type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder={PHONE_PLACEHOLDER} className="w-full rounded-[14px] bg-stone-100 dark:bg-slate-950 px-4 py-3 text-base" />
+                    <PhoneField id="my-phone" value={phone} onChange={v => setPhone(v)} autoComplete="tel" className="w-full rounded-[14px] bg-stone-100 dark:bg-slate-950 px-4 py-3 text-base" />
                     {error && <p role="alert" className="m-0 mt-2 text-sm text-red-600">{error}</p>}
                 </div>
                 <div className="flex gap-2">

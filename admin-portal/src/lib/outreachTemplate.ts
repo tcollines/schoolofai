@@ -3,6 +3,7 @@
 // The SAME file lives in frontend/src/lib/outreachTemplate.ts and admin-portal/src/lib/outreachTemplate.ts: change both.
 // exceljs is loaded only when someone downloads or uploads, so the rest of the app stays light.
 
+import { editPhone } from './ugPhone';
 export type Row = Record<string, any>;
 export interface OutreachData { people: Row[]; lessons: Row[]; requests: Row[] }
 export interface BuildOptions {
@@ -108,7 +109,7 @@ const HOW_TO: [string, string][] = [
     ['The 3 sheets to fill', 'People (one row per person), Lessons (one row per lesson a person attended), Requests (rent, job, partnership).'],
     ['Each new week', "Keep last week's rows. Add new people at the bottom. For people already listed, update their row (more lessons, certificate, outcome). Never delete a row."],
     ['Learner ID', 'Your own ID for the person (e.g. SOA-00123). Keep it the same every week — it is how we know it is the same person.'],
-    ['Phone', 'Ugandan mobile, e.g. 0772123456. One phone = one person. Do not reuse a phone for family members.'],
+    ['Phone', 'Ugandan mobile, e.g. 0772123456. For another country write + and the country code, e.g. +254712345678. One phone = one person. Do not reuse a phone for family members.'],
     ['Consent', "Ask: 'May Welile contact you later?' Put Yes or No. People with No are counted but never called."],
     ['Under 18', "Choose age band 'Under 18'. Without a parent's consent, leave the phone empty — we keep the name and school only."],
     ['Lessons', "Each row = one lesson on one date. 'Days taught' is worked out from the dates, so put every lesson."],
@@ -132,6 +133,7 @@ const xlDate = (v: any): Date | null => {
 };
 const cellValue = (c: Col, v: any) => {
     if (v === null || v === undefined || v === '') return null;
+    if (c.key === 'phone' || c.key === 'landlord_phone') return editPhone(v);   // a foreign number keeps its +, so the file can be sent back
     if (c.fmt === 'date') return xlDate(v);
     if (c.fmt === 'num' || c.fmt === 'money') { const n = Number(v); return isFinite(n) ? n : String(v); }
     return String(v);

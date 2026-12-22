@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { PHONE_HELP, PHONE_PLACEHOLDER, ugPhone } from '../../lib/ugPhone';
+import { editPhone, fullPhone, phoneHelp } from '../../lib/ugPhone';
+import PhoneField from '../PhoneField';
 import { CheckCircle2, Loader2 } from 'lucide-react';
 import { lastDigits, normEmail } from '../../lib/physicalAttendance';
 import { HqEnrolment, STATUS_LABELS, enrolmentRef, marksFor, registerStudy, samePerson, setHqAttendance, ugx } from '../../lib/hqApi';
@@ -26,7 +27,7 @@ const FrontDeskWalkIn: React.FC<{ data: FrontDeskData; prefill?: Prefill | null;
     const activeCourses = useMemo(() => data.courses.filter(c => c.active), [data.courses]);
     const [slug, setSlug] = useState('');
     const [name, setName] = useState(prefill?.name || '');
-    const [phone, setPhone] = useState(prefill?.phone || '');
+    const [phone, setPhone] = useState(editPhone(prefill?.phone));
     const [phoneLeft, setPhoneLeft] = useState(false); // they have moved on from the phone box, so a wrong number can be pointed out
     const [email, setEmail] = useState(prefill?.email || '');
     const [location, setLocation] = useState('');
@@ -70,7 +71,7 @@ const FrontDeskWalkIn: React.FC<{ data: FrontDeskData; prefill?: Prefill | null;
     const feeNum = toNumber(fee), paidNum = toNumber(paid);
     const needsMoney = !!course && course.fee_ugx > 0;
     // someone we already know may still have an old number: that one is accepted unchanged
-    const phoneOk = !!ugPhone(phone) || (!!person && digits !== '' && digits === String(person.phone || '').replace(/\D/g, ''));
+    const phoneOk = !!fullPhone(phone) || (!!person && digits !== '' && digits === String(person.phone || '').replace(/\D/g, ''));
     const ready = name.trim().length > 1 && phoneOk && !busy && !thisEnrol && (!differentName || confirmDiff);
 
     const reset = () => { setName(''); setPhone(''); setPhoneLeft(false); setEmail(''); setLocation(''); setIntake(''); setLessons([]); setNote(''); setPaid(''); setStart(today()); setConfirmDiff(false); setError(null); setDone(null); setFee(course && course.fee_ugx > 0 ? String(course.fee_ugx) : ''); };
@@ -134,8 +135,8 @@ const FrontDeskWalkIn: React.FC<{ data: FrontDeskData; prefill?: Prefill | null;
             </div>
 
             <label className="block"><span className={label}>Full name *</span><input value={name} onChange={e => setName(e.target.value)} className={input} autoComplete="off" required /></label>
-            <label className="block"><span className={label}>Phone *</span><input value={phone} onChange={e => setPhone(e.target.value)} onBlur={() => setPhoneLeft(true)} className={input} inputMode="tel" autoComplete="off" placeholder={PHONE_PLACEHOLDER} required />
-                {(phoneLeft || digits.length >= 9) && !phoneOk && <span role="alert" className="block mt-1 text-sm text-red-700 dark:text-red-300">{PHONE_HELP}</span>}</label>
+            <div><label htmlFor="w-phone" className={label}>Phone *</label><PhoneField id="w-phone" value={phone} onChange={v => setPhone(v)} onBlur={() => setPhoneLeft(true)} required className={input} />
+                {(phoneLeft || digits.length >= 9) && !phoneOk && <span role="alert" className="block mt-1 text-sm text-red-700 dark:text-red-300">{phoneHelp(phone)}</span>}</div>
             <label className="block">
                 <span className={label}>Email (optional)</span>
                 <input value={email} onChange={e => setEmail(e.target.value)} className={input} inputMode="email" autoComplete="off" placeholder="name@example.com" />

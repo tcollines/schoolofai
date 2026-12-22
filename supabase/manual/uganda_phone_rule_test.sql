@@ -33,7 +33,8 @@ INSERT INTO public.staff_registrations (id, created_at, registered_by_staff_id, 
  ('00000000-0000-0000-0000-000000000004', '2026-12-04 10:00+03', '00000000-0000-0000-0000-0000000005a2', 'Secret Person', 'inreg@example.com', '256772000020', 'AI', true),
  ('00000000-0000-0000-0000-000000000005', '2026-12-05 10:00+03', '00000000-0000-0000-0000-0000000005a3', 'No Login Student', NULL, '2567720003', 'AI', true),
  ('00000000-0000-0000-0000-000000000006', '2026-12-06 10:00+03', '00000000-0000-0000-0000-0000000005a1', 'Old Local',   NULL, '772000066',      'AI', true),
- ('00000000-0000-0000-0000-000000000007', '2026-12-07 10:00+03', '00000000-0000-0000-0000-0000000005a1', 'Clash Row',   NULL, '25677200007',    'AI', true);
+ ('00000000-0000-0000-0000-000000000007', '2026-12-07 10:00+03', '00000000-0000-0000-0000-0000000005a1', 'Clash Row',   NULL, '25677200007',    'AI', true),
+ ('00000000-0000-0000-0000-000000000008', '2026-12-08 10:00+03', '00000000-0000-0000-0000-0000000005a1', 'Bad Foreign', NULL, '2547123456789',  'AI', true);
 INSERT INTO public.outreach_people (id, staff_id, learner_id, name, phone, phone_key, first_reached_on, consent) VALUES
  ('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000005a1', 'X-1', 'Old Long', '2567720000101', '720000101', '2026-12-11', 'Yes'),
  ('00000000-0000-0000-0000-0000000000c2', '00000000-0000-0000-0000-0000000005a1', 'X-2', 'List Only', '07720000222',  '720000222', '2026-12-12', 'Yes'),
@@ -74,7 +75,7 @@ SELECT pg_temp.t('list: future first-reached date refused', r ->> 'code' = 'bad_
 SELECT pg_temp.t('list: old wrong number, other details can be edited', (r ->> 'ok')::boolean) FROM public.op_save_person('{"id":"00000000-0000-0000-0000-0000000000c2","name":"List Only","phone":"07720000222","consent":"Yes","district":"Wakiso","first_reached_on":"2026-01-01"}') r;
 SELECT pg_temp.t('list: old wrong number cannot become another wrong one', r ->> 'code' = 'bad_phone') FROM public.op_save_person('{"id":"00000000-0000-0000-0000-0000000000c2","name":"List Only","phone":"0772000022","consent":"Yes"}'::jsonb || '{"phone":"077200002299"}') r;
 SELECT pg_temp.t('list: saving an old 07 number tidies it to 256', (r ->> 'ok')::boolean) FROM public.op_save_person('{"id":"00000000-0000-0000-0000-0000000000c3","name":"Good Old","phone":"0772 000 333","consent":"Yes"}') r;
-SELECT pg_temp.t('upload: good row saved, wrong rows reported with the row number', (r ->> 'people_added')::int = 1 AND jsonb_array_length(r -> 'errors') = 2 AND r #>> '{errors,0,row}' = '5')
+SELECT pg_temp.t('upload: good rows saved (one Kenyan with +), wrong row reported with the row number', (r ->> 'people_added')::int = 2 AND jsonb_array_length(r -> 'errors') = 1 AND r #>> '{errors,0,row}' = '5')
   FROM public.op_import('{"people":[{"_row":4,"name":"Up A","phone":"772333001","consent":"Yes"},{"_row":5,"name":"Up B","phone":"12345","consent":"Yes"},{"_row":6,"name":"Up C","phone":"+254712345678","consent":"Yes"}]}') r;
 SELECT pg_temp.t('upload: under 18 row has no phone', (SELECT count(*) = 1 FROM jsonb_array_elements(public.op_my_rows() -> 'people') p WHERE p ->> 'name' = 'Young One' AND p ->> 'phone' IS NULL));
 SELECT pg_temp.t('request: wrong phone refused', r ->> 'code' = 'bad_phone') FROM public.op_save_request('{"type":"rent","name":"Q","phone":"0772"}') r;
@@ -99,7 +100,7 @@ UPDATE public.outreach_people SET first_reached_on = '2026-12-20', created_at = 
 SELECT pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.t('list to correct: long, short, clash and list-only; not foreign, not 07-style, person counted once',
-    (SELECT array_agg(x ->> 'name' ORDER BY x ->> 'name') FROM jsonb_array_elements(public.staff_phone_fixes()) x) = ARRAY['Clash Row', 'List Only', 'Old Long', 'Old Short']);
+    (SELECT array_agg(x ->> 'name' ORDER BY x ->> 'name') FROM jsonb_array_elements(public.staff_phone_fixes()) x) = ARRAY['Bad Foreign', 'Clash Row', 'List Only', 'Old Long', 'Old Short']);
 SELECT pg_temp.t('correct: wrong format refused', r ->> 'code' = 'bad_phone') FROM public.staff_fix_phone('registration', '00000000-0000-0000-0000-000000000001', '0772') r;
 SELECT pg_temp.t('correct: another agent''s person refused', r ->> 'code' = 'not_yours') FROM public.staff_fix_phone('registration', '00000000-0000-0000-0000-000000000005', '0772000905') r;
 SELECT pg_temp.t('correct: number of another agent''s student refused, no names shown', r ->> 'code' = 'clash' AND r ->> 'message' LIKE '%office%' AND r::text !~ 'Secret|Agent Two') FROM public.staff_fix_phone('registration', '00000000-0000-0000-0000-000000000007', '0772000020') r;
@@ -108,7 +109,7 @@ SELECT pg_temp.t('correct: clash on the agent''s own list refused', r ->> 'code'
 SELECT pg_temp.t('correct: saved', (r ->> 'ok')::boolean AND r ->> 'phone' = '256772000101') FROM public.staff_fix_phone('registration', '00000000-0000-0000-0000-000000000001', '0772000101') r;
 SELECT pg_temp.t('correct: a right number cannot be swapped here', r ->> 'code' = 'already_right') FROM public.staff_fix_phone('registration', '00000000-0000-0000-0000-000000000001', '0772000102') r;
 SELECT pg_temp.t('correct: list-only person saved', (r ->> 'ok')::boolean) FROM public.staff_fix_phone('person', '00000000-0000-0000-0000-0000000000c2', '0772000222') r;
-SELECT pg_temp.t('correct: corrected people leave the list', jsonb_array_length(public.staff_phone_fixes()) = 2);
+SELECT pg_temp.t('correct: corrected people leave the list', jsonb_array_length(public.staff_phone_fixes()) = 3);
 DO $$ BEGIN PERFORM public.sa_phone_fixes('00000000-0000-0000-0000-0000000005a3'); PERFORM pg_temp.t('desk list: ordinary agent refused', false); EXCEPTION WHEN raise_exception THEN PERFORM pg_temp.t('desk list: ordinary agent refused', true); END $$;
 DO $$ BEGIN PERFORM public._fix_phone('00000000-0000-0000-0000-0000000005a3', 'registration', '00000000-0000-0000-0000-000000000005', '0772000905'); PERFORM pg_temp.t('inner function closed to agents', false); EXCEPTION WHEN insufficient_privilege THEN PERFORM pg_temp.t('inner function closed to agents', true); END $$;
 DO $$ BEGIN PERFORM 1 FROM public.phone_corrections; PERFORM pg_temp.t('corrections log closed to agents', false); EXCEPTION WHEN insufficient_privilege THEN PERFORM pg_temp.t('corrections log closed to agents', true); END $$;
@@ -153,6 +154,40 @@ SELECT pg_temp.t('sign-in: agent with no number is asked', (pg_temp.ask('agent.t
 SELECT pg_temp.t('sign-in: wrong answer refused', public.save_my_phone('0772') ->> 'code' = 'bad_phone');
 SELECT pg_temp.t('sign-in: answer accepted', public.save_my_phone('0772777001') ->> 'phone' = '256772777001');
 SELECT pg_temp.t('sign-in: answer saved and not asked again', (SELECT phone FROM public.staff_members WHERE slug = 't2') = '256772777001' AND NOT (public.my_phone_status() ->> 'ask')::boolean);
+
+-- 9. other countries: only with + and the country code
+SELECT pg_temp.t('country: takes ' || i, public._in_phone(i) = replace(replace(i, '+', ''), ' ', '')) FROM unnest(ARRAY['+254712345678', '+254 712 345 678', '+250788123456', '+447912345678', '+211912345678', '+12025550143', '+27821234567']) i;
+SELECT pg_temp.t('country: refuses ' || i, public._in_phone(i) IS NULL) FROM unnest(ARRAY['+25471234567', '+2547123456789', '+25078812345', '+250988123456', '+44791234567', '+4479123456789', '254712345678', '447912345678', '+256077212345', '+25677212345', '+999123456789', '+0772123456', '77212345678', '+']) i;
+SELECT pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.t('country: Kenyan number registered as digits', r ->> 'phone' = '254722000101') FROM public.staff_register_student('Made Up KE', NULL, '+254 722 000 101', 'AI', p_consent => true) r;
+SELECT pg_temp.t('country: Kenyan number without + refused', r ->> 'code' = 'bad_phone') FROM public.staff_register_student('Made Up KE2', NULL, '254722000102', 'AI', p_consent => true) r;
+SELECT pg_temp.t('country: Kenyan number one digit short refused', r ->> 'code' = 'bad_phone') FROM public.staff_register_student('Made Up KE3', NULL, '+25472200010', 'AI', p_consent => true) r;
+-- same last 9 digits as a Uganda number on the same list: two people, not one
+SELECT pg_temp.t('match: Uganda person added', (r ->> 'ok')::boolean) FROM public.op_save_person('{"name":"Ug Same","phone":"0722000303","consent":"Yes","_mode":"new"}') r;
+SELECT pg_temp.t('match: Kenyan person with the same last 9 digits is somebody else', (r ->> 'ok')::boolean) FROM public.op_save_person('{"name":"Ke Same","phone":"+254722000303","consent":"Yes","_mode":"new"}') r;
+SELECT pg_temp.t('match: the same Kenyan number twice is one person', NOT (r ->> 'ok')::boolean) FROM public.op_save_person('{"name":"Ke Again","phone":"+254 722 000 303","consent":"Yes","_mode":"new"}') r;
+SELECT pg_temp.t('upload: foreign only with +', (r ->> 'people_added')::int = 1 AND jsonb_array_length(r -> 'errors') = 1) FROM public.op_import('{"people":[{"_row":1,"name":"Up KE","phone":"+254722000401","consent":"Yes"},{"_row":2,"name":"Up KE2","phone":"254722000402","consent":"Yes"}]}') r;
+SELECT pg_temp.t('request: foreign person and landlord saved', (r ->> 'ok')::boolean) FROM public.op_save_request('{"type":"rent","name":"Q2","phone":"+254722000501","landlord_phone":"+250788000501"}') r;
+SELECT pg_temp.t('correct: a wrong number can become a foreign one', r ->> 'phone' = '211912000777') FROM public.staff_fix_phone('registration', '00000000-0000-0000-0000-000000000002', '+211 912 000 777') r;
+SELECT pg_temp.t('correct: a valid old foreign number is not on the list and cannot be swapped', r ->> 'code' = 'already_right') FROM public.staff_fix_phone('registration', '00000000-0000-0000-0000-000000000003', '0772000999') r;
+SELECT pg_temp.t('correct: an old foreign number that is not valid is on the list', (SELECT count(*) = 1 FROM jsonb_array_elements(public.staff_phone_fixes()) x WHERE x ->> 'name' = 'Bad Foreign'));
+RESET ROLE;
+SELECT pg_temp.t('match: both kept with their own key', array_agg(phone_key ORDER BY phone_key) = ARRAY['254722000303', '722000303']) FROM public.outreach_people WHERE name IN ('Ug Same', 'Ke Same');
+SELECT pg_temp.t('request: stored without +', phone = '254722000501' AND landlord_phone = '250788000501') FROM public.outreach_requests WHERE name = 'Q2';
+SELECT pg_temp.t('direct: bare foreign digits refused, with + stored as digits', pg_temp.refused($q$UPDATE public.staff_members SET phone = '254733000001' WHERE slug = 't3'$q$) AND NOT pg_temp.refused($q$UPDATE public.staff_members SET phone = '+254733000001' WHERE slug = 't3'$q$));
+SELECT pg_temp.t('direct: stored as digits', phone = '254733000001') FROM public.staff_members WHERE slug = 't3';
+SELECT pg_temp.as_user('00000000-0000-0000-0000-0000000000a2'); SET LOCAL ROLE authenticated;
+SELECT pg_temp.t('desk: foreign agent, same agent found again', a ->> 'phone' = '254733000002' AND public.sa_create_agent('Foreign Agent', '+254 733 000 002') ->> 'code' = 'exists') FROM public.sa_create_agent('Foreign Agent', '+254733000002') a;
+SELECT pg_temp.t('desk: Uganda agent with the same last 9 digits is new', (public.sa_create_agent('Ug Agent', '0733000002') ->> 'ok')::boolean);
+SELECT pg_temp.t('sign-in: foreign number saved', public.save_my_phone('+254733000003') ->> 'phone' = '254733000003');
+RESET ROLE; SELECT set_config('request.jwt.claims', '', true); SET LOCAL ROLE anon;
+SELECT pg_temp.t('agent link: foreign number saved', public.register_lead('L', 'l9@example.com', '+254722000901'));
+SELECT pg_temp.t('outreach form: foreign with + taken, without refused', NOT pg_temp.refused($q$SELECT public.submit_outreach_registration('{"id":"00000000-0000-0000-0000-00000000f009","title":"t","duration":"d","sections":{"outreach_record":{"full_name":"O","phone":"+254722000902"}}}')$q$) AND pg_temp.refused($q$SELECT public.submit_outreach_registration('{"id":"00000000-0000-0000-0000-00000000f008","sections":{"outreach_record":{"full_name":"O","phone":"254722000902"}}}')$q$));
+RESET ROLE;
+SELECT pg_temp.t('outreach form: stored without +', sections::jsonb #>> '{outreach_record,phone}' = '254722000902') FROM public.courses WHERE id::text = '00000000-0000-0000-0000-00000000f009';
+SELECT pg_temp.t('no stored number has a +', NOT EXISTS (SELECT 1 FROM public.staff_registrations WHERE phone LIKE '+%') AND NOT EXISTS (SELECT 1 FROM public.leads WHERE phone LIKE '+%') AND NOT EXISTS (SELECT 1 FROM public.outreach_people WHERE phone LIKE '+%'));
+SELECT pg_temp.t('dates: still none moved', NOT EXISTS (SELECT 1 FROM before b JOIN public.staff_registrations r USING (id) WHERE r.created_at <> b.created_at));
 
 SELECT CASE WHEN ok THEN 'PASS  ' ELSE 'FAIL  ' END || what FROM res ORDER BY n;
 SELECT count(*) FILTER (WHERE ok) || ' passed, ' || count(*) FILTER (WHERE NOT ok) || ' failed' FROM res;

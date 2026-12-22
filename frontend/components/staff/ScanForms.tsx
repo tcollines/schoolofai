@@ -4,7 +4,8 @@ import { BTN_PRIMARY, BTN_SECONDARY, MUTED } from '../learn/learnUi';
 import { LISTS, type Row } from '../../src/lib/outreachTemplate';
 import { importSheet, kampalaToday, scanForms, shrinkPhoto, type ScannedPerson } from '../../src/lib/outreachApi';
 import { registerStudent } from '../../src/lib/staffApi';
-import { tidyPhone, ugPhone } from '../../src/lib/ugPhone';
+import { fullPhone, phoneHelpShort, phoneKey, tidyPhone } from '../../src/lib/ugPhone';
+import PhoneField from '../PhoneField';
 import UgLocationPicker, { type UgPlace } from './UgLocationPicker';
 
 /**
@@ -15,7 +16,6 @@ import UgLocationPicker, { type UgPlace } from './UgLocationPicker';
 const INPUT = 'w-full h-[46px] rounded-[12px] border-2 border-transparent bg-panel dark:bg-night-3 px-3 text-[16px] lg:text-[15px] focus:outline-none focus:border-brand transition-colors';
 const LABEL = 'block text-[13px] font-bold mb-1.5';
 const MAX_PHOTOS = 8;
-const key9 = (p: string) => p.replace(/\D/g, '').slice(-9);
 
 interface Item extends ScannedPerson { keep: boolean; dup: boolean }
 interface Photo { id: string; mime: string; data: string; preview: string }
@@ -41,7 +41,7 @@ const ScanForms: React.FC<{ people: Row[]; agentName: string; onDone: (msg: stri
     const [register, setRegister] = useState(true);
     const [result, setResult] = useState<{ added: number; updated: number; registered: number; errors: string[] } | null>(null);
 
-    const onList = useMemo(() => new Set(people.map(p => key9(String(p.phone || ''))).filter(k => k.length === 9)), [people]);
+    const onList = useMemo(() => new Set(people.map(p => phoneKey(String(p.phone || ''))).filter(k => k.length >= 9)), [people]);
 
     const addPhotos = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const files = Array.from(e.target.files || []);
@@ -74,9 +74,9 @@ const ScanForms: React.FC<{ people: Row[]; agentName: string; onDone: (msg: stri
             if (!found.length) { setError('No names were found on these photos. Make sure the whole form is in the photo and it is not blurry.'); setBusy(null); return; }
             const seen = new Set<string>();
             setItems(found.map(p => {
-                const k = key9(p.phone);
-                const dup = (k.length === 9 && onList.has(k)) || (k.length === 9 && seen.has(k));
-                if (k.length === 9) seen.add(k);
+                const k = phoneKey(p.phone);
+                const dup = (k.length >= 9 && onList.has(k)) || (k.length >= 9 && seen.has(k));
+                if (k.length >= 9) seen.add(k);
                 return { ...p, phone: tidyPhone(p.phone), keep: !dup, dup };
             }));
         } catch (e) {
@@ -87,13 +87,13 @@ const ScanForms: React.FC<{ people: Row[]; agentName: string; onDone: (msg: stri
 
     const edit = (i: number, patch: Partial<Item>) => setItems(l => l ? l.map((x, j) => j === i ? { ...x, ...patch } : x) : l);
     const kept = items?.filter(x => x.keep) || [];
-    const problems = kept.filter(x => x.name.trim().length < 2 || !ugPhone(x.phone));
+    const problems = kept.filter(x => x.name.trim().length < 2 || !fullPhone(x.phone));
 
     const save = async () => {
         if (!items) return;
         setError(null);
         if (!kept.length) return setError('Tick at least one person to save.');
-        if (problems.length) return setError(`${problems.length} ticked ${problems.length === 1 ? 'row needs' : 'rows need'} a full name and a correct phone number (256 and 9 digits). Fix ${problems.length === 1 ? 'it' : 'them'} or untick ${problems.length === 1 ? 'it' : 'them'}.`);
+        if (problems.length) return setError(`${problems.length} ticked ${problems.length === 1 ? 'row needs' : 'rows need'} a full name and a correct phone number. Fix ${problems.length === 1 ? 'it' : 'them'} or untick ${problems.length === 1 ? 'it' : 'them'}.`);
         if (!consent) return setError('Choose whether these people agreed that Welile may contact them.');
         if (!date || date > kampalaToday()) return setError('Check the date on the forms. It cannot be empty or in the future.');
         setBusy('saving');
@@ -150,7 +150,7 @@ const ScanForms: React.FC<{ people: Row[]; agentName: string; onDone: (msg: stri
                 <p className={`m-0 text-sm ${MUTED}`}>Check every row against the paper. Fix any spelling or number, and untick anyone you do not want to save. Rows marked <b>Check</b> were hard to read.</p>
                 <ul className="m-0 p-0 list-none space-y-2">
                     {items.map((x, i) => {
-                        const bad = x.keep && (x.name.trim().length < 2 || !ugPhone(x.phone));
+                        const bad = x.keep && (x.name.trim().length < 2 || !fullPhone(x.phone));
                         return (
                             <li key={i} className={`rounded-[16px] p-3 border-2 ${x.keep ? (bad ? 'border-amber-400 bg-amber-50/60 dark:bg-amber-950/20' : 'border-transparent bg-panel/70 dark:bg-night-3/70') : 'border-transparent bg-panel/30 dark:bg-night-3/30 opacity-60'}`}>
                                 <div className="flex items-center gap-2 mb-2">
@@ -162,10 +162,10 @@ const ScanForms: React.FC<{ people: Row[]; agentName: string; onDone: (msg: stri
                                 </div>
                                 <div className="grid sm:grid-cols-[1.3fr_1fr_150px] gap-2">
                                     <input value={x.name} onChange={e => edit(i, { name: e.target.value })} aria-label="Full name" placeholder="Full name" className={INPUT} />
-                                    <input value={x.phone} onChange={e => edit(i, { phone: e.target.value })} aria-label="Phone" type="tel" inputMode="tel" placeholder="Phone" className={INPUT} />
+                                    <PhoneField value={x.phone} onChange={v => edit(i, { phone: v })} ariaLabel="Phone" className={INPUT} />
                                     <Toggle value={x.smartphone} onChange={v => edit(i, { smartphone: v })} label="Has smartphone" />
                                 </div>
-                                {x.keep && !ugPhone(x.phone) && <p className="m-0 mt-2 text-[13px] font-semibold text-amber-800 dark:text-amber-200">Phone needs 256 and then 9 digits, for example 256772123456.</p>}
+                                {x.keep && !fullPhone(x.phone) && <p className="m-0 mt-2 text-[13px] font-semibold text-amber-800 dark:text-amber-200">{phoneHelpShort(x.phone)}</p>}
                             </li>
                         );
                     })}

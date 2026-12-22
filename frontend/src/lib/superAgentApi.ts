@@ -52,7 +52,6 @@ export async function scanFormsFor(staff: string, images: { mime: string; data: 
 }
 
 export const kampalaToday = (): string => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Kampala' }).format(new Date());
-export const key9 = (p: string) => String(p || '').replace(/\D/g, '').slice(-9);
 
 // Add an agent who has no email or smartphone: name and phone only, no login
 export const createAgent = (name: string, phone: string) =>

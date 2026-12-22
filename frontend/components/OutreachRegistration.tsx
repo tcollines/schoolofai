@@ -1,3 +1,4 @@
+import PhoneField from './PhoneField';
 import React, { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { supabase } from '../src/lib/supabaseClient';
@@ -1705,16 +1706,13 @@ const OutreachRegistration: React.FC = () => {
                                                             {phoneValidation.formatLabel} {phoneValidation.valid ? '✓' : ''}
                                                         </span>
                                                     </div>
-                                                    <input
-                                                        type="tel"
-                                                        inputMode="tel"
-                                                        maxLength={16}
+                                                    <PhoneField
                                                         value={phone}
-                                                        onChange={(e) => {
-                                                            setPhone(sanitizePhoneInput(e.target.value));
+                                                        onChange={v => {
+                                                            setPhone(sanitizePhoneInput(v));
                                                             if (errors.phone) setErrors(prev => ({ ...prev, phone: '' }));
                                                         }}
-                                                        placeholder="256772123456"
+                                                        ariaLabel="Phone number"
                                                         className={`w-full px-4 py-3 rounded-[14px] bg-slate-50 dark:bg-slate-950 border ${
                                                             errors.phone
                                                                 ? 'border-red-500'
@@ -1873,18 +1871,15 @@ const OutreachRegistration: React.FC = () => {
                                                         )}
                                                     </div>
                                                     <div className="min-w-0">
-                                                        <input
-                                                            type="tel"
-                                                            inputMode="tel"
-                                                            maxLength={16}
-                                                            value={guardianPhone}
-                                                            onChange={(e) => {
-                                                                setGuardianPhone(sanitizePhoneInput(e.target.value));
-                                                                if (errors.guardianPhone) setErrors(prev => ({ ...prev, guardianPhone: '' }));
-                                                            }}
-                                                            placeholder={isGuardianRequired ? 'Guardian Phone (256 7XX XXX XXX) *' : 'Guardian Phone (Optional)'}
-                                                            className="w-full px-4 py-2.5 rounded-[14px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-medium focus:outline-none focus:border-violet-500"
-                                                        />
+                                                        <PhoneField
+                                                        value={guardianPhone}
+                                                        onChange={v => {
+                                                            setGuardianPhone(sanitizePhoneInput(v));
+                                                            if (errors.guardianPhone) setErrors(prev => ({ ...prev, guardianPhone: '' }));
+                                                        }}
+                                                        placeholder={isGuardianRequired ? 'Guardian Phone *' : 'Guardian Phone (Optional)'} ariaLabel="Guardian phone"
+                                                        className="w-full px-4 py-2.5 rounded-[14px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-medium focus:outline-none focus:border-violet-500"
+                                                    />
                                                         {errors.guardianPhone && (
                                                             <p className="text-xs text-red-500 mt-1">{errors.guardianPhone}</p>
                                                         )}

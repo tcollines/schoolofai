@@ -1,5 +1,5 @@
 import { supabase } from './supabaseClient';
-import { PHONE_HELP, ugPhone } from './ugPhone';
+import { fullPhone, phoneHelp, splitForeign } from './ugPhone';
 
 export const OUTREACH_QUEUE_KEY = 'outreach_pending_registrations';
 export const OUTREACH_LOCAL_CACHE_KEY = 'outreach_registrations_local_cache';
@@ -172,15 +172,16 @@ export function sanitizePhoneInput(raw: string): string {
 
 export function validateCleanPhone(raw: string): PhoneValidationResult {
     const digits = sanitizePhoneInput(raw).replace(/[^0-9]/g, '');
+    const foreign = splitForeign(raw);
     const maxDigits = digits.startsWith('0') ? 10 : digits.startsWith('7') ? 9 : 12;
-    const phone = ugPhone(raw);
+    const phone = fullPhone(raw);
     return {
         valid: !!phone,
         normalized: phone || '',
         digitCount: digits.length,
         maxDigits,
-        formatLabel: `${digits.length}/${maxDigits} digits`,
-        message: phone ? 'Valid Uganda phone number ✓' : PHONE_HELP
+        formatLabel: foreign && foreign.country.iso !== 'UG' ? foreign.country.name : `${digits.length}/${maxDigits} digits`,
+        message: phone ? 'Phone number is right ✓' : phoneHelp(raw)
     };
 }
 
@@ -876,7 +877,7 @@ export async function flushPendingOutreachRegistrations(): Promise<number> {
             };
 
             // An old entry with a wrong number is kept on this device and must not hold back the ones behind it
-            if (!ugPhone(item.phone)) continue;
+            if (!fullPhone(item.phone)) continue;
 
             try {
                 await insertOutreachRegistrationLive(payload);

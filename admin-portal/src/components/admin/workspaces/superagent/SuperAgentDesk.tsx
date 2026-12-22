@@ -4,10 +4,11 @@ import { AlertTriangle, ArrowLeft, Camera, ImagePlus, Check, Loader2, ScanLine, 
 import { Card, ErrorBox } from '../marketing/agentUi';
 import { LISTS, type Row } from '../../../../lib/outreachTemplate';
 import {
-    createAgent, fixPhoneFor, importFor, kampalaToday, key9, loadAgentRows, loadAgents, phoneFixesFor, registerFor, savePersonFor, scanFormsFor, shrinkPhoto,
+    createAgent, fixPhoneFor, importFor, kampalaToday, loadAgentRows, loadAgents, phoneFixesFor, registerFor, savePersonFor, scanFormsFor, shrinkPhoto,
     type PhoneFix, type SaAgent, type ScannedPerson
 } from '../../../../lib/superAgentApi';
-import { PHONE_HELP, PHONE_PLACEHOLDER, tidyPhone, ugPhone } from '../../../../lib/ugPhone';
+import { fullPhone, phoneHelp, phoneHelpShort, phoneKey, tidyPhone } from '../../../../lib/ugPhone';
+import PhoneField from '../../../PhoneField';
 import WrongNumbers from '../../WrongNumbers';
 import UgLocationPicker, { type UgPlace } from './UgLocationPicker';
 
@@ -52,8 +53,8 @@ const RegisterOne: React.FC<{ agent: SaAgent; onSaved: (msg: string) => void }> 
     const submit = async (e: React.FormEvent) => {
         e.preventDefault(); setError(null);
         if (f.name.trim().length < 2) return setError('Enter the full name.');
-        const phone = ugPhone(f.phone);
-        if (!phone) return setError(PHONE_HELP);
+        const phone = fullPhone(f.phone);
+        if (!phone) return setError(phoneHelp(f.phone));
         if (!f.consent) return setError('Tick that the person agreed that Welile may contact them.');
         setBusy(true);
         try {
@@ -77,7 +78,7 @@ const RegisterOne: React.FC<{ agent: SaAgent; onSaved: (msg: string) => void }> 
         <form onSubmit={submit} noValidate className="flex flex-col gap-4">
             <div><label htmlFor="sa-name" className={LABEL}>Full name *</label><input id="sa-name" value={f.name} onChange={e => set('name')(e.target.value)} autoComplete="off" className={INPUT} /></div>
             <div className="grid sm:grid-cols-2 gap-4">
-                <div><label htmlFor="sa-phone" className={LABEL}>Phone *</label><input id="sa-phone" type="tel" inputMode="tel" value={f.phone} onChange={e => set('phone')(e.target.value)} placeholder={PHONE_PLACEHOLDER} className={INPUT} /></div>
+                <div><label htmlFor="sa-phone" className={LABEL}>Phone *</label><PhoneField id="sa-phone" value={f.phone} onChange={v => set('phone')(v)} className={INPUT} /></div>
                 <div><label htmlFor="sa-email" className={LABEL}>Email (if they have one)</label><input id="sa-email" type="email" value={f.email} onChange={e => set('email')(e.target.value)} className={INPUT} /></div>
             </div>
             <UgLocationPicker idPrefix="sa" value={place} onChange={setPlace} selectClass={INPUT} labelClass={LABEL} />
@@ -116,7 +117,7 @@ const ScanFor: React.FC<{ agent: SaAgent; listed: Row[]; onSaved: (msg: string) 
     const [date, setDate] = useState(kampalaToday());
     const [place, setPlace] = useState<UgPlace>({ district: '', sub_county: '', village: '' });
     const [register, setRegister] = useState(true);
-    const onList = useMemo(() => new Set(listed.map(p => key9(String(p.phone || ''))).filter(k => k.length === 9)), [listed]);
+    const onList = useMemo(() => new Set(listed.map(p => phoneKey(String(p.phone || ''))).filter(k => k.length >= 9)), [listed]);
 
     const addPhotos = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const files = Array.from(e.target.files || []); e.target.value = '';
@@ -139,20 +140,20 @@ const ScanFor: React.FC<{ agent: SaAgent; listed: Row[]; onSaved: (msg: string) 
             if (!found.length) setError('No names were found on these photos. Make sure the whole form is in the photo and it is not blurry.');
             else {
                 const seen = new Set<string>();
-                setItems(found.map(p => { const k = key9(p.phone); const dup = k.length === 9 && (onList.has(k) || seen.has(k)); if (k.length === 9) seen.add(k); return { ...p, phone: tidyPhone(p.phone), keep: !dup, dup }; }));
+                setItems(found.map(p => { const k = phoneKey(p.phone); const dup = k.length >= 9 && (onList.has(k) || seen.has(k)); if (k.length >= 9) seen.add(k); return { ...p, phone: tidyPhone(p.phone), keep: !dup, dup }; }));
             }
         } catch (e) { setError(e instanceof Error ? e.message : 'Could not read the photos.'); }
         setBusy(null);
     };
     const edit = (i: number, patch: Partial<Item>) => setItems(l => l ? l.map((x, j) => j === i ? { ...x, ...patch } : x) : l);
     const kept = items?.filter(x => x.keep) || [];
-    const bad = (x: Item) => x.name.trim().length < 2 || !ugPhone(x.phone);
+    const bad = (x: Item) => x.name.trim().length < 2 || !fullPhone(x.phone);
 
     const save = async () => {
         setError(null);
         if (!kept.length) return setError('Tick at least one person to save.');
         const n = kept.filter(bad).length;
-        if (n) return setError(`${n} ticked ${n === 1 ? 'row needs' : 'rows need'} a full name and a correct phone number (256 and 9 digits). Fix ${n === 1 ? 'it' : 'them'} or untick ${n === 1 ? 'it' : 'them'}.`);
+        if (n) return setError(`${n} ticked ${n === 1 ? 'row needs' : 'rows need'} a full name and a correct phone number. Fix ${n === 1 ? 'it' : 'them'} or untick ${n === 1 ? 'it' : 'them'}.`);
         if (!consent) return setError('Choose whether these people agreed that Welile may contact them.');
         if (!date || date > kampalaToday()) return setError('Check the date on the forms. It cannot be empty or in the future.');
         setBusy('saving');
@@ -195,10 +196,10 @@ const ScanFor: React.FC<{ agent: SaAgent; listed: Row[]; onSaved: (msg: string) 
                         </div>
                         <div className="grid sm:grid-cols-[1.3fr_1fr_150px] gap-2">
                             <input value={x.name} onChange={e => edit(i, { name: e.target.value })} aria-label="Full name" placeholder="Full name" className={`${INPUT} !bg-white dark:!bg-night-2`} />
-                            <input value={x.phone} onChange={e => edit(i, { phone: e.target.value })} aria-label="Phone" type="tel" inputMode="tel" placeholder="Phone" className={`${INPUT} !bg-white dark:!bg-night-2`} />
+                            <PhoneField value={x.phone} onChange={v => edit(i, { phone: v })} ariaLabel="Phone" className={`${INPUT} !bg-white dark:!bg-night-2`} />
                             <YesNo value={x.smartphone} onChange={v => edit(i, { smartphone: v })} label="Has smartphone" />
                         </div>
-                        {x.keep && !ugPhone(x.phone) && <p className="m-0 mt-2 text-[13px] font-semibold text-amber-800 dark:text-amber-200">Phone needs 256 and then 9 digits, for example 256772123456.</p>}
+                        {x.keep && !fullPhone(x.phone) && <p className="m-0 mt-2 text-[13px] font-semibold text-amber-800 dark:text-amber-200">{phoneHelpShort(x.phone)}</p>}
                     </li>
                 ))}
             </ul>
@@ -271,8 +272,8 @@ const AddAgent: React.FC<{ onAdded: (staffId: string) => void; onCancel: () => v
     const submit = async (e: React.FormEvent) => {
         e.preventDefault(); setError(null); setExisting(null);
         if (name.trim().length < 3) return setError("Enter the agent's full name.");
-        const clean = ugPhone(phone);
-        if (!clean) return setError(PHONE_HELP);
+        const clean = fullPhone(phone);
+        if (!clean) return setError(phoneHelp(phone));
         setBusy(true);
         try {
             const r = await createAgent(name.trim(), clean);
@@ -289,7 +290,7 @@ const AddAgent: React.FC<{ onAdded: (staffId: string) => void; onCancel: () => v
                 <p className={`m-0 text-[13px] ${MUTED}`}>For an agent with no email or smartphone. They get an agent code but no login. You then register people for them here.</p>
             </div>
             <div><label htmlFor="na-name" className={LABEL}>Agent's full name *</label><input id="na-name" value={name} onChange={e => setName(e.target.value)} autoComplete="off" className={INPUT} /></div>
-            <div><label htmlFor="na-phone" className={LABEL}>Agent's phone *</label><input id="na-phone" type="tel" inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder={PHONE_PLACEHOLDER} className={INPUT} /></div>
+            <div><label htmlFor="na-phone" className={LABEL}>Agent's phone *</label><PhoneField id="na-phone" value={phone} onChange={v => setPhone(v)} className={INPUT} /></div>
             <Err text={error} />
             {existing && <button type="button" onClick={() => onAdded(existing)} className={`${SECONDARY} w-full`}>Register for that agent instead</button>}
             <div className="flex gap-2">

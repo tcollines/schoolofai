@@ -2,6 +2,7 @@
 // There are 3 physical lessons at HQ. Together they cover the same 6 modules taught online.
 // A mark belongs to a person even when they have no email: we match a mark to a person by the roster key,
 // or the same email, or the same phone (compared on the last 9 digits).
+import { phoneKey } from './ugPhone';
 import { supabaseClient } from './supabaseClient';
 import { invalidatePeople } from './peopleCache';
 
@@ -32,7 +33,7 @@ export type LessonsFor = (p: PersonRef) => number[];
 
 export const lastDigits = (p?: string | null) => {
     const d = (p || '').replace(/\D/g, '');
-    return d.length >= 7 ? d.slice(-9) : '';
+    return d.length >= 7 ? phoneKey(d) : '';
 };
 export const normEmail = (e?: string | null) => (e || '').trim().toLowerCase();
 

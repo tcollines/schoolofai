@@ -18,6 +18,29 @@ DROP FUNCTION IF EXISTS public.staff_phone_fixes(), public.staff_fix_phone(text,
 DROP FUNCTION IF EXISTS public._fix_phone(uuid, text, uuid, text), public._phone_fixes(uuid), public._phone_rekey(text, text);
 
 
+CREATE OR REPLACE FUNCTION public._op_key(p_phone text)
+ RETURNS text
+ LANGUAGE sql
+ IMMUTABLE
+AS $function$
+    SELECT CASE WHEN length(d) >= 9 THEN right(d, 9) END FROM (SELECT regexp_replace(coalesce(p_phone, ''), '\D', '', 'g') AS d) x
+$function$;
+
+CREATE OR REPLACE FUNCTION public._hq_find_enrolment(p_course text, p_key text, p_email text, p_phone text)
+ RETURNS uuid
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+    SELECT e.id FROM public.hq_enrolments e
+     WHERE e.course_slug = p_course
+       AND (e.person_key = trim(p_key)
+            OR (nullif(lower(trim(coalesce(p_email, ''))), '') IS NOT NULL AND e.email = lower(trim(p_email)))
+            OR (length(regexp_replace(coalesce(p_phone, ''), '\D', '', 'g')) >= 9
+                AND right(regexp_replace(coalesce(e.phone, ''), '\D', '', 'g'), 9) = right(regexp_replace(p_phone, '\D', '', 'g'), 9)))
+     ORDER BY e.enrolled_at LIMIT 1;
+$function$;
+
 DROP FUNCTION IF EXISTS public.staff_register_student(text, text, text, text, text, text, text, boolean, text, date, timestamptz);
 CREATE OR REPLACE FUNCTION public.staff_register_student(p_name text, p_email text, p_phone text, p_course_title text, p_course_slug text DEFAULT NULL::text, p_campaign text DEFAULT NULL::text, p_notes text DEFAULT NULL::text, p_consent boolean DEFAULT false, p_location text DEFAULT NULL::text)
  RETURNS jsonb
@@ -647,7 +670,10 @@ begin
 end;
 $function$;
 
+-- Foreign numbers go back to the old matching key, except where that would collide with somebody else on the same list
+UPDATE public.outreach_people o SET phone_key = right(o.phone_key, 9) WHERE length(o.phone_key) > 9
+   AND NOT EXISTS (SELECT 1 FROM public.outreach_people x WHERE x.staff_id = o.staff_id AND x.id <> o.id AND right(x.phone_key, 9) = right(o.phone_key, 9));
 DROP FUNCTION IF EXISTS public._wrong_phone(text), public._phone_guard(), public._registered_date_guard(), public._reg_time(date, timestamptz),
-    public._foreign_phone(text), public._ug_phone_help(), public._ug_phone(text);
+    public._in_phone(text), public._stored_phone(text), public._intl_phone(text), public._foreign_phone(text), public._phone_countries(), public._ug_phone_help(), public._ug_phone(text);
 NOTIFY pgrst, 'reload schema';
 COMMIT;
