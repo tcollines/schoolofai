@@ -26,6 +26,10 @@ export interface StaffStudent {
     items_done: number;
     last_active: string | null;
     completed: boolean;
+    /** How the person came in: scanned paper form, typed in, or the agent's link. Older servers leave it out. */
+    source?: 'paper' | 'typed' | 'link';
+    /** Desk user who entered it for the agent (super agent), if any. */
+    entered_by?: string | null;
 }
 export interface LeaderRow { id: string; display_name: string; registered?: number; signups: number; started?: number; completed: number; points: number; is_me: boolean; }
 
