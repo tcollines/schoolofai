@@ -593,11 +593,11 @@ const LandingPage: React.FC<LandingPageProps> = ({ onLoginClick, onSignupClick, 
                 </section>
 
                 {/* FEATURES */}
-                <section id="features" className="scroll-mt-24 grid grid-cols-1 lg:grid-cols-[1.3fr_1fr] gap-4">
+                <section id="features" className="scroll-mt-24 grid grid-cols-1 gap-4">
                     <div className="bg-white dark:bg-night-2 rounded-[32px] p-6 sm:p-9">
                         <p className="m-0 text-[13px] font-extrabold tracking-[0.14em] uppercase text-brand dark:text-violet-300">The platform</p>
                         <h2 className="mt-2 mb-0 text-[28px] sm:text-[34px] font-extrabold tracking-[-0.03em] leading-tight">Everything you need to keep going after the free course.</h2>
-                        <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                             {features.map(f => (
                                 <div key={f.title} className="rounded-[20px] bg-panel dark:bg-night-3/60 p-4">
                                     <span className={`w-10 h-10 rounded-[12px] inline-flex items-center justify-center ${f.tone}`}><f.icon size={19} /></span>
@@ -614,11 +614,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onLoginClick, onSignupClick, 
                         </div>
                     </div>
                     <div className="relative overflow-hidden bg-lime-200 text-night rounded-[32px] p-6 sm:p-9 flex flex-col">
-                        <p className="m-0 text-[13px] font-extrabold tracking-[0.14em] uppercase text-lime-900">Your instructor</p>
-                        <img src="/instructor/timothy.webp" alt="Timothy Christian Waniaye" className="mt-5 w-[150px] h-[150px] rounded-full object-cover border-[6px] border-white" loading="lazy" />
-                        <h2 className="mt-5 mb-0 text-[28px] font-extrabold tracking-[-0.02em] leading-tight">Timothy Christian Waniaye</h2>
-                        <p className="mt-1.5 mb-0 text-[14px] font-semibold text-lime-900">Welile School of AI · teaches the videos and live classes</p>
-                        <p className="mt-6 mb-2 text-[12px] font-extrabold tracking-[0.12em] uppercase text-lime-900">Made for</p>
+                        <p className="m-0 mb-2 text-[12px] font-extrabold tracking-[0.12em] uppercase text-lime-900">Made for</p>
                         <ul className="m-0 p-0 list-none flex flex-wrap gap-2">
                             {['Students and school leavers', 'Job seekers and freelancers', 'Small business owners', 'Anyone curious, no tech background'].map(t => (
                                 <li key={t} className="px-3 py-2 rounded-[12px] bg-white/70 text-[13px] font-bold">{t}</li>
