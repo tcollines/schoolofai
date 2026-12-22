@@ -25,6 +25,16 @@ import { PRESENTATIONS_TRANSCRIPTS } from './presentationsCourseTranscripts';
 import { BUSINESS_PLAN_TRANSCRIPTS } from './businessPlanCourseTranscripts';
 import { CUSTOMER_SERVICE_TRANSCRIPTS } from './customerServiceCourseTranscripts';
 import { EARN_WITH_AI_TRANSCRIPTS } from './earnWithAiCourseTranscripts';
+import { AI_TOOLS_TRANSCRIPTS } from './aiToolsCourseTranscripts';
+import { CLINICS_TRANSCRIPTS } from './clinicsCourseTranscripts';
+import { FAMILY_EVENTS_TRANSCRIPTS } from './familyEventsCourseTranscripts';
+import { POSTERS_TRANSCRIPTS } from './postersCourseTranscripts';
+import { GRANTS_TRANSCRIPTS } from './grantsCourseTranscripts';
+import { ACCOUNTANTS_TRANSCRIPTS } from './accountantsCourseTranscripts';
+import { LEGAL_ASSISTANTS_TRANSCRIPTS } from './legalAssistantsCourseTranscripts';
+import { JOURNALISTS_TRANSCRIPTS } from './journalistsCourseTranscripts';
+import { WEBSITE_TRANSCRIPTS } from './websiteCourseTranscripts';
+import { AUTOMATE_TRANSCRIPTS } from './automateCourseTranscripts';
 
 export const TRANSCRIPTS: Record<string, string[]> = {
     "m0-l1": [
@@ -846,4 +856,5 @@ export const TRANSCRIPTS: Record<string, string[]> = {
 export const getTranscript = (itemId: string): string[] | undefined => TRANSCRIPTS[itemId] ?? GEMINI_TRANSCRIPTS[itemId] ?? DIGITAL_TRANSCRIPTS[itemId]
     ?? CHATGPT_TRANSCRIPTS[itemId] ?? META_AI_TRANSCRIPTS[itemId] ?? DIGITAL_MARKETING_TRANSCRIPTS[itemId] ?? STAY_SAFE_TRANSCRIPTS[itemId] ?? GET_HIRED_TRANSCRIPTS[itemId] ?? STUDY_SMARTER_TRANSCRIPTS[itemId] ?? SMALL_BUSINESS_TRANSCRIPTS[itemId]
     ?? TEACHERS_TRANSCRIPTS[itemId] ?? FARMING_TRANSCRIPTS[itemId] ?? FAMILY_MONEY_TRANSCRIPTS[itemId] ?? OFFICE_SKILLS_TRANSCRIPTS[itemId] ?? SHORT_VIDEOS_TRANSCRIPTS[itemId]
-    ?? SMARTPHONE_TRANSCRIPTS[itemId] ?? HEALTHY_FAMILY_TRANSCRIPTS[itemId] ?? PARENTS_TRANSCRIPTS[itemId] ?? LETTERS_FORMS_TRANSCRIPTS[itemId] ?? ESSAYS_RESEARCH_TRANSCRIPTS[itemId] ?? LANGUAGES_TRANSCRIPTS[itemId] ?? PRESENTATIONS_TRANSCRIPTS[itemId] ?? BUSINESS_PLAN_TRANSCRIPTS[itemId] ?? CUSTOMER_SERVICE_TRANSCRIPTS[itemId] ?? EARN_WITH_AI_TRANSCRIPTS[itemId];
+    ?? SMARTPHONE_TRANSCRIPTS[itemId] ?? HEALTHY_FAMILY_TRANSCRIPTS[itemId] ?? PARENTS_TRANSCRIPTS[itemId] ?? LETTERS_FORMS_TRANSCRIPTS[itemId] ?? ESSAYS_RESEARCH_TRANSCRIPTS[itemId] ?? LANGUAGES_TRANSCRIPTS[itemId] ?? PRESENTATIONS_TRANSCRIPTS[itemId] ?? BUSINESS_PLAN_TRANSCRIPTS[itemId] ?? CUSTOMER_SERVICE_TRANSCRIPTS[itemId] ?? EARN_WITH_AI_TRANSCRIPTS[itemId]
+    ?? AI_TOOLS_TRANSCRIPTS[itemId] ?? CLINICS_TRANSCRIPTS[itemId] ?? FAMILY_EVENTS_TRANSCRIPTS[itemId] ?? POSTERS_TRANSCRIPTS[itemId] ?? GRANTS_TRANSCRIPTS[itemId] ?? ACCOUNTANTS_TRANSCRIPTS[itemId] ?? LEGAL_ASSISTANTS_TRANSCRIPTS[itemId] ?? JOURNALISTS_TRANSCRIPTS[itemId] ?? WEBSITE_TRANSCRIPTS[itemId] ?? AUTOMATE_TRANSCRIPTS[itemId];

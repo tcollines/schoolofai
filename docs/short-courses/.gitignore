@@ -18,3 +18,13 @@ presentations/migration.sql
 business-plan/migration.sql
 customer-service/migration.sql
 earn-with-ai/migration.sql
+ai-tools/migration.sql
+clinics/migration.sql
+family-events/migration.sql
+posters/migration.sql
+grants/migration.sql
+accountants/migration.sql
+legal-assistants/migration.sql
+journalists/migration.sql
+website/migration.sql
+automate/migration.sql
