@@ -27,6 +27,7 @@ const FrontDeskWalkIn: React.FC<{ data: FrontDeskData; prefill?: Prefill | null;
     const [slug, setSlug] = useState('');
     const [name, setName] = useState(prefill?.name || '');
     const [phone, setPhone] = useState(prefill?.phone || '');
+    const [phoneLeft, setPhoneLeft] = useState(false); // they have moved on from the phone box, so a wrong number can be pointed out
     const [email, setEmail] = useState(prefill?.email || '');
     const [location, setLocation] = useState('');
     const [start, setStart] = useState(today());
@@ -72,7 +73,7 @@ const FrontDeskWalkIn: React.FC<{ data: FrontDeskData; prefill?: Prefill | null;
     const phoneOk = !!ugPhone(phone) || (!!person && digits !== '' && digits === String(person.phone || '').replace(/\D/g, ''));
     const ready = name.trim().length > 1 && phoneOk && !busy && !thisEnrol && (!differentName || confirmDiff);
 
-    const reset = () => { setName(''); setPhone(''); setEmail(''); setLocation(''); setIntake(''); setLessons([]); setNote(''); setPaid(''); setStart(today()); setConfirmDiff(false); setError(null); setDone(null); setFee(course && course.fee_ugx > 0 ? String(course.fee_ugx) : ''); };
+    const reset = () => { setName(''); setPhone(''); setPhoneLeft(false); setEmail(''); setLocation(''); setIntake(''); setLessons([]); setNote(''); setPaid(''); setStart(today()); setConfirmDiff(false); setError(null); setDone(null); setFee(course && course.fee_ugx > 0 ? String(course.fee_ugx) : ''); };
     const toggle = (n: number) => setLessons(l => (l.includes(n) ? l.filter(x => x !== n) : [...l, n].sort((a, b) => a - b)));
 
     const submit = async (e: React.FormEvent) => {
@@ -133,8 +134,8 @@ const FrontDeskWalkIn: React.FC<{ data: FrontDeskData; prefill?: Prefill | null;
             </div>
 
             <label className="block"><span className={label}>Full name *</span><input value={name} onChange={e => setName(e.target.value)} className={input} autoComplete="off" required /></label>
-            <label className="block"><span className={label}>Phone *</span><input value={phone} onChange={e => setPhone(e.target.value)} className={input} inputMode="tel" autoComplete="off" placeholder={PHONE_PLACEHOLDER} required />
-                {digits.length >= 9 && !phoneOk && <span role="alert" className="block mt-1 text-sm text-red-700 dark:text-red-300">{PHONE_HELP}</span>}</label>
+            <label className="block"><span className={label}>Phone *</span><input value={phone} onChange={e => setPhone(e.target.value)} onBlur={() => setPhoneLeft(true)} className={input} inputMode="tel" autoComplete="off" placeholder={PHONE_PLACEHOLDER} required />
+                {(phoneLeft || digits.length >= 9) && !phoneOk && <span role="alert" className="block mt-1 text-sm text-red-700 dark:text-red-300">{PHONE_HELP}</span>}</label>
             <label className="block">
                 <span className={label}>Email (optional)</span>
                 <input value={email} onChange={e => setEmail(e.target.value)} className={input} inputMode="email" autoComplete="off" placeholder="name@example.com" />

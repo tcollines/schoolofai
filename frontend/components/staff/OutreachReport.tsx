@@ -65,7 +65,7 @@ const Drawer: React.FC<{ title: string; onClose: () => void; children: React.Rea
         return () => { window.removeEventListener('keydown', k); document.body.style.overflow = ''; };
     }, [onClose]);
     return (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
+        <div className="fixed inset-0 !m-0 z-50 flex items-end sm:items-center justify-center bg-black/40" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
             <div className="bg-white dark:bg-night-2 w-full sm:max-w-[680px] max-h-[92vh] overflow-y-auto rounded-t-[26px] sm:rounded-[26px] p-5 sm:p-7" onClick={e => e.stopPropagation()}>
                 <div className="flex items-center justify-between gap-3 mb-4">
                     <h2 className="m-0 text-[20px] font-extrabold tracking-[-0.02em]">{title}</h2>

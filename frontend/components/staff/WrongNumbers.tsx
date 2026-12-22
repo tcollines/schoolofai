@@ -50,7 +50,7 @@ function WrongNumbers<T extends WrongNumber>({ items, title, onFix, onFixed, onR
                         <div className="flex items-center gap-3">
                             <div className="flex-1 min-w-0">
                                 <p className="m-0 text-[15px] font-bold break-words">{x.name}</p>
-                                <p className="m-0 text-[13px] text-[#6B6680] dark:text-slate-400 break-words"><span className="font-semibold text-red-700 dark:text-red-300">{x.phone}</span>{x.registered_on ? ` · ${dayText(x.registered_on)}` : ''}</p>
+                                <p className="m-0 text-[13px] text-[#6B6680] dark:text-slate-400 break-words"><span className="font-semibold text-red-700 dark:text-red-300">{x.phone}</span>{x.registered_on ? <> · <span className="whitespace-nowrap">{dayText(x.registered_on)}</span></> : null}</p>
                             </div>
                             {open !== x.id && <button type="button" onClick={() => start(x)} className="press shrink-0 min-h-[44px] px-4 rounded-[14px] bg-brand text-white text-[13px] font-bold inline-flex items-center gap-2 border-0 cursor-pointer"><Pencil size={14} /> Correct number</button>}
                         </div>
