@@ -1708,13 +1708,13 @@ const OutreachRegistration: React.FC = () => {
                                                     <input
                                                         type="tel"
                                                         inputMode="tel"
-                                                        maxLength={phone.startsWith('+') ? 13 : 10}
+                                                        maxLength={16}
                                                         value={phone}
                                                         onChange={(e) => {
                                                             setPhone(sanitizePhoneInput(e.target.value));
                                                             if (errors.phone) setErrors(prev => ({ ...prev, phone: '' }));
                                                         }}
-                                                        placeholder="0772123456"
+                                                        placeholder="256772123456"
                                                         className={`w-full px-4 py-3 rounded-[14px] bg-slate-50 dark:bg-slate-950 border ${
                                                             errors.phone
                                                                 ? 'border-red-500'
@@ -1876,13 +1876,13 @@ const OutreachRegistration: React.FC = () => {
                                                         <input
                                                             type="tel"
                                                             inputMode="tel"
-                                                            maxLength={guardianPhone.startsWith('+') ? 13 : 10}
+                                                            maxLength={16}
                                                             value={guardianPhone}
                                                             onChange={(e) => {
                                                                 setGuardianPhone(sanitizePhoneInput(e.target.value));
                                                                 if (errors.guardianPhone) setErrors(prev => ({ ...prev, guardianPhone: '' }));
                                                             }}
-                                                            placeholder={isGuardianRequired ? 'Guardian Phone (07XXXXXXXX) *' : 'Guardian Phone (Optional)'}
+                                                            placeholder={isGuardianRequired ? 'Guardian Phone (256 7XX XXX XXX) *' : 'Guardian Phone (Optional)'}
                                                             className="w-full px-4 py-2.5 rounded-[14px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-medium focus:outline-none focus:border-violet-500"
                                                         />
                                                         {errors.guardianPhone && (

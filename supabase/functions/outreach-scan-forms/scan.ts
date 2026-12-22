@@ -44,7 +44,7 @@ export function cleanPeople(raw: unknown): ScannedPerson[] {
             sex: ['F', 'M'].includes(String(r.sex)) ? String(r.sex) : 'Unknown',
             district: s(r.district, 60), village: s(r.village, 80), occupation: s(r.occupation, 60),
             photo: Number(r.photo) || 1,
-            unclear: !!r.unclear || phone.includes('?') || (phone.replace(/\D/g, '').length > 0 && phone.replace(/\D/g, '').length < 9),
+            unclear: !!r.unclear || phone.includes('?') || (phone !== '' && !/^((\+?256|0)[1-9]\d{8}|7\d{8})$/.test(phone)),   // not a full Uganda number
         };
     }).filter(p => p.name.length >= 2 || p.phone.replace(/\D/g, '').length >= 9);
 }

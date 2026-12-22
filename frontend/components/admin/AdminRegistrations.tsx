@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { supabaseClient } from '../../src/lib/supabaseClient';
+import { PHONE_HELP, ugPhone } from '../../src/lib/ugPhone';
 import {
     Users,
     Sparkles,
@@ -717,13 +718,15 @@ const AdminRegistrations: React.FC = () => {
         e.preventDefault();
         const trimmed = newStaffName.trim();
         if (!trimmed) return;
+        const staffPhone = ugPhone(newStaffPhone);
+        if (newStaffPhone.trim() && !staffPhone) { window.alert(PHONE_HELP); return; }
         const codeNum = String(staffRoster.length + 1).padStart(3, '0');
         const newMember: OutreachStaffMember = {
             id: `stf-${Date.now()}`,
             name: trimmed,
             staffCode: `WSI-STF-${codeNum}`,
             role: newStaffRole.trim() || 'Outreach Mobilizer',
-            phone: newStaffPhone.trim() || undefined,
+            phone: staffPhone || undefined,
             isActive: true
         };
         const filtered = staffRoster.filter(s => s.name.toLowerCase() !== trimmed.toLowerCase());
@@ -3483,9 +3486,9 @@ const AdminRegistrations: React.FC = () => {
                                 <input
                                     type="tel"
                                     value={newStaffPhone}
-                                    onChange={(e) => setNewStaffPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                                    placeholder="Phone (Optional, max 10 digits)"
-                                    maxLength={10}
+                                    onChange={(e) => setNewStaffPhone(e.target.value.slice(0, 16))}
+                                    placeholder="Phone (optional), 256 7XX XXX XXX"
+                                    maxLength={16}
                                     className="flex-1 p-2.5 bg-white dark:bg-night-2 rounded-[14px] text-xs"
                                 />
                                 <button

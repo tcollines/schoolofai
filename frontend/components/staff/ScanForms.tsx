@@ -4,6 +4,7 @@ import { BTN_PRIMARY, BTN_SECONDARY, MUTED } from '../learn/learnUi';
 import { LISTS, type Row } from '../../src/lib/outreachTemplate';
 import { importSheet, kampalaToday, scanForms, shrinkPhoto, type ScannedPerson } from '../../src/lib/outreachApi';
 import { registerStudent } from '../../src/lib/staffApi';
+import { tidyPhone, ugPhone } from '../../src/lib/ugPhone';
 import UgLocationPicker, { type UgPlace } from './UgLocationPicker';
 
 /**
@@ -76,7 +77,7 @@ const ScanForms: React.FC<{ people: Row[]; agentName: string; onDone: (msg: stri
                 const k = key9(p.phone);
                 const dup = (k.length === 9 && onList.has(k)) || (k.length === 9 && seen.has(k));
                 if (k.length === 9) seen.add(k);
-                return { ...p, keep: !dup, dup };
+                return { ...p, phone: tidyPhone(p.phone), keep: !dup, dup };
             }));
         } catch (e) {
             setError(e instanceof Error ? e.message : 'Could not read the photos.');
@@ -86,18 +87,19 @@ const ScanForms: React.FC<{ people: Row[]; agentName: string; onDone: (msg: stri
 
     const edit = (i: number, patch: Partial<Item>) => setItems(l => l ? l.map((x, j) => j === i ? { ...x, ...patch } : x) : l);
     const kept = items?.filter(x => x.keep) || [];
-    const problems = kept.filter(x => x.name.trim().length < 2 || key9(x.phone).length < 9 || x.phone.includes('?'));
+    const problems = kept.filter(x => x.name.trim().length < 2 || !ugPhone(x.phone));
 
     const save = async () => {
         if (!items) return;
         setError(null);
         if (!kept.length) return setError('Tick at least one person to save.');
-        if (problems.length) return setError(`${problems.length} ticked ${problems.length === 1 ? 'row needs' : 'rows need'} a full name and a complete phone number. Fix ${problems.length === 1 ? 'it' : 'them'} or untick ${problems.length === 1 ? 'it' : 'them'}.`);
+        if (problems.length) return setError(`${problems.length} ticked ${problems.length === 1 ? 'row needs' : 'rows need'} a full name and a correct phone number (256 and 9 digits). Fix ${problems.length === 1 ? 'it' : 'them'} or untick ${problems.length === 1 ? 'it' : 'them'}.`);
         if (!consent) return setError('Choose whether these people agreed that Welile may contact them.');
+        if (!date || date > kampalaToday()) return setError('Check the date on the forms. It cannot be empty or in the future.');
         setBusy('saving');
         try {
             const rows: Row[] = kept.map(x => ({
-                name: x.name.trim(), phone: x.phone.trim(), smartphone: x.smartphone, sex: x.sex, occupation: LISTS.occupation.includes(x.occupation) ? x.occupation : '',
+                name: x.name.trim(), phone: tidyPhone(x.phone), smartphone: x.smartphone, sex: x.sex, occupation: LISTS.occupation.includes(x.occupation) ? x.occupation : '',
                 consent, channel, first_reached_on: date, reached_by: agentName,
                 district: place.district || x.district, sub_county: place.sub_county, village: place.village || x.village,
             }));
@@ -112,7 +114,7 @@ const ScanForms: React.FC<{ people: Row[]; agentName: string; onDone: (msg: stri
                     const x = rows[i];
                     const res = await registerStudent({
                         name: String(x.name), email: '', phone: String(x.phone), courseTitle: 'AI Fundamentals (free)', courseSlug: 'ai-fundamentals',
-                        campaign: 'paper-form', notes: 'From a scanned paper form', location: where || String(x.district || x.village || ''), consent: true,
+                        campaign: 'paper-form', notes: 'From a scanned paper form', location: where || String(x.district || x.village || ''), consent: true, registeredOn: date,
                     }).catch(() => ({ ok: false, message: 'Could not register' } as { ok: boolean; message?: string; code?: string }));
                     if (res.ok) registered++;
                     // someone already registered or with an account is fine: they are on the list either way
@@ -148,7 +150,7 @@ const ScanForms: React.FC<{ people: Row[]; agentName: string; onDone: (msg: stri
                 <p className={`m-0 text-sm ${MUTED}`}>Check every row against the paper. Fix any spelling or number, and untick anyone you do not want to save. Rows marked <b>Check</b> were hard to read.</p>
                 <ul className="m-0 p-0 list-none space-y-2">
                     {items.map((x, i) => {
-                        const bad = x.keep && (x.name.trim().length < 2 || key9(x.phone).length < 9 || x.phone.includes('?'));
+                        const bad = x.keep && (x.name.trim().length < 2 || !ugPhone(x.phone));
                         return (
                             <li key={i} className={`rounded-[16px] p-3 border-2 ${x.keep ? (bad ? 'border-amber-400 bg-amber-50/60 dark:bg-amber-950/20' : 'border-transparent bg-panel/70 dark:bg-night-3/70') : 'border-transparent bg-panel/30 dark:bg-night-3/30 opacity-60'}`}>
                                 <div className="flex items-center gap-2 mb-2">
@@ -163,6 +165,7 @@ const ScanForms: React.FC<{ people: Row[]; agentName: string; onDone: (msg: stri
                                     <input value={x.phone} onChange={e => edit(i, { phone: e.target.value })} aria-label="Phone" type="tel" inputMode="tel" placeholder="Phone" className={INPUT} />
                                     <Toggle value={x.smartphone} onChange={v => edit(i, { smartphone: v })} label="Has smartphone" />
                                 </div>
+                                {x.keep && !ugPhone(x.phone) && <p className="m-0 mt-2 text-[13px] font-semibold text-amber-800 dark:text-amber-200">Phone needs 256 and then 9 digits, for example 256772123456.</p>}
                             </li>
                         );
                     })}

@@ -7,13 +7,14 @@ import { BTN_PRIMARY, BTN_SECONDARY, CARD, MUTED } from '../learn/learnUi';
 import type { StaffProfile } from '../../src/lib/staffApi';
 import UgLocationPicker from './UgLocationPicker';
 import ScanForms from './ScanForms';
+import { PHONE_HELP, PHONE_PLACEHOLDER, tidyPhone, ugPhone } from '../../src/lib/ugPhone';
 import {
     LISTS, PEOPLE_COLS, buildOutreachWorkbook, parseOutreachWorkbook, templateFileName, type Row
 } from '../../src/lib/outreachTemplate';
 import {
-    addLessons, dayText, flushOutreachQueue, importSheet, kampalaToday, loadMyCheck, loadMyRows, loadRegisteredNotListed, outreachQueued,
+    addLessons, dayText, flushOutreachQueue, importSheet, kampalaToday, loadMyCheck, loadMyRows, loadRegisteredNotListed, outreachQueued, outreachRefused, removeOutreachRefused,
     periodOf, periodText, savePerson, saveRequest, shiftPeriod,
-    type ImportResult, type MyRows, type OutreachCheck, type PeriodKind, type RegisteredNotListed
+    type ImportResult, type MyRows, type OutreachCheck, type Pending, type PeriodKind, type RegisteredNotListed
 } from '../../src/lib/outreachApi';
 
 /** The agent's outreach report: the Weekly Outreach Template (People, Lessons, Requests, Week check) as forms. */
@@ -23,7 +24,7 @@ const AREA = 'w-full min-h-[84px] rounded-[14px] border-2 border-transparent bg-
 const LABEL = 'block text-[13px] font-bold mb-1.5';
 
 type View = 'check' | 'people' | 'lessons' | 'requests';
-type Sheet = null | { kind: 'person'; row?: Row; prefill?: Row } | { kind: 'lesson'; personId?: string } | { kind: 'request'; row?: Row } | { kind: 'upload' } | { kind: 'scan' };
+type Sheet = null | { kind: 'person'; row?: Row; prefill?: Row; waiting?: string } | { kind: 'lesson'; personId?: string } | { kind: 'request'; row?: Row; waiting?: string } | { kind: 'upload' } | { kind: 'scan' };
 
 const saveBlob = (blob: Blob, name: string) => {
     const url = URL.createObjectURL(blob);
@@ -101,10 +102,12 @@ const PersonForm: React.FC<{ row?: Row; prefill?: Row; agentName: string; onSave
         e.preventDefault();
         setError(null);
         if (!String(f.name).trim()) return setError('Full name is needed.');
-        if (!minorNoConsent && !String(f.phone).trim()) return setError('Phone is needed. Only an Under 18 without parent consent has no phone.');
+        // an old wrong number may stay as it is while other details are edited; anything typed must be right
+        const samePhone = !!row?.id && !!row.phone && String(f.phone) === String(row.phone);
+        if (!minorNoConsent && !samePhone && !ugPhone(f.phone)) return setError(PHONE_HELP);
         if (!f.consent) return setError('Ask "May Welile contact you later?" and choose Yes or No.');
         setBusy(true);
-        const payload: Row = { ...f, phone: minorNoConsent ? '' : f.phone };
+        const payload: Row = { ...f, phone: minorNoConsent ? '' : tidyPhone(f.phone) };
         if (row?.id) payload.id = row.id; else payload._mode = 'new';
         const r = await savePerson(payload);
         setBusy(false);
@@ -128,7 +131,7 @@ const PersonForm: React.FC<{ row?: Row; prefill?: Row; agentName: string; onSave
                 </Field>
             )}
             <Field id="o-phone" label={minorNoConsent ? 'Phone (not kept without parent consent)' : 'Phone *'} hint="One phone = one person. Do not reuse a phone for family members.">
-                <input id="o-phone" type="tel" inputMode="tel" value={minorNoConsent ? '' : f.phone} disabled={minorNoConsent} onChange={ev('phone')} placeholder="0772123456" className={`${INPUT} disabled:opacity-50`} />
+                <input id="o-phone" type="tel" inputMode="tel" value={minorNoConsent ? '' : f.phone} disabled={minorNoConsent} onChange={ev('phone')} placeholder={PHONE_PLACEHOLDER} className={`${INPUT} disabled:opacity-50`} />
             </Field>
             <Field id="o-consent" label="May Welile contact? *" hint="People with No are counted but never called."><YesNo id="o-consent" value={f.consent} onChange={set('consent')} /></Field>
             <UgLocationPicker idPrefix="o" value={{ district: f.district || '', sub_county: f.sub_county || '', village: f.village || '' }}
@@ -139,7 +142,7 @@ const PersonForm: React.FC<{ row?: Row; prefill?: Row; agentName: string; onSave
             </div>
             <div className="grid sm:grid-cols-2 gap-4">
                 <Field id="o-ch" label="How reached"><Pick id="o-ch" value={f.channel} onChange={set('channel')} list={LISTS.channel} /></Field>
-                <Field id="o-first" label="Date first reached"><input id="o-first" type="date" value={f.first_reached_on || ''} max={kampalaToday()} onChange={ev('first_reached_on')} className={INPUT} /></Field>
+                <Field id="o-first" label="Date first reached" hint={row?.id ? 'This date stays the same when you edit.' : undefined}><input id="o-first" type="date" value={f.first_reached_on || ''} max={kampalaToday()} disabled={!!row?.id} onChange={ev('first_reached_on')} className={`${INPUT} disabled:opacity-60`} /></Field>
             </div>
             <Field id="o-learnt" label="What they learnt (own words)"><textarea id="o-learnt" value={f.learnt} onChange={ev('learnt')} className={AREA} /></Field>
             <Field id="o-fb" label="Feedback"><input id="o-fb" value={f.feedback} onChange={ev('feedback')} className={INPUT} /></Field>
@@ -258,9 +261,11 @@ const RequestForm: React.FC<{ row?: Row; people: Row[]; onSaved: (msg: string) =
         e.preventDefault();
         setError(null);
         if (!f.name.trim()) return setError('Full name is needed.');
-        if (!f.phone.trim()) return setError('Phone is needed.');
+        const same = (k: 'phone' | 'landlord_phone') => !!row?.id && !!row[k] && String(f[k]) === String(row[k]);
+        if (!same('phone') && !ugPhone(f.phone)) return setError(PHONE_HELP);
+        if (String(f.landlord_phone || '').trim() && !same('landlord_phone') && !ugPhone(f.landlord_phone)) return setError(`Landlord phone: ${PHONE_HELP}`);
         setBusy(true);
-        const r = await saveRequest({ ...f, ...(row?.id ? { id: row.id } : {}) });
+        const r = await saveRequest({ ...f, phone: tidyPhone(f.phone), landlord_phone: tidyPhone(f.landlord_phone), ...(row?.id ? { id: row.id } : {}) });
         setBusy(false);
         if (!r.ok) return setError(r.error || 'Could not save.');
         onSaved(r.queued ? 'The request is saved on this phone and will be sent when you are online.' : `${f.type === 'rent' ? 'Rent' : f.type === 'job' ? 'Job' : 'Partnership'} request saved.${f.type === 'rent' ? ' It goes to the COO, then Tenant Ops.' : ''}`);
@@ -286,7 +291,7 @@ const RequestForm: React.FC<{ row?: Row; people: Row[]; onSaved: (msg: string) =
             )}
             <div className="grid sm:grid-cols-2 gap-4">
                 <Field id="q-name" label="Full name *"><input id="q-name" value={f.name} onChange={ev('name')} className={INPUT} /></Field>
-                <Field id="q-phone" label="Phone *"><input id="q-phone" type="tel" inputMode="tel" value={f.phone} onChange={ev('phone')} placeholder="0755597065" className={INPUT} /></Field>
+                <Field id="q-phone" label="Phone *"><input id="q-phone" type="tel" inputMode="tel" value={f.phone} onChange={ev('phone')} placeholder={PHONE_PLACEHOLDER} className={INPUT} /></Field>
             </div>
             <div className="grid sm:grid-cols-3 gap-4">
                 <Field id="q-lid" label="Learner ID (if a learner)"><input id="q-lid" value={f.learner_id} onChange={ev('learner_id')} className={INPUT} /></Field>
@@ -403,6 +408,7 @@ const OutreachReport: React.FC<{ profile: StaffProfile }> = ({ profile }) => {
     const [sheet, setSheet] = useState<Sheet>(null);
     const [notice, setNotice] = useState<string | null>(null);
     const [queued, setQueued] = useState(outreachQueued());
+    const [refused, setRefused] = useState<Pending[]>(outreachRefused());
     const [kind, setKind] = useState<PeriodKind>('week');
     const [anchor, setAnchor] = useState(kampalaToday());
     const [check, setCheck] = useState<OutreachCheck | null>(null);
@@ -429,7 +435,7 @@ const OutreachReport: React.FC<{ profile: StaffProfile }> = ({ profile }) => {
     const flush = useCallback(async () => {
         if (!outreachQueued()) return;
         const r = await flushOutreachQueue();
-        setQueued(outreachQueued());
+        setQueued(outreachQueued()); setRefused(outreachRefused());
         if (r.sent || r.rejected.length) {
             setNotice(`${r.sent} saved entr${r.sent === 1 ? 'y was' : 'ies were'} sent.${r.rejected.length ? ` Not accepted: ${r.rejected.map(x => `${x.what} (${x.reason})`).join('; ')}` : ''}`);
             void load(); void loadCheck();
@@ -445,6 +451,9 @@ const OutreachReport: React.FC<{ profile: StaffProfile }> = ({ profile }) => {
     }, [flush]);
 
     const saved = (msg: string) => {
+        // a refused entry that was opened, corrected and saved leaves the waiting list
+        if (sheet && 'waiting' in sheet && sheet.waiting) removeOutreachRefused(sheet.waiting);
+        setRefused(outreachRefused());
         setSheet(null); setNotice(msg); setQueued(outreachQueued());
         void load(); void loadCheck();
     };
@@ -504,6 +513,23 @@ const OutreachReport: React.FC<{ profile: StaffProfile }> = ({ profile }) => {
                     <button onClick={() => void flush()} className="press h-10 px-4 rounded-[12px] bg-ink text-white text-[13px] font-bold shrink-0">Send now</button>
                 </div>
             )}
+            {refused.length > 0 && (
+                <section className="rounded-[18px] bg-[#FFF3D6] dark:bg-amber-950/30 text-[#6B4A00] dark:text-amber-200 p-4 text-[14px]">
+                    <p className="m-0 font-bold">{refused.length} {refused.length === 1 ? 'entry was' : 'entries were'} not accepted. {refused.length === 1 ? 'It is' : 'They are'} kept on this phone until you correct {refused.length === 1 ? 'it' : 'them'}.</p>
+                    <ul className="m-0 mt-3 p-0 list-none space-y-2">
+                        {refused.map(x => (
+                            <li key={x.at} className="rounded-[14px] bg-white/70 dark:bg-amber-900/30 p-3">
+                                <p className="m-0 font-bold">{x.kind === 'lessons' ? 'Lesson' : String(x.payload?.name || 'Entry')}{x.payload?.phone ? ` · ${x.payload.phone}` : ''}</p>
+                                <p className="m-0 mt-0.5 text-[13px]">{x.refused}</p>
+                                <div className="flex gap-2 mt-2">
+                                    {x.kind !== 'lessons' && <button onClick={() => setSheet(x.kind === 'person' ? { kind: 'person', waiting: x.at, ...(x.payload?.id ? { row: x.payload } : { prefill: x.payload }) } : { kind: 'request', waiting: x.at, row: x.payload })} className="press h-10 px-4 rounded-[12px] bg-ink text-white text-[13px] font-bold">Correct</button>}
+                                    <button onClick={() => { if (window.confirm('Remove this entry from this phone? It was not saved to Welile.')) { removeOutreachRefused(x.at); setRefused(outreachRefused()); } }} className="press h-10 px-4 rounded-[12px] bg-white dark:bg-night-2 text-[13px] font-bold">Remove</button>
+                                </div>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            )}
             {notice && (
                 <div role="status" className="rounded-[18px] bg-mint-soft text-[#0E5A35] dark:bg-emerald-950/30 dark:text-emerald-200 p-4 text-[14px] flex items-start gap-3">
                     <span className="flex-1">{notice}</span>
@@ -518,7 +544,7 @@ const OutreachReport: React.FC<{ profile: StaffProfile }> = ({ profile }) => {
                     <p className={`text-sm mt-1 mb-3 ${MUTED}`}>Tap one to add them. Name and phone are filled in for you.</p>
                     <div className="flex flex-wrap gap-2">
                         {notListed.slice(0, 12).map(p => (
-                            <button key={p.phone} onClick={() => setSheet({ kind: 'person', prefill: { name: p.name, phone: p.phone.startsWith('256') ? '0' + p.phone.slice(3) : p.phone, district: p.location || '', consent: p.consent ? 'Yes' : '', first_reached_on: p.registered_on, enrolled: p.course ? 'Yes' : '' } })}
+                            <button key={p.phone} onClick={() => setSheet({ kind: 'person', prefill: { name: p.name, phone: p.phone, district: p.location || '', consent: p.consent ? 'Yes' : '', first_reached_on: p.registered_on, enrolled: p.course ? 'Yes' : '' } })}
                                 className="press min-h-[44px] px-4 rounded-[14px] bg-brand-soft dark:bg-night-3 text-brand dark:text-violet-200 text-[14px] font-bold inline-flex items-center gap-2"><Plus size={15} /> {p.name}</button>
                         ))}
                         {notListed.length > 12 && <span className={`text-sm self-center ${MUTED}`}>and {notListed.length - 12} more</span>}

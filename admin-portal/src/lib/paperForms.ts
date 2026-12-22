@@ -1,6 +1,7 @@
 // Paper forms: registrations that agents took on paper before the digital switch.
 // Pavin enters them here with the date written on the form, the agent and the location, and each student is credited to that agent.
 import { supabaseClient } from './supabaseClient';
+import { ugPhone } from './ugPhone';
 import { invalidatePeople } from './peopleCache';
 
 export interface AgentOption {
@@ -90,7 +91,8 @@ export function parsePasted(text: string, defaultLocation = ''): { students: Pap
     text.split(/\r?\n/).map(l => l.trim()).filter(Boolean).forEach(line => {
         const sep = line.includes('\t') ? '\t' : line.includes(';') ? ';' : ',';
         const parts = line.split(sep).map(p => p.trim());
-        const [name = '', phone = '', third = '', fourth = ''] = parts;
+        const [name = '', typed = '', third = '', fourth = ''] = parts;
+        const phone = ugPhone(typed);
         if (!name || !phone) { unreadable.push(line); return; }
         let email = '';
         let location = '';

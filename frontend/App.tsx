@@ -237,6 +237,7 @@ import InstallRequiredPrompt from './components/InstallRequiredPrompt';
 import InstallNudge from './components/InstallNudge';
 import StudentInstallBanner from './components/StudentInstallBanner';
 import AccountSetupGate from './components/AccountSetupGate';
+import PhonePrompt from './components/PhonePrompt';
 import AnalyticsTracker from './components/AnalyticsTracker';
 const JoinPage = lazyWithReload(() => import('./components/JoinPage'));
 const UnsubscribePage = lazyWithReload(() => import('./components/UnsubscribePage'));
@@ -392,6 +393,7 @@ function App() {
       <InstallNudge uid={session?.user?.id} email={session?.user?.email} />
       <StudentInstallBanner uid={session?.user?.id} email={session?.user?.email} />
       <AccountSetupGate session={session} />
+      <PhonePrompt session={session} />
       <Routes>
         {/* Public Routes */}
         <Route path="/" element={<LandingRoute isAuthenticated={isAuthenticated} session={session} courses={courses} />} />

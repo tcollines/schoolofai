@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { PHONE_HELP, PHONE_PLACEHOLDER, ugPhone } from '../../lib/ugPhone';
 import { CheckCircle2, Loader2 } from 'lucide-react';
 import { lastDigits, normEmail } from '../../lib/physicalAttendance';
 import { HqEnrolment, STATUS_LABELS, enrolmentRef, marksFor, registerStudy, samePerson, setHqAttendance, ugx } from '../../lib/hqApi';
@@ -67,7 +68,9 @@ const FrontDeskWalkIn: React.FC<{ data: FrontDeskData; prefill?: Prefill | null;
 
     const feeNum = toNumber(fee), paidNum = toNumber(paid);
     const needsMoney = !!course && course.fee_ugx > 0;
-    const ready = name.trim().length > 1 && digits.length >= 7 && !busy && !thisEnrol && (!differentName || confirmDiff);
+    // someone we already know may still have an old number: that one is accepted unchanged
+    const phoneOk = !!ugPhone(phone) || (!!person && digits !== '' && digits === String(person.phone || '').replace(/\D/g, ''));
+    const ready = name.trim().length > 1 && phoneOk && !busy && !thisEnrol && (!differentName || confirmDiff);
 
     const reset = () => { setName(''); setPhone(''); setEmail(''); setLocation(''); setIntake(''); setLessons([]); setNote(''); setPaid(''); setStart(today()); setConfirmDiff(false); setError(null); setDone(null); setFee(course && course.fee_ugx > 0 ? String(course.fee_ugx) : ''); };
     const toggle = (n: number) => setLessons(l => (l.includes(n) ? l.filter(x => x !== n) : [...l, n].sort((a, b) => a - b)));
@@ -130,7 +133,8 @@ const FrontDeskWalkIn: React.FC<{ data: FrontDeskData; prefill?: Prefill | null;
             </div>
 
             <label className="block"><span className={label}>Full name *</span><input value={name} onChange={e => setName(e.target.value)} className={input} autoComplete="off" required /></label>
-            <label className="block"><span className={label}>Phone *</span><input value={phone} onChange={e => setPhone(e.target.value)} className={input} inputMode="tel" autoComplete="off" placeholder="07XX XXX XXX" required /></label>
+            <label className="block"><span className={label}>Phone *</span><input value={phone} onChange={e => setPhone(e.target.value)} className={input} inputMode="tel" autoComplete="off" placeholder={PHONE_PLACEHOLDER} required />
+                {digits.length >= 9 && !phoneOk && <span role="alert" className="block mt-1 text-sm text-red-700 dark:text-red-300">{PHONE_HELP}</span>}</label>
             <label className="block">
                 <span className={label}>Email (optional)</span>
                 <input value={email} onChange={e => setEmail(e.target.value)} className={input} inputMode="email" autoComplete="off" placeholder="name@example.com" />

@@ -230,7 +230,7 @@ const AddAgent: React.FC<{ onBack: () => void; onDone: () => void }> = ({ onBack
                 </div>
                 <div>
                     <label htmlFor="ag-phone" className={labelCls}>Phone number</label>
-                    <input id="ag-phone" className={inputCls} type="tel" inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="07XX XXX XXX" />
+                    <input id="ag-phone" className={inputCls} type="tel" inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="256 7XX XXX XXX" required />
                 </div>
                 <div>
                     <label htmlFor="ag-email" className={labelCls}>Email (only if they will sign in)</label>

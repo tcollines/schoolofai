@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { supabaseClient } from '../../src/lib/supabaseClient';
+import { PHONE_HELP, ugPhone } from '../../src/lib/ugPhone';
 import { Check, Copy, KeyRound, Loader2, Plus, UserCheck, UserX } from 'lucide-react';
 import AdminAuthPrompt, { MissingDbNotice } from './AdminAuthPrompt';
 
@@ -46,8 +47,10 @@ const AdminStaff: React.FC = () => {
         const name = adding.name.trim();
         const code = (adding.code.trim() || `WSI-STF-${String(staff.length + 1).padStart(3, '0')}`).toUpperCase();
         if (name.length < 2) return setError('Please enter the staff member\'s name.');
+        const phone = ugPhone(adding.phone);
+        if (adding.phone.trim() && !phone) return setError(PHONE_HELP);
         setBusy(true);
-        const { error: err } = await supabaseClient.from('staff_members').insert({ display_name: name, staff_code: code, slug: slugify(code), role: adding.role.trim() || 'Staff', phone: adding.phone.trim() || null });
+        const { error: err } = await supabaseClient.from('staff_members').insert({ display_name: name, staff_code: code, slug: slugify(code), role: adding.role.trim() || 'Staff', phone });
         setBusy(false);
         if (err) {
             if (isAuthError(err.message)) setNeedsAuth(true);

@@ -80,8 +80,8 @@ const CreateAgentPage: React.FC = () => {
                         <input id="fa-email" type="email" value={newEmail} onChange={e => setNewEmail(e.target.value)} placeholder="sarah@example.com" className={INPUT} required />
                     </div>
                     <div>
-                        <label htmlFor="fa-phone" className="block text-sm font-semibold mb-1">Phone Number</label>
-                        <input id="fa-phone" type="tel" value={newPhone} onChange={e => setNewPhone(e.target.value)} placeholder="07XX XXX XXX" className={INPUT} />
+                        <label htmlFor="fa-phone" className="block text-sm font-semibold mb-1">Phone Number *</label>
+                        <input id="fa-phone" type="tel" value={newPhone} onChange={e => setNewPhone(e.target.value)} placeholder="256 7XX XXX XXX" required className={INPUT} />
                     </div>
                 </div>
 
