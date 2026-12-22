@@ -26,6 +26,16 @@ Short certified courses built on the same engine as AI Fundamentals, Gemini and 
 | business-plan | business-plan-and-pitch | PLAN | 6 |
 | customer-service | customer-service-with-ai | CUST | 6 |
 | earn-with-ai | earn-with-ai | EARN | 6 |
+| ai-tools | ai-tools-and-privacy | TOOL | 6 |
+| clinics | ai-for-clinics-and-pharmacies | CLIN | 6 |
+| family-events | plan-family-events | EVNT | 6 |
+| posters | posters-and-ads-with-ai | POST | 6 |
+| grants | grants-and-proposals | GRNT | 6 |
+| accountants | ai-for-accountants | ACCT | 6 |
+| legal-assistants | ai-for-legal-assistants | LEGL | 6 |
+| journalists | ai-for-journalists | JOUR | 6 |
+| website | build-a-website | WEBS | 6 |
+| automate | automate-your-work | AUTO | 6 |
 
 Each course is one source file, `<folder>/course.mjs` (META, MODULES with quizzes, LESSONS with slides and spoken beats, FINAL pool of 30+ questions, kept in the gitignored `<folder>/final.private.mjs` because this repository is public). Everything else is generated from it.
 

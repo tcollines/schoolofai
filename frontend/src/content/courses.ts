@@ -25,6 +25,16 @@ import * as presentations from './presentationsCourse';
 import * as businessPlan from './businessPlanCourse';
 import * as customerService from './customerServiceCourse';
 import * as earnWithAi from './earnWithAiCourse';
+import * as aiTools from './aiToolsCourse';
+import * as clinics from './clinicsCourse';
+import * as familyEvents from './familyEventsCourse';
+import * as posters from './postersCourse';
+import * as grants from './grantsCourse';
+import * as accountants from './accountantsCourse';
+import * as legalAssistants from './legalAssistantsCourse';
+import * as journalists from './journalistsCourse';
+import * as website from './websiteCourse';
+import * as automate from './automateCourse';
 import type { CourseItem, CourseModuleDef } from './aiFundamentals';
 
 export type CourseInfo = typeof fundamentals.COURSE;
@@ -95,7 +105,17 @@ export const COURSE_DEFS: CourseDef[] = [
     build(presentations.COURSE as unknown as CourseInfo, presentations.MODULES, { launchGate: false, hasLive: false, certPrefix: 'PRES', badge: 'Speakers', pitch: 'Presentations with AI: about two hours. Plan a clear message, draft clean slides, rehearse with AI and present with calm confidence.', heroImage: '/hero/presentations-with-ai.webp' }),
     build(businessPlan.COURSE as unknown as CourseInfo, businessPlan.MODULES, { launchGate: false, hasLive: false, certPrefix: 'PLAN', badge: 'Founders', pitch: 'Business Plan and Pitch: about two hours. Customers, costs and break-even, a one-page plan, and a confident three-minute pitch.', heroImage: '/hero/business-plan-and-pitch.webp' }),
     build(customerService.COURSE as unknown as CourseInfo, customerService.MODULES, { launchGate: false, hasLive: false, certPrefix: 'CUST', badge: 'Business', pitch: 'Customer Service with AI: about two hours. Clear answers, warm fast replies, calm complaints and feedback that improves you.', heroImage: '/hero/customer-service-with-ai.webp' }),
-    build(earnWithAi.COURSE as unknown as CourseInfo, earnWithAi.MODULES, { launchGate: false, hasLive: false, certPrefix: 'EARN', badge: 'Earners', pitch: 'Earn with AI: about two hours. Honest side jobs: writing, translation, design and tutoring, finding clients and getting paid safely.', heroImage: '/hero/earn-with-ai.webp' })
+    build(earnWithAi.COURSE as unknown as CourseInfo, earnWithAi.MODULES, { launchGate: false, hasLive: false, certPrefix: 'EARN', badge: 'Earners', pitch: 'Earn with AI: about two hours. Honest side jobs: writing, translation, design and tutoring, finding clients and getting paid safely.', heroImage: '/hero/earn-with-ai.webp' }),
+    build(aiTools.COURSE as unknown as CourseInfo, aiTools.MODULES, { launchGate: false, hasLive: false, certPrefix: 'TOOL', badge: 'Everyone', pitch: 'AI Tools and Privacy: about two hours. Choose the right free AI tool for each job, save data, know what never to type, and check answers before you trust them.', heroImage: '/hero/ai-tools-and-privacy.webp' }),
+    build(clinics.COURSE as unknown as CourseInfo, clinics.MODULES, { launchGate: false, hasLive: false, certPrefix: 'CLIN', badge: 'Health workers', pitch: 'AI for Clinics and Pharmacies: about two hours. Clearer patient information, stock and records, with patient privacy first. AI never diagnoses or prescribes.', heroImage: '/hero/ai-for-clinics-and-pharmacies.webp' }),
+    build(familyEvents.COURSE as unknown as CourseInfo, familyEvents.MODULES, { launchGate: false, hasLive: false, certPrefix: 'EVNT', badge: 'Families', pitch: 'Plan Family Events: about two hours. Weddings, introductions and funerals with an honest budget, open contributions, a clear programme and the right paperwork.', heroImage: '/hero/plan-family-events.webp' }),
+    build(posters.COURSE as unknown as CourseInfo, posters.MODULES, { launchGate: false, hasLive: false, certPrefix: 'POST', badge: 'Creators', pitch: 'Posters and Ads with AI: about two hours. One clear message, honest images, correct text, and the right file for WhatsApp or the printer.', heroImage: '/hero/posters-and-ads-with-ai.webp' }),
+    build(grants.COURSE as unknown as CourseInfo, grants.MODULES, { launchGate: false, hasLive: false, certPrefix: 'GRNT', badge: 'NGOs and groups', pitch: 'Grants and Proposals: about two hours. Read a call, prove the need, plan activities, build a clear budget and submit on time.', heroImage: '/hero/grants-and-proposals.webp' }),
+    build(accountants.COURSE as unknown as CourseInfo, accountants.MODULES, { launchGate: false, hasLive: false, certPrefix: 'ACCT', badge: 'Finance', pitch: 'AI for Accountants: about two hours. Safer reconciliations, cleaner data, clearer reports, and tax questions checked at the source.', heroImage: '/hero/ai-for-accountants.webp' }),
+    build(legalAssistants.COURSE as unknown as CourseInfo, legalAssistants.MODULES, { launchGate: false, hasLive: false, certPrefix: 'LEGL', badge: 'Legal work', pitch: 'AI for Legal Assistants: about two hours. Summaries, chronologies and drafts for an advocate to review, with every authority checked. Not legal advice.', heroImage: '/hero/ai-for-legal-assistants.webp' }),
+    build(journalists.COURSE as unknown as CourseInfo, journalists.MODULES, { launchGate: false, hasLive: false, certPrefix: 'JOUR', badge: 'Media', pitch: 'AI for Journalists: about two hours. Better interviews, faster transcripts, and photos, claims and numbers checked before you publish.', heroImage: '/hero/ai-for-journalists.webp' }),
+    build(website.COURSE as unknown as CourseInfo, website.MODULES, { launchGate: false, hasLive: false, certPrefix: 'WEBS', badge: 'Builders', pitch: 'Build a Website: about two hours, no coding. Plan, write, build and publish a simple site with a WhatsApp button.', heroImage: '/hero/build-a-website.webp' }),
+    build(automate.COURSE as unknown as CourseInfo, automate.MODULES, { launchGate: false, hasLive: false, certPrefix: 'AUTO', badge: 'Work skills', pitch: 'Automate Your Work: about two hours, no coding. Automatic replies, forms, reminders and simple connections, tested safely.', heroImage: '/hero/automate-your-work.webp' })
 ];
 
 export const DEFAULT_COURSE_SLUG = fundamentals.COURSE.slug;

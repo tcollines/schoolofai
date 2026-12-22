@@ -39,7 +39,17 @@ const EXTRA_WORDS: Record<string, string> = {
     'presentations-with-ai': 'presentation slides speech talk public speaking powerpoint confidence',
     'business-plan-and-pitch': 'business plan pitch startup investor loan money plan entrepreneur',
     'customer-service-with-ai': 'customer service complaints replies whatsapp business shop feedback',
-    'earn-with-ai': 'earn money side job freelance income cv translation design tutoring'
+    'earn-with-ai': 'earn money side job freelance income cv translation design tutoring',
+    'ai-tools-and-privacy': 'chatgpt gemini claude copilot meta ai tools compare privacy data free paid safe',
+    'ai-for-clinics-and-pharmacies': 'clinic pharmacy drug shop nurse health worker patient stock records hospital',
+    'plan-family-events': 'wedding introduction kwanjula kuhingira funeral burial event budget committee invitation speech marriage',
+    'posters-and-ads-with-ai': 'poster flyer design advert canva logo print whatsapp status graphics',
+    'grants-and-proposals': 'grant proposal donor funding ngo cbo project budget community',
+    'ai-for-accountants': 'accountant accounting finance bookkeeping reconciliation tax ura vat payroll audit excel',
+    'ai-for-legal-assistants': 'legal law lawyer advocate paralegal court documents case summary drafting',
+    'ai-for-journalists': 'journalist reporter news radio media writer blog interview fact check transcription',
+    'build-a-website': 'website web page google sites domain online business portfolio no code',
+    'automate-your-work': 'automation automate zapier forms sheets reminders whatsapp business quick replies workflow'
 };
 
 /** First lesson's thumbnail (the welcome video is item 0). */
