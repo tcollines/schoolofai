@@ -1,4 +1,5 @@
 import { supabase } from './supabaseClient';
+import { fullPhone, phoneHelp, splitForeign } from './ugPhone';
 
 export const OUTREACH_QUEUE_KEY = 'outreach_pending_registrations';
 export const OUTREACH_LOCAL_CACHE_KEY = 'outreach_registrations_local_cache';
@@ -170,96 +171,17 @@ export function sanitizePhoneInput(raw: string): string {
 }
 
 export function validateCleanPhone(raw: string): PhoneValidationResult {
-    const cleaned = sanitizePhoneInput(raw);
-    const digits = cleaned.replace(/[^0-9]/g, '');
-    const hasPlus = cleaned.startsWith('+');
-
-    if (!digits) {
-        return {
-            valid: false,
-            normalized: '',
-            digitCount: 0,
-            maxDigits: 10,
-            formatLabel: '0/10 digits',
-            message: 'Phone number is required (e.g. 0772123456).'
-        };
-    }
-
-    // Case 1: Local Uganda format starting with 0 (e.g. 0772123456)
-    if (!hasPlus && digits.startsWith('0')) {
-        const maxDigits = 10;
-        const validPrefix = /^0(7[0-9]|39|20)/.test(digits);
-        const isExact = digits.length === 10;
-        return {
-            valid: validPrefix && isExact,
-            normalized: digits,
-            digitCount: digits.length,
-            maxDigits,
-            formatLabel: `${digits.length}/${maxDigits} digits`,
-            message: !validPrefix && digits.length >= 2
-                ? 'Must start with a valid Uganda prefix (e.g. 070, 074, 075, 076, 077, 078).'
-                : !isExact
-                ? `Enter all 10 digits (${digits.length}/10 entered).`
-                : 'Valid 10-digit phone number ✓'
-        };
-    }
-
-    // Case 2: User started with 7 (9 digits, e.g. 772123456)
-    if (!hasPlus && digits.startsWith('7')) {
-        const maxDigits = 9;
-        const isExact = digits.length === 9;
-        const normalized = isExact ? `0${digits}` : digits;
-        return {
-            valid: isExact,
-            normalized,
-            digitCount: digits.length,
-            maxDigits,
-            formatLabel: `${digits.length}/${maxDigits} digits`,
-            message: isExact
-                ? `Valid phone number (normalized to ${normalized}) ✓`
-                : `Enter 9 digits after 7 or start with 07 (${digits.length}/9 entered).`
-        };
-    }
-
-    // Case 3: +256 or 256 format (12 digits total: 256 + 9 digits)
-    if (digits.startsWith('256')) {
-        const maxDigits = 12;
-        const validSub = /^256(7[0-9]|39|20)/.test(digits);
-        const isExact = digits.length === 12;
-        return {
-            valid: validSub && isExact,
-            normalized: `+${digits}`,
-            digitCount: digits.length,
-            maxDigits,
-            formatLabel: `${digits.length}/${maxDigits} digits`,
-            message: !validSub && digits.length >= 4
-                ? 'Must be +256 followed by 7X XXX XXXX.'
-                : !isExact
-                ? `Complete all 12 digits for +256 (${digits.length}/12 entered).`
-                : 'Valid +256 Uganda phone number ✓'
-        };
-    }
-
-    // Case 4: Other international number with +
-    if (hasPlus) {
-        const isOk = digits.length >= 10 && digits.length <= 15;
-        return {
-            valid: isOk,
-            normalized: `+${digits}`,
-            digitCount: digits.length,
-            maxDigits: 15,
-            formatLabel: `${digits.length} digits`,
-            message: isOk ? 'Valid international number ✓' : 'Enter between 10 and 15 digits.'
-        };
-    }
-
+    const digits = sanitizePhoneInput(raw).replace(/[^0-9]/g, '');
+    const foreign = splitForeign(raw);
+    const maxDigits = digits.startsWith('0') ? 10 : digits.startsWith('7') ? 9 : 12;
+    const phone = fullPhone(raw);
     return {
-        valid: false,
-        normalized: cleaned,
+        valid: !!phone,
+        normalized: phone || '',
         digitCount: digits.length,
-        maxDigits: 10,
-        formatLabel: `${digits.length}/10 digits`,
-        message: 'Start phone number with 07 (10 digits) or +256 (12 digits).'
+        maxDigits,
+        formatLabel: foreign && foreign.country.iso !== 'UG' ? foreign.country.name : `${digits.length}/${maxDigits} digits`,
+        message: phone ? 'Phone number is right ✓' : phoneHelp(raw)
     };
 }
 
@@ -953,6 +875,9 @@ export async function flushPendingOutreachRegistrations(): Promise<number> {
                 status: item.status || 'NEW',
                 submitted_from: 'offline-sync'
             };
+
+            // An old entry with a wrong number is kept on this device and must not hold back the ones behind it
+            if (!fullPhone(item.phone)) continue;
 
             try {
                 await insertOutreachRegistrationLive(payload);

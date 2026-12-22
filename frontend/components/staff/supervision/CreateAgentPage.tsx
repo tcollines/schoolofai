@@ -1,3 +1,4 @@
+import PhoneField from '../../PhoneField';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, Check, CheckCircle2, Copy, KeyRound, Loader2, MessageCircle, UserPlus } from 'lucide-react';
@@ -80,8 +81,8 @@ const CreateAgentPage: React.FC = () => {
                         <input id="fa-email" type="email" value={newEmail} onChange={e => setNewEmail(e.target.value)} placeholder="sarah@example.com" className={INPUT} required />
                     </div>
                     <div>
-                        <label htmlFor="fa-phone" className="block text-sm font-semibold mb-1">Phone Number</label>
-                        <input id="fa-phone" type="tel" value={newPhone} onChange={e => setNewPhone(e.target.value)} placeholder="07XX XXX XXX" className={INPUT} />
+                        <label htmlFor="fa-phone" className="block text-sm font-semibold mb-1">Phone Number *</label>
+                        <PhoneField id="fa-phone" value={newPhone} onChange={setNewPhone} required className={INPUT} />
                     </div>
                 </div>
 

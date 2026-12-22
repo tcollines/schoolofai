@@ -3,6 +3,7 @@
 // Every wrapper is non-throwing and returns { ok, data?, error? }. Lists are cached in sessionStorage for 90 seconds
 // (Supabase egress is limited): no polling, no bulk table reads.
 import { createIsolatedClient, supabaseClient } from './supabaseClient';
+import { fullPhone, phoneHelp } from './ugPhone';
 import { mainSiteUrl } from './dashboards';
 
 export interface Agent {
@@ -139,15 +140,16 @@ export interface NewAgentInfo { name: string; slug: string; code: string; email?
  */
 export async function addAgent(input: { name: string; phone: string; email: string }): Promise<Result<NewAgentInfo>> {
     const name = input.name.trim();
-    const phone = input.phone.trim();
+    const phone = fullPhone(input.phone);
     const email = input.email.trim().toLowerCase();
     if (name.length < 2) return { ok: false, error: 'Please write the agent\'s name.' };
+    if (!phone) return { ok: false, error: phoneHelp(input.phone) };
     try {
         if (!email) {
             const { count } = await supabaseClient.from('staff_members').select('id', { count: 'exact', head: true });
             const code = `WSI-STF-${String((count || 0) + 1).padStart(3, '0')}`;
             const { error } = await supabaseClient.from('staff_members').insert({
-                display_name: name, staff_code: code, slug: slugify(code), role: 'Sales agent', phone: phone || null,
+                display_name: name, staff_code: code, slug: slugify(code), role: 'Sales agent', phone,
             });
             if (error) return { ok: false, error: /duplicate|unique/i.test(error.message) ? 'That code is already used. Please try again.' : error.message };
             invalidateAgents();
@@ -158,11 +160,11 @@ export async function addAgent(input: { name: string; phone: string; email: stri
         const isolated = createIsolatedClient();
         const { data: su, error: suErr } = await isolated.auth.signUp({
             email, password,
-            options: { data: { full_name: name, ...(phone ? { phone } : {}), signup_source: 'supervisor_field_agent', is_field_only: true, must_change_password: true } },
+            options: { data: { full_name: name, phone, signup_source: 'supervisor_field_agent', is_field_only: true, must_change_password: true } },
         });
         if (suErr) return { ok: false, error: /already|registered|exists/i.test(suErr.message) ? 'That email already has an account. Use another email, or use "Make a student an agent".' : suErr.message };
         if (su?.user && (!su.user.identities || su.user.identities.length === 0)) return { ok: false, error: 'That email already has an account. Use another email, or use "Make a student an agent".' };
-        const { data, error } = await supabaseClient.rpc('supervisor_finalize_field_agent', { p_email: email, p_name: name, p_phone: phone || null, p_role: 'Field Agent' });
+        const { data, error } = await supabaseClient.rpc('supervisor_finalize_field_agent', { p_email: email, p_name: name, p_phone: phone, p_role: 'Field Agent' });
         const d = (data || {}) as { ok?: boolean; message?: string; slug?: string; staff_code?: string; name?: string };
         if (error || !d.ok) return { ok: false, error: error?.message || d.message || 'Could not finish adding this agent.' };
         invalidateAgents();

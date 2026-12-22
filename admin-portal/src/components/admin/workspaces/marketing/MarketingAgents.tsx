@@ -1,3 +1,4 @@
+import PhoneField from '../../../PhoneField';
 import React, { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { CheckCircle2, Link2, Loader2, PhoneCall, RefreshCw, Search, UserCheck, UserPlus } from 'lucide-react';
@@ -230,7 +231,7 @@ const AddAgent: React.FC<{ onBack: () => void; onDone: () => void }> = ({ onBack
                 </div>
                 <div>
                     <label htmlFor="ag-phone" className={labelCls}>Phone number</label>
-                    <input id="ag-phone" className={inputCls} type="tel" inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="07XX XXX XXX" />
+                    <PhoneField id="ag-phone" value={phone} onChange={setPhone} required className={inputCls} />
                 </div>
                 <div>
                     <label htmlFor="ag-email" className={labelCls}>Email (only if they will sign in)</label>

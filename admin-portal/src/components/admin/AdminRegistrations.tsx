@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { supabaseClient } from '../../lib/supabaseClient';
+import { fullPhone, isForeignStored, phoneHelp } from '../../lib/ugPhone';
+import PhoneField from '../PhoneField';
 import { saveBlob } from '../../lib/pdfDownload';
 import Pagination, { usePaged } from './Pagination';
 import { DetailGrid, RecordRow } from './Compact';
@@ -720,13 +722,15 @@ const AdminRegistrations: React.FC = () => {
         e.preventDefault();
         const trimmed = newStaffName.trim();
         if (!trimmed) return;
+        const staffPhone = fullPhone(newStaffPhone);
+        if (newStaffPhone.trim() && !staffPhone) { window.alert(phoneHelp(newStaffPhone)); return; }
         const codeNum = String(staffRoster.length + 1).padStart(3, '0');
         const newMember: OutreachStaffMember = {
             id: `stf-${Date.now()}`,
             name: trimmed,
             staffCode: `WSI-STF-${codeNum}`,
             role: newStaffRole.trim() || 'Outreach Mobilizer',
-            phone: newStaffPhone.trim() || undefined,
+            phone: staffPhone || undefined,
             isActive: true
         };
         const filtered = staffRoster.filter(s => s.name.toLowerCase() !== trimmed.toLowerCase());
@@ -1903,7 +1907,7 @@ const AdminRegistrations: React.FC = () => {
         const cleanDigits = (reg.phone || '').replace(/\D/g, '');
         const intlPhone = cleanDigits.startsWith('0')
             ? `256${cleanDigits.slice(1)}`
-            : cleanDigits.startsWith('256')
+            : cleanDigits.startsWith('256') || isForeignStored(cleanDigits)
             ? cleanDigits
             : `256${cleanDigits}`;
         const firstName = (reg.full_name || 'Student').split(' ')[0];
@@ -3456,14 +3460,7 @@ const AdminRegistrations: React.FC = () => {
                                 </div>
                             </div>
                             <div className="flex items-center gap-2">
-                                <input
-                                    type="tel"
-                                    value={newStaffPhone}
-                                    onChange={(e) => setNewStaffPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                                    placeholder="Phone (Optional, max 10 digits)"
-                                    maxLength={10}
-                                    className="flex-1 p-2.5 bg-white dark:bg-night-2 rounded-[14px] text-xs"
-                                />
+                                <div className="flex-1 min-w-0"><PhoneField value={newStaffPhone} onChange={setNewStaffPhone} ariaLabel="Phone (optional)" className="w-full p-2.5 bg-white dark:bg-night-2 rounded-[14px] text-xs" /></div>
                                 <button
                                     type="submit"
                                     className="px-4 py-2.5 rounded-[14px] bg-mint hover:bg-mint text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer shrink-0"

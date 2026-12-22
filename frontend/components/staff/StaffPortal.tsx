@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom';
 import QRCode from 'qrcode';
 import {
-    AlertTriangle, CalendarDays, Check, CheckCircle2, Clock, Copy, Download, ExternalLink, Link2, Loader2, LogOut, MessageCircle,
+    AlertTriangle, ArrowLeft, CalendarDays, Check, CheckCircle2, Clock, Copy, Download, ExternalLink, Link2, Loader2, LogOut, MessageCircle,
     FileSpreadsheet, ChevronRight, RefreshCw, Search, Trophy, UserCircle, UserPlus, Users, WifiOff
 } from 'lucide-react';
 import { supabase } from '../../src/lib/supabaseClient';
@@ -12,11 +12,15 @@ import { OFFICIAL_COURSE_CATALOG } from '../../src/lib/outreachSync';
 import {
     LeaderRow, ProfileState, RegisterInput, StaffProfile, StaffStats, StaffStudent,
     flushRegistrationQueue, loadLeaderboard, loadStaffProfile, loadStaffStats, loadStaffStudents,
+    PhoneFix, WaitingEntry, fixPhone, loadPhoneFixes, refusedEntries, removeRefused, resendRefused,
     queuedCount, registerStudent, staffLink, startMessage, whatsappShare,
     StaffFunnel, loadMyFunnel, joinLink, generateTempPassword, createClientAccount, clientCredentialsMessage
 } from '../../src/lib/staffApi';
 import { BTN_PRIMARY, BTN_SECONDARY, CARD, INK, Logo, MUTED, PAPER, ThemeButton } from '../learn/learnUi';
+import { fullPhone, phoneHelp } from '../../src/lib/ugPhone';
+import PhoneField from '../PhoneField';
 import StaffCalendar from './StaffCalendar';
+import WrongNumbers from './WrongNumbers';
 // The outreach report (Weekly Outreach Template) loads only when its tab is opened.
 const OutreachReport = React.lazy(() => import('./OutreachReport'));
 import BottomNav, { BOTTOM_NAV_SPACE } from '../ui/BottomNav';
@@ -24,8 +28,8 @@ import DashboardSwitcher from '../ui/DashboardSwitcher';
 import { Pagination, usePaged } from '../ui/Pagination';
 import { Collapsible, DetailGrid, RecordRow } from '../ui/Compact';
 
-type Tab = 'register' | 'people' | 'link' | 'week' | 'me' | 'report';
-const TAB_IDS: Tab[] = ['register', 'people', 'link', 'week', 'me', 'report'];
+type Tab = 'register' | 'people' | 'link' | 'week' | 'me' | 'report' | 'numbers';
+const TAB_IDS: Tab[] = ['register', 'people', 'link', 'week', 'me', 'report', 'numbers'];
 const TAB_ALIAS: Record<string, Tab> = { overview: 'me', students: 'people', calendar: 'week', leaderboard: 'me' };
 const parseTab = (v: string | null): Tab => {
     if (!v) return 'register';
@@ -258,14 +262,15 @@ const Register: React.FC<{ profile: StaffProfile; onDone: () => void }> = ({ pro
         if (sending.current) return;   // a double tap must not send the same student twice
         setError(null);
         if (form.name.trim().length < 2) return setError("Please enter the student's full name.");
-        if (form.phone.replace(/\D/g, '').length < 9) return setError('Please enter a valid phone number.');
+        const cleanPhone = fullPhone(form.phone);
+        if (!cleanPhone) return setError(phoneHelp(form.phone));
         if (form.location.trim().length < 2) return setError('Please enter where the student is based (town or district).');
         if (!form.consent) return setError('The student must agree to be contacted.');
         const wantAccount = form.createNow && !!form.email.trim();
         if (wantAccount && form.password.length < 8) return setError('Choose a temporary password of at least 8 characters, or tap Generate.');
 
         const input: RegisterInput = {
-            name: form.name.trim(), email: form.email.trim(), phone: form.phone.trim(),
+            name: form.name.trim(), email: form.email.trim(), phone: cleanPhone,
             courseTitle: form.course, courseSlug: isFree ? 'ai-fundamentals' : null,
             campaign: form.campaign.trim(), notes: form.notes.trim(), location: form.location.trim(), consent: true
         };
@@ -338,7 +343,7 @@ const Register: React.FC<{ profile: StaffProfile; onDone: () => void }> = ({ pro
             <div className="grid sm:grid-cols-2 gap-4">
                 <div>
                     <label htmlFor="r-phone" className="block text-[13px] font-bold mb-1.5">Phone number *</label>
-                    <input id="r-phone" type="tel" inputMode="tel" value={form.phone} onChange={set('phone')} placeholder="07XX XXX XXX" className={INPUT} />
+                    <PhoneField id="r-phone" value={form.phone} onChange={v => setForm(s => ({ ...s, phone: v }))} className={INPUT} />
                 </div>
                 <div>
                     <label htmlFor="r-email" className="block text-[13px] font-bold mb-1.5">Email (optional)</label>
@@ -639,13 +644,14 @@ const FieldOnlyRegister: React.FC<{ profile: StaffProfile; onDone: () => void }>
         if (sending.current) return;
         setError(null);
         if (name.trim().length < 2) return setError("Please enter the student's full name.");
-        if (phone.replace(/\D/g, '').length < 9) return setError('Please enter a valid phone number.');
+        const cleanPhone = fullPhone(phone);
+        if (!cleanPhone) return setError(phoneHelp(phone));
         if (location.trim().length < 2) return setError('Please enter the student\'s location (town or district).');
 
         const input: RegisterInput = {
             name: name.trim(),
             email: '',
-            phone: phone.trim(),
+            phone: cleanPhone,
             courseTitle: FREE_COURSE,
             courseSlug: 'ai-fundamentals',
             campaign: '',
@@ -718,7 +724,7 @@ const FieldOnlyRegister: React.FC<{ profile: StaffProfile; onDone: () => void }>
 
             <div>
                 <label htmlFor="fo-phone" className="block text-sm font-semibold mb-1.5">Phone Number *</label>
-                <input id="fo-phone" type="tel" inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="07XX XXX XXX" className={INPUT} />
+                <PhoneField id="fo-phone" value={phone} onChange={v => setPhone(v)} className={INPUT} />
             </div>
 
             <div>
@@ -771,6 +777,10 @@ const StaffPortal: React.FC<{ session: any }> = ({ session }) => {
     const [leaders, setLeaders] = useState<LeaderRow[] | null>(null);
     const [pending, setPending] = useState(queuedCount());
     const [notice, setNotice] = useState<string | null>(null);
+    const [fixes, setFixes] = useState<PhoneFix[]>([]);
+    const [refused, setRefused] = useState<WaitingEntry[]>(refusedEntries());
+    const loadFixes = useCallback(() => { setRefused(refusedEntries()); loadPhoneFixes().then(setFixes, () => undefined); }, []);
+    const toFix = fixes.length + refused.length;
 
     const loadAll = useCallback(async () => {
         try { setStats(await loadStaffStats()); } catch { /* shown as loading */ }
@@ -782,9 +792,10 @@ const StaffPortal: React.FC<{ session: any }> = ({ session }) => {
         if (queuedCount() === 0) return;
         const r = await flushRegistrationQueue();
         setPending(r.remaining);
+        setRefused(refusedEntries());
         if (r.sent || r.rejected.length) {
             const bad = r.rejected.map(x => `${x.name}: ${x.reason}`).join(' ');
-            setNotice(`${r.sent} saved registration${r.sent === 1 ? '' : 's'} sent.${bad ? ` Not added: ${bad}` : ''}`);
+            setNotice(`${r.sent} saved registration${r.sent === 1 ? '' : 's'} sent.${bad ? ` Not added: ${bad} They are kept on this phone for you to correct.` : ''}`);
             void loadAll();
         }
     }, [loadAll]);
@@ -795,13 +806,14 @@ const StaffPortal: React.FC<{ session: any }> = ({ session }) => {
             setState(s);
             if (s.status === 'ok') {
                 void loadAll();
+                loadFixes();
                 void flush();
             }
         });
         const onOnline = () => void flush();
         window.addEventListener('online', onOnline);
         return () => window.removeEventListener('online', onOnline);
-    }, [loadAll, flush]);
+    }, [loadAll, flush, loadFixes]);
 
     const handleSignOut = async () => {
         clearPortalRolesCache();
@@ -913,7 +925,15 @@ const StaffPortal: React.FC<{ session: any }> = ({ session }) => {
                         )}
                         {notice && <div role="status" className="rounded-[18px] bg-mint-soft text-[#0E5A35] dark:bg-emerald-950/30 dark:text-emerald-200 p-4 text-[14px]">{notice}</div>}
 
-                        {tab !== 'report' && (
+                        {toFix > 0 && tab !== 'numbers' && (
+                            <div role="status" className="rounded-[18px] bg-[#FFF3D6] dark:bg-amber-950/30 text-[#6B4A00] dark:text-amber-200 p-4 text-[14px] flex items-center gap-3">
+                                <span className="w-9 h-9 rounded-[11px] bg-white/70 dark:bg-amber-900/40 inline-flex items-center justify-center shrink-0"><AlertTriangle size={17} /></span>
+                                <span className="flex-1"><b>{toFix} {toFix === 1 ? 'person has' : 'people have'} a wrong phone number.</b> Please correct {toFix === 1 ? 'it' : 'them'} so Welile can reach them.</span>
+                                <button onClick={() => goTab('numbers')} className="press h-10 px-4 rounded-[12px] bg-ink text-white text-[13px] font-bold shrink-0">Correct</button>
+                            </div>
+                        )}
+
+                        {tab !== 'report' && tab !== 'numbers' && (
                             <button onClick={() => goTab('report')} className="lg:hidden press w-full rounded-[18px] bg-brand text-white p-4 flex items-center gap-3 text-left">
                                 <span className="w-11 h-11 rounded-[14px] bg-white/15 inline-flex items-center justify-center shrink-0"><FileSpreadsheet size={20} /></span>
                                 <span className="flex-1 min-w-0"><span className="block text-[15px] font-extrabold">Report and scan paper forms</span><span className="block text-[12px] text-white/80">Add people, scan your paper forms, see your week</span></span>
@@ -923,6 +943,16 @@ const StaffPortal: React.FC<{ session: any }> = ({ session }) => {
                         {tab === 'register' && (isFieldOnly
                             ? <FieldOnlyRegister profile={profile} onDone={() => { setPending(queuedCount()); void loadAll(); }} />
                             : <Register profile={profile} onDone={() => { setPending(queuedCount()); void loadAll(); }} />)}
+                        {tab === 'numbers' && (
+                            <div className="space-y-4 max-w-[760px]">
+                                <button onClick={() => goTab('register')} className="press inline-flex items-center gap-2 text-brand dark:text-violet-300 font-bold text-[15px]"><ArrowLeft size={18} /> Back</button>
+                                <WrongNumbers items={refused.map(x => ({ id: x.qid!, name: x.name, phone: x.phone, registered_on: (x.capturedAt || '').slice(0, 10), reason: x.refused }))}
+                                    title="Not sent yet, saved on this phone" onFix={(x, phone) => resendRefused(x.id, phone)} onFixed={() => { loadFixes(); void loadAll(); }}
+                                    onRemove={x => { removeRefused(x.id); loadFixes(); }} />
+                                <WrongNumbers items={fixes} title="Wrong phone numbers" onFix={fixPhone} onFixed={() => { loadFixes(); void loadAll(); }} />
+                                {toFix === 0 && <div className={`${CARD} p-6 text-center`}><CheckCircle2 className="mx-auto text-emerald-600" size={44} /><p className="mt-2 mb-0 text-[17px] font-extrabold">All your numbers are right</p></div>}
+                            </div>
+                        )}
                         {tab === 'people' && <Students profile={profile} students={students} onRefresh={() => void loadAll()} />}
                         {tab === 'link' && (isFieldOnly ? <div className="max-w-[760px]"><FieldAgentLinkCard profile={profile} /></div> : <StudentLinkTab profile={profile} />)}
                         {tab === 'week' && <StaffCalendar />}

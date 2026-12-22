@@ -1,4 +1,5 @@
 import { supabase, createIsolatedClient } from './supabaseClient';
+import { fullPhone, phoneHelp, tidyPhone } from './ugPhone';
 
 /** Staff portal data layer. Every call goes through a database function that returns only the signed-in staff member's own data. */
 
@@ -43,6 +44,10 @@ export interface RegisterInput {
     notes: string;
     location: string;
     consent: boolean;
+    /** The date written on a scanned paper form (YYYY-MM-DD). */
+    registeredOn?: string;
+    /** When the phone saved it with no connection, so it keeps that day when it is sent later. */
+    capturedAt?: string;
 }
 export interface RegisterResult { ok: boolean; code?: string; message?: string; id?: string; slug?: string; phone?: string; queued?: boolean; }
 
@@ -85,9 +90,16 @@ export async function loadLeaderboard(): Promise<LeaderRow[]> {
 // Registering students (works at event booths with a bad connection: entries wait in a queue)
 // ---------------------------------------------------------------------------
 const QUEUE_KEY = 'welile_staff_reg_queue_v1';
-const readQueue = (): RegisterInput[] => { try { return JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]'); } catch { return []; } };
-const writeQueue = (q: RegisterInput[]) => { try { localStorage.setItem(QUEUE_KEY, JSON.stringify(q)); } catch { /* ignore */ } };
-export const queuedCount = () => readQueue().length;
+/** `refused` holds the server's reason. A refused entry stays on the phone until the agent corrects or removes it. */
+export interface WaitingEntry extends RegisterInput { qid?: string; refused?: string }
+const readQueue = (): WaitingEntry[] => { try { return JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]'); } catch { return []; } };
+const writeQueue = (q: WaitingEntry[]) => { try { localStorage.setItem(QUEUE_KEY, JSON.stringify(q)); } catch { /* ignore */ } };
+const newQid = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+export const queuedCount = () => readQueue().filter(x => !x.refused).length;
+export const refusedEntries = (): WaitingEntry[] => readQueue().filter(x => x.refused);
+export const removeRefused = (qid: string) => writeQueue(readQueue().filter(x => x.qid !== qid));
+
+const REFUSED_CODES = ['bad_phone', 'bad_date', 'duplicate', 'invalid', 'has_account'];
 
 async function callRegister(input: RegisterInput): Promise<RegisterResult> {
     const { data, error } = await supabase.rpc('staff_register_student', {
@@ -99,7 +111,9 @@ async function callRegister(input: RegisterInput): Promise<RegisterResult> {
         p_campaign: input.campaign || null,
         p_notes: input.notes || null,
         p_consent: input.consent,
-        p_location: input.location || null
+        p_location: input.location || null,
+        ...(input.registeredOn ? { p_registered_on: input.registeredOn } : {}),
+        ...(input.capturedAt ? { p_captured_at: input.capturedAt } : {})
     });
     if (error) {
         if (isNetwork(error.message || '')) throw new Error('NETWORK');
@@ -115,35 +129,68 @@ export async function registerStudent(input: RegisterInput): Promise<RegisterRes
     } catch (e: any) {
         if (e?.message !== 'NETWORK') throw e;
         const q = readQueue();
-        q.push(input);
+        q.push({ ...input, qid: newQid(), capturedAt: new Date().toISOString() });
         writeQueue(q);
         return { ok: true, queued: true, message: 'No connection. Saved on this phone and will be sent automatically when you are online.' };
     }
 }
 
 /**
- * Send queued registrations. A saved entry is only dropped when the server gives a clear answer about THAT student
- * (registered, or a real duplicate / invalid detail). Anything else (signed out, server error, no signal) keeps the entry
- * on the phone so it is retried, instead of being lost.
+ * Send queued registrations. An entry leaves the phone only when the student is registered. When the server refuses THAT
+ * student (wrong phone, duplicate, invalid detail) it is kept with the reason, for the agent to correct. Anything else
+ * (signed out, server error, no signal) keeps it waiting so it is retried.
  */
 export async function flushRegistrationQueue(): Promise<{ sent: number; rejected: { name: string; reason: string }[]; remaining: number }> {
     const q = readQueue();
-    if (q.length === 0) return { sent: 0, rejected: [], remaining: 0 };
-    const keep: RegisterInput[] = [];
+    if (queuedCount() === 0) return { sent: 0, rejected: [], remaining: 0 };
+    const keep: WaitingEntry[] = [];
     const rejected: { name: string; reason: string }[] = [];
     let sent = 0;
     for (const item of q) {
+        if (item.refused) { keep.push(item); continue; }
         try {
             const r = await callRegister(item);
             if (r.ok) sent++;
-            else if (r.code === 'duplicate' || r.code === 'invalid' || r.code === 'has_account') rejected.push({ name: item.name, reason: r.message || 'Could not be added.' });
+            else if (r.code && REFUSED_CODES.includes(r.code)) {
+                const reason = r.message || 'Could not be added.';
+                rejected.push({ name: item.name, reason });
+                keep.push({ ...item, qid: item.qid || newQid(), refused: reason });
+            }
             else keep.push(item);
         } catch {
             keep.push(item);
         }
     }
     writeQueue(keep);
-    return { sent, rejected, remaining: keep.length };
+    return { sent, rejected, remaining: queuedCount() };
+}
+
+/** Sends a refused entry again with the corrected number. It keeps the day it was first saved on the phone. */
+export async function resendRefused(qid: string, phone: string): Promise<RegisterResult> {
+    const item = readQueue().find(x => x.qid === qid);
+    if (!item) return { ok: false, message: 'This entry is no longer on this phone.' };
+    try {
+        const r = await callRegister({ ...item, phone });
+        if (r.ok) removeRefused(qid);
+        return r;
+    } catch {
+        return { ok: false, message: 'No connection. The entry is still on this phone. Try again when you are online.' };
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Wrong phone numbers the agent must correct
+// ---------------------------------------------------------------------------
+export interface PhoneFix { kind: 'registration' | 'person'; id: string; name: string; phone: string; registered_on: string }
+export async function loadPhoneFixes(): Promise<PhoneFix[]> {
+    const { data, error } = await supabase.rpc('staff_phone_fixes');
+    if (error) throw new Error(error.message);
+    return (data || []) as PhoneFix[];
+}
+export async function fixPhone(x: PhoneFix, phone: string): Promise<{ ok: boolean; message?: string }> {
+    const { data, error } = await supabase.rpc('staff_fix_phone', { p_kind: x.kind, p_id: x.id, p_phone: phone });
+    if (error) return { ok: false, message: isNetwork(error.message || '') ? 'No connection. Try again when you are online.' : error.message };
+    return (data || { ok: false }) as { ok: boolean; message?: string };
 }
 
 // ---------------------------------------------------------------------------
@@ -201,7 +248,7 @@ export async function createClientAccount(input: { email: string; password: stri
             emailRedirectTo: `${window.location.origin}/continue`,
             data: {
                 full_name: input.name,
-                phone: input.phone,
+                phone: tidyPhone(input.phone),
                 ...(input.location ? { location: input.location } : {}),
                 signup_source: 'agent_created',
                 must_change_password: true,
@@ -245,11 +292,12 @@ export interface CreateFieldAgentResult {
 export async function createFieldOnlyAgent(input: CreateFieldAgentInput): Promise<CreateFieldAgentResult> {
     const cleanName = input.name.trim();
     const cleanEmail = input.email.trim().toLowerCase();
-    const cleanPhone = (input.phone || '').trim();
+    const cleanPhone = fullPhone(input.phone);
     const cleanRole = (input.role || 'Field Agent').trim() || 'Field Agent';
 
     if (cleanName.length < 2) return { ok: false, message: 'Please enter the agent\'s full name.' };
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(cleanEmail)) return { ok: false, message: 'Please enter a valid email address.' };
+    if (!cleanPhone) return { ok: false, message: phoneHelp(input.phone) };
     if (input.password.length < 8) return { ok: false, message: 'Temporary password must be at least 8 characters.' };
 
     // 1. Create Auth account via isolated client (never signs out the supervisor)

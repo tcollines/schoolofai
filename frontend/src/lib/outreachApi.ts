@@ -16,12 +16,15 @@ export interface SaveResult { ok: boolean; error?: string; queued?: boolean; id?
 export interface ImportResult { people_added: number; people_updated: number; lessons_saved: number; requests_saved: number; errors: { sheet: string; row: number; error: string }[] }
 
 type Kind = 'person' | 'lessons' | 'request';
-interface Pending { kind: Kind; payload: any; at: string }
+/** `refused` holds the reason. A refused entry stays on the phone until the agent corrects or removes it. */
+export interface Pending { kind: Kind; payload: any; at: string; refused?: string }
 
 const QUEUE_KEY = 'welile_outreach_queue_v1';
 const readQueue = (): Pending[] => { try { return JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]'); } catch { return []; } };
 const writeQueue = (q: Pending[]) => { try { localStorage.setItem(QUEUE_KEY, JSON.stringify(q)); } catch { /* storage blocked */ } };
-export const outreachQueued = () => readQueue().length;
+export const outreachQueued = () => readQueue().filter(x => !x.refused).length;
+export const outreachRefused = (): Pending[] => readQueue().filter(x => x.refused);
+export const removeOutreachRefused = (at: string) => writeQueue(readQueue().filter(x => !(x.refused && x.at === at)));
 const isNetwork = (msg: string) => /fetch|network|offline|failed to load/i.test(msg);
 
 const FN: Record<Kind, [string, string]> = { person: ['op_save_person', 'p'], lessons: ['op_add_lessons', 'p_rows'], request: ['op_save_request', 'p'] };
@@ -52,18 +55,25 @@ export const savePerson = (p: Row) => save('person', p);
 export const addLessons = (rows: Row[]) => save('lessons', rows);
 export const saveRequest = (p: Row) => save('request', p);
 
-/** Sends what waited on the phone. Returns how many were sent and the ones the server refused (with the reason). */
+/** Sends what waited on the phone. Returns how many were sent and the ones the server refused (with the reason).
+ *  Refused entries are kept on the phone so the agent can correct them. */
 export async function flushOutreachQueue(): Promise<{ sent: number; rejected: { what: string; reason: string }[] }> {
     const q = readQueue();
-    if (!q.length) return { sent: 0, rejected: [] };
+    if (!outreachQueued()) return { sent: 0, rejected: [] };
     const left: Pending[] = [];
     const rejected: { what: string; reason: string }[] = [];
     let sent = 0;
     for (const item of q) {
+        if (item.refused) { left.push(item); continue; }
         try {
             const r = await call(item.kind, item.payload);
             if (r.ok) sent++;
-            else rejected.push({ what: item.kind === 'lessons' ? 'Lessons' : String(item.payload?.name || item.kind), reason: r.error || 'refused' });
+            else if (/JWT|not authenticated|Only agents can/i.test(r.error || '')) left.push(item);   // signed out: try again later
+            else {
+                const reason = r.error || r.errors?.[0]?.error || 'refused';
+                rejected.push({ what: item.kind === 'lessons' ? 'Lessons' : String(item.payload?.name || item.kind), reason });
+                left.push({ ...item, refused: reason });
+            }
         } catch {
             left.push(item);
         }

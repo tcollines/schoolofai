@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { supabaseClient } from '../../src/lib/supabaseClient';
+import { fullPhone, phoneHelp } from '../../src/lib/ugPhone';
+import PhoneField from '../PhoneField';
 import { Check, Copy, KeyRound, Loader2, Plus, UserCheck, UserX } from 'lucide-react';
 import AdminAuthPrompt, { MissingDbNotice } from './AdminAuthPrompt';
 
@@ -46,8 +48,10 @@ const AdminStaff: React.FC = () => {
         const name = adding.name.trim();
         const code = (adding.code.trim() || `WSI-STF-${String(staff.length + 1).padStart(3, '0')}`).toUpperCase();
         if (name.length < 2) return setError('Please enter the staff member\'s name.');
+        const phone = fullPhone(adding.phone);
+        if (adding.phone.trim() && !phone) return setError(phoneHelp(adding.phone));
         setBusy(true);
-        const { error: err } = await supabaseClient.from('staff_members').insert({ display_name: name, staff_code: code, slug: slugify(code), role: adding.role.trim() || 'Staff', phone: adding.phone.trim() || null });
+        const { error: err } = await supabaseClient.from('staff_members').insert({ display_name: name, staff_code: code, slug: slugify(code), role: adding.role.trim() || 'Staff', phone });
         setBusy(false);
         if (err) {
             if (isAuthError(err.message)) setNeedsAuth(true);
@@ -96,7 +100,7 @@ const AdminStaff: React.FC = () => {
                     <input value={adding.name} onChange={e => setAdding(a => ({ ...a, name: e.target.value }))} placeholder="Full name *" className={input} />
                     <input value={adding.code} onChange={e => setAdding(a => ({ ...a, code: e.target.value }))} placeholder="Staff code (auto if empty)" className={input} />
                     <input value={adding.role} onChange={e => setAdding(a => ({ ...a, role: e.target.value }))} placeholder="Role" className={input} />
-                    <input value={adding.phone} onChange={e => setAdding(a => ({ ...a, phone: e.target.value }))} placeholder="Phone" className={input} />
+                    <PhoneField value={adding.phone} onChange={v => setAdding(a => ({ ...a, phone: v }))} ariaLabel="Phone" className={input} />
                 </div>
                 <button type="submit" disabled={busy} className="mt-3 inline-flex items-center gap-2 px-4 py-2.5 rounded-[12px] text-sm font-semibold bg-violet-600 hover:bg-violet-700 text-white disabled:opacity-60"><Plus size={16} /> Add staff member</button>
             </form>

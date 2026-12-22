@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { CheckCircle2, Loader2 } from 'lucide-react';
 import { CHANNELS, EnquiryChannel, EnquiryOutcome, EnquiryTopic, OUTCOMES, TOPICS, logEnquiry } from '../../lib/hqApi';
+import { fullPhone, phoneHelp } from '../../lib/ugPhone';
+import PhoneField from '../PhoneField';
 import type { FrontDeskData } from './frontDeskData';
 import type { Prefill } from './FrontDeskWalkIn';
 import { addDays, card, chip, errorBox, input, label, today } from './frontDeskUi';
@@ -25,14 +27,16 @@ const FrontDeskConsult: React.FC<{ data: FrontDeskData; onRegister: (p: Prefill)
     const reset = () => { setName(''); setPhone(''); setEmail(''); setChannel('walk_in'); setTopic('course_info'); setCourse(''); setOutcome('answered'); setFollowUp(''); setNotes(''); setError(null); setSaved(null); };
 
     const save = async () => {
+        const cleanPhone = fullPhone(phone);
+        if (phone.trim() && !cleanPhone) { setError(phoneHelp(phone)); return; }
         setBusy(true); setError(null);
         const res = await logEnquiry({
-            name, phone, email, channel, topic, courseSlug: course || null, courseText: course ? null : 'Not sure',
+            name, phone: cleanPhone || '', email, channel, topic, courseSlug: course || null, courseText: course ? null : 'Not sure',
             outcome, followUpOn: needsDate && followUp ? followUp : null, notes,
         });
         setBusy(false);
         if (!res.ok) { setError(res.error || 'Could not save the visit. Please try again.'); return; }
-        setSaved({ id: res.data?.id || null, name: name.trim(), phone: phone.trim(), email: email.trim() });
+        setSaved({ id: res.data?.id || null, name: name.trim(), phone: cleanPhone || '', email: email.trim() });
         void data.reloadHq();
     };
 
@@ -58,7 +62,7 @@ const FrontDeskConsult: React.FC<{ data: FrontDeskData; onRegister: (p: Prefill)
             </div>
             <label className="block"><span className={label}>Name</span><input value={name} onChange={e => setName(e.target.value)} className={input} autoComplete="off" /></label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <label className="block"><span className={label}>Phone</span><input value={phone} onChange={e => setPhone(e.target.value)} className={input} inputMode="tel" autoComplete="off" /></label>
+                <div><label htmlFor="c-phone" className={label}>Phone</label><PhoneField id="c-phone" value={phone} onChange={v => setPhone(v)} className={input} /></div>
                 <label className="block"><span className={label}>Email</span><input value={email} onChange={e => setEmail(e.target.value)} className={input} inputMode="email" autoComplete="off" /></label>
             </div>
 

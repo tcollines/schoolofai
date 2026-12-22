@@ -4,6 +4,8 @@ import { kampalaToday } from '../../lib/physicalAttendance';
 import {
     AgentOption, PaperStudent, agentLabel, importPaperForms, listAgents, newId, parsePasted,
 } from '../../lib/paperForms';
+import { fullPhone, phoneHelp } from '../../lib/ugPhone';
+import PhoneField from '../PhoneField';
 import type { FrontDeskData } from './frontDeskData';
 import { PagedList } from './Pagination';
 
@@ -81,8 +83,9 @@ const FrontDeskPaperForms: React.FC<{ data: FrontDeskData }> = ({ data }) => {
 
     const addOrUpdate = () => {
         if (name.trim().length < 2) { setFormError('Please type the student\'s name.'); return; }
-        if (phone.replace(/\D/g, '').length < 7) { setFormError('Please type a phone number.'); return; }
-        const s: PaperStudent = { id: editId || newId(), name: name.trim(), phone: phone.trim(), email: email.trim(), location: loc.trim() };
+        const cleanPhone = fullPhone(phone);
+        if (!cleanPhone) { setFormError(phoneHelp(phone)); return; }
+        const s: PaperStudent = { id: editId || newId(), name: name.trim(), phone: cleanPhone, email: email.trim(), location: loc.trim() };
         setStudents(list => (editId ? list.map(x => (x.id === editId ? s : x)) : [...list, s]));
         clearForm();
         nameRef.current?.focus();
@@ -98,8 +101,9 @@ const FrontDeskPaperForms: React.FC<{ data: FrontDeskData }> = ({ data }) => {
     const addPasted = () => {
         if (preview.students.length === 0) return;
         setStudents(l => [...l, ...preview.students]);
-        setPasteText('');
-        setShowPaste(false);
+        // lines with a wrong number stay in the box to be corrected
+        setPasteText(preview.unreadable.join('\n'));
+        setShowPaste(preview.unreadable.length > 0);
     };
 
     const save = async () => {
@@ -205,10 +209,10 @@ const FrontDeskPaperForms: React.FC<{ data: FrontDeskData }> = ({ data }) => {
                     <span className={label}>Name *</span>
                     <input ref={nameRef} value={name} onChange={e => setName(e.target.value)} className={input} autoComplete="off" enterKeyHint="next" />
                 </label>
-                <label className="block">
-                    <span className={label}>Phone *</span>
-                    <input value={phone} onChange={e => setPhone(e.target.value)} className={input} inputMode="tel" autoComplete="off" placeholder="07XX XXX XXX" enterKeyHint="next" />
-                </label>
+                <div>
+                    <label htmlFor="pf-phone" className={label}>Phone *</label>
+                    <PhoneField id="pf-phone" value={phone} onChange={v => setPhone(v)} enterKeyHint="next" className={input} />
+                </div>
                 <label className="block">
                     <span className={label}>Email (optional)</span>
                     <input value={email} onChange={e => setEmail(e.target.value)} className={input} inputMode="email" autoComplete="off" enterKeyHint="next" />
@@ -238,7 +242,7 @@ const FrontDeskPaperForms: React.FC<{ data: FrontDeskData }> = ({ data }) => {
                         {pasteText.trim() && (
                             <p className="m-0 text-sm text-stone-600 dark:text-slate-300" aria-live="polite">
                                 <b>{preview.students.length}</b> {preview.students.length === 1 ? 'student' : 'students'} found
-                                {preview.unreadable.length > 0 && <span className="text-red-700 dark:text-red-300"> · {preview.unreadable.length} {preview.unreadable.length === 1 ? 'line' : 'lines'} need a name and a phone number</span>}
+                                {preview.unreadable.length > 0 && <span className="text-red-700 dark:text-red-300"> · {preview.unreadable.length} {preview.unreadable.length === 1 ? 'line' : 'lines'} need a name and a correct phone number</span>}
                             </p>
                         )}
                         <button onClick={addPasted} disabled={preview.students.length === 0} className="w-full min-h-[56px] rounded-[14px] bg-brand text-white text-base font-extrabold disabled:opacity-50">Add {preview.students.length || ''} to the list</button>

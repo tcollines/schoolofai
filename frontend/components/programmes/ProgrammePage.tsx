@@ -3,6 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Award, CalendarDays, CheckCircle2, ExternalLink, Mail, MessageCircle, Phone, PlayCircle, Sparkles, Video } from 'lucide-react';
 import { supabase } from '../../src/lib/supabaseClient';
 import { loadLiveSessions, LiveSession } from '../../src/lib/learnApi';
+import { fullPhone, phoneHelp } from '../../src/lib/ugPhone';
+import PhoneField from '../PhoneField';
 import { emailProblem } from '../../src/lib/emailCheck';
 import { Programme, enrolInProgramme, loadProgramme, myProgrammeSlugs, programmeDates, programmePhase, registerForProgramme } from '../../src/lib/programmes';
 import { PAPER, INK, MUTED, CARD, BTN_PRIMARY, ThemeButton, Logo, formatEAT } from '../learn/learnUi';
@@ -46,8 +48,10 @@ const ProgrammePage: React.FC = () => {
         setErr('');
         const bad = emailProblem(f.email);
         if (bad) { setErr(bad); return; }
+        const phone = fullPhone(f.phone);
+        if (!phone) { setErr(phoneHelp(f.phone)); return; }
         setBusy(true);
-        const r = await registerForProgramme(p.slug, f);
+        const r = await registerForProgramme(p.slug, { ...f, phone });
         setBusy(false);
         if (r.ok) setDone(true); else setErr(r.error || 'Something went wrong. Please try again.');
     };
@@ -172,7 +176,7 @@ const ProgrammePage: React.FC = () => {
                             <h2 className="text-2xl font-extrabold">Register for free</h2>
                             <p className={`text-sm ${MUTED}`}>No account or password needed. It takes one minute.{p.replays && ' Joining after it starts is fine, because the sessions are recorded.'}</p>
                             <input className={INPUT} placeholder="Full name" autoComplete="name" required value={f.name} onChange={e => setF({ ...f, name: e.target.value })} />
-                            <input className={INPUT} placeholder="Phone number (WhatsApp)" type="tel" autoComplete="tel" required value={f.phone} onChange={e => setF({ ...f, phone: e.target.value })} />
+                            <PhoneField value={f.phone} onChange={v => setF({ ...f, phone: v })} ariaLabel="WhatsApp number" placeholder="WhatsApp number" required autoComplete="tel" className={INPUT} />
                             <input className={INPUT} placeholder="Email" type="email" autoComplete="email" required value={f.email} onChange={e => setF({ ...f, email: e.target.value })} />
                             <input className={INPUT} placeholder="Where do you live? (town or district)" value={f.location} onChange={e => setF({ ...f, location: e.target.value })} />
                             <input className={INPUT} placeholder="University, school or organisation (optional)" value={f.organisation} onChange={e => setF({ ...f, organisation: e.target.value })} />
